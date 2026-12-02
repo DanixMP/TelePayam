@@ -32,6 +32,9 @@ class LocalFirstChatRepository implements ChatRepository {
   final bool _demoMode;
   final _typing = StreamController<Map<String, Set<String>>>.broadcast();
   final Map<String, Set<String>> _typingUsers = {};
+  final _peerRead = StreamController<Map<String, int>>.broadcast();
+  final Map<String, int> _peerReadSequences = {};
+  final Map<String, ChatConversation> _peerMetadata = {};
   final Map<String, Timer> _typingExpiry = {};
   final Map<String, int> _messageLimits = {};
   final Map<String, void Function()> _messageWindowRefresh = {};
@@ -200,6 +203,12 @@ class LocalFirstChatRepository implements ChatRepository {
       .startWith(_typingUsers[conversationId] ?? const <String>{});
 
   @override
+  Stream<int> watchPeerReadSequence(String conversationId) => _peerRead.stream
+      .map((state) => state[conversationId] ?? 0)
+      .startWith(_peerReadSequences[conversationId] ?? 0)
+      .distinct();
+
+  @override
   Future<void> refreshConversations() async {
     final api = _api;
     if (api == null) return;
@@ -208,7 +217,14 @@ class LocalFirstChatRepository implements ChatRepository {
 
   Future<void> _storeConversations(
     List<ChatConversation> conversations,
-  ) => _database.batch((batch) {
+  ) {
+    for (final conversation in conversations) {
+      if (conversation.peerId != null) {
+        _peerMetadata[conversation.id] = conversation;
+      }
+    }
+    return _database.batch((batch) {
+    _rememberPeerRead(conversations);
     for (final conversation in conversations) {
       final values = _conversationCompanion(conversation);
       batch.insert(
@@ -260,7 +276,21 @@ class LocalFirstChatRepository implements ChatRepository {
         ),
       );
     }
-  });
+    });
+  }
+
+  void _rememberPeerRead(List<ChatConversation> conversations) {
+    var changed = false;
+    for (final item in conversations) {
+      if (item.peerLastReadSequence > (_peerReadSequences[item.id] ?? 0)) {
+        _peerReadSequences[item.id] = item.peerLastReadSequence;
+        changed = true;
+      }
+    }
+    if (changed && !_peerRead.isClosed) {
+      _peerRead.add(Map.of(_peerReadSequences));
+    }
+  }
 
   @override
   Future<String> openDm(String userId) async {
@@ -669,11 +699,20 @@ class LocalFirstChatRepository implements ChatRepository {
     }
     if (event.type == 'read.update' && event.data is Map) {
       final data = Map<String, dynamic>.from(event.data! as Map);
-      if (data['user'] == _accountId()) {
+      if (data['user']?.toString() == _accountId()) {
         await _advanceReadMarker(
           data['conv'].toString(),
           (data['seq'] as num).toInt(),
         );
+      } else {
+        final conversationId = data['conv']?.toString();
+        final sequence = (data['seq'] as num?)?.toInt();
+        if (conversationId != null &&
+            sequence != null &&
+            sequence > (_peerReadSequences[conversationId] ?? 0)) {
+          _peerReadSequences[conversationId] = sequence;
+          _peerRead.add(Map.of(_peerReadSequences));
+        }
       }
       return;
     }
@@ -895,6 +934,9 @@ class LocalFirstChatRepository implements ChatRepository {
       isSavedMessages: row.isSavedMessages,
       handle: row.handle,
       avatarId: row.avatarId,
+      peerId: _peerMetadata[row.id]?.peerId,
+      peerIsOnline: _peerMetadata[row.id]?.peerIsOnline ?? false,
+      peerLastSeen: _peerMetadata[row.id]?.peerLastSeen,
       description: row.description,
       visibility: row.visibility,
       ownerId: row.ownerId,
@@ -1114,6 +1156,7 @@ class LocalFirstChatRepository implements ChatRepository {
       timer.cancel();
     }
     await _typing.close();
+    await _peerRead.close();
   }
 }
 

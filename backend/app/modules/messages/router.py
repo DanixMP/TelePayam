@@ -309,4 +309,10 @@ async def mark_read(
     if member and payload.seq > member.last_read_seq:
         member.last_read_seq = payload.seq
         await db.commit()
+        await broadcast_conversation(
+            db,
+            conversation_id,
+            "read.update",
+            {"conv": str(conversation_id), "user": str(user.id), "seq": payload.seq},
+        )
     return Response(status_code=204)

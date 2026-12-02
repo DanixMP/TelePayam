@@ -321,6 +321,17 @@ class AppLocalizationsFa extends AppLocalizations {
   String get directMessage => 'گفت‌وگوی خصوصی';
 
   @override
+  String get online => 'آنلاین';
+
+  @override
+  String lastSeenAt(String time) {
+    return 'آخرین بازدید: $time';
+  }
+
+  @override
+  String get lastSeenUnknown => 'آخرین بازدید نامشخص';
+
+  @override
   String get messageFailed => 'ارسال نشد · برای تلاش دوباره بزنید';
 
   @override

@@ -108,8 +108,12 @@ class ChatConversation {
     required this.lastSequence,
     required this.lastReadSequence,
     required this.updatedAt,
+    this.peerLastReadSequence = 0,
     this.handle,
     this.avatarId,
+    this.peerId,
+    this.peerIsOnline = false,
+    this.peerLastSeen,
     this.description,
     this.visibility = 'private',
     this.myRole,
@@ -135,6 +139,9 @@ class ChatConversation {
       title: title,
       handle: json['handle']?.toString(),
       avatarId: json['avatar_id'] as String?,
+      peerId: json['peer_id']?.toString(),
+      peerIsOnline: json['peer_is_online'] == true,
+      peerLastSeen: _serverTime(json['peer_last_seen']),
       lastMessageBody: json['last_message_body'] as String?,
       lastMessageType: json['last_message_type'] as String?,
       lastMessageAt: _serverTime(json['last_message_at']),
@@ -151,6 +158,7 @@ class ChatConversation {
               title == 'Saved messages'),
       lastSequence: (json['last_seq'] as num?)?.toInt() ?? 0,
       lastReadSequence: (json['last_read_seq'] as num?)?.toInt() ?? 0,
+      peerLastReadSequence: (json['peer_last_read_seq'] as num?)?.toInt() ?? 0,
       isProfessorChannel: json['is_professor_channel'] == true,
       underReview: json['under_review'] == true,
       updatedAt:
@@ -164,6 +172,9 @@ class ChatConversation {
   final String title;
   final String? handle;
   final String? avatarId;
+  final String? peerId;
+  final bool peerIsOnline;
+  final DateTime? peerLastSeen;
   final String? description;
   final String visibility;
   final String ownerId;
@@ -171,6 +182,7 @@ class ChatConversation {
   final int memberCount;
   final int lastSequence;
   final int lastReadSequence;
+  final int peerLastReadSequence;
   final String? lastMessageBody;
   final String? lastMessageType;
   final DateTime? lastMessageAt;
@@ -190,9 +202,13 @@ class ChatConversation {
     memberCount: memberCount,
     lastSequence: lastSequence,
     lastReadSequence: lastReadSequence,
+    peerLastReadSequence: peerLastReadSequence,
     updatedAt: updatedAt ?? this.updatedAt,
     handle: handle,
     avatarId: avatarId,
+    peerId: peerId,
+    peerIsOnline: peerIsOnline,
+    peerLastSeen: peerLastSeen,
     description: description,
     visibility: visibility,
     myRole: myRole,

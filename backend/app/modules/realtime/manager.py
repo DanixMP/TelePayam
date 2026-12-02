@@ -17,16 +17,26 @@ class ConnectionManager:
         self._connections: defaultdict[UUID, set[WebSocket]] = defaultdict(set)
         self._lock = asyncio.Lock()
 
-    async def connect(self, user_id: UUID, websocket: WebSocket) -> None:
+    async def connect(self, user_id: UUID, websocket: WebSocket) -> bool:
         await websocket.accept()
         async with self._lock:
+            was_offline = not self._connections[user_id]
             self._connections[user_id].add(websocket)
+            return was_offline
 
-    async def disconnect(self, user_id: UUID, websocket: WebSocket) -> None:
+    async def disconnect(self, user_id: UUID, websocket: WebSocket) -> bool:
         async with self._lock:
-            self._connections[user_id].discard(websocket)
-            if not self._connections[user_id]:
+            sockets = self._connections.get(user_id)
+            if sockets is None:
+                return False
+            sockets.discard(websocket)
+            if not sockets:
                 self._connections.pop(user_id, None)
+                return True
+            return False
+
+    def is_online(self, user_id: UUID) -> bool:
+        return bool(self._connections.get(user_id))
 
     async def send_user(self, user_id: UUID, event: dict[str, Any]) -> None:
         sockets = list(self._connections.get(user_id, ()))
@@ -34,7 +44,8 @@ class ConnectionManager:
             try:
                 await socket.send_json(event)
             except Exception:
-                await self.disconnect(user_id, socket)
+                with suppress(Exception):
+                    await socket.close()
 
     async def fanout(
         self,

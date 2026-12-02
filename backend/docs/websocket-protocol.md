@@ -17,7 +17,7 @@ Connect to `/ws?token=<access-token>`. Frames are JSON objects with `type` and `
 - `pong`
 - `msg.ack`: confirms the idempotency ID and assigned message ID/sequence.
 - `msg.new`: a committed message.
-- `read.update`
+- `read.update`: `data` contains `conv`, `user` (the reader) and `seq`. Sent to conversation members whenever a member's read position advances, whether via the `read` event or `PUT /conversations/{id}/read`. Conversation payloads also carry `peer_last_read_seq`, the highest sequence read by any other member, so clients can restore read receipts after reconnecting.
 - `typing`
 - `sync.result`: ordered missing messages, capped at 500 per conversation per request.
 - `msg.edited`, `msg.deleted`, `msg.reactions`, `msg.pinned`, `msg.unpinned`, `poll.updated`.

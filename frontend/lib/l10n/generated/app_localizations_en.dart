@@ -327,6 +327,17 @@ class AppLocalizationsEn extends AppLocalizations {
   String get directMessage => 'Direct message';
 
   @override
+  String get online => 'Online';
+
+  @override
+  String lastSeenAt(String time) {
+    return 'Last seen: $time';
+  }
+
+  @override
+  String get lastSeenUnknown => 'Last seen unavailable';
+
+  @override
   String get messageFailed => 'Not sent · Tap to retry';
 
   @override

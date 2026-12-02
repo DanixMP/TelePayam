@@ -8,6 +8,7 @@ abstract interface class ChatRepository {
   });
   Stream<List<ChatMessage>> watchMessages(String conversationId);
   Stream<Set<String>> watchTypingUsers(String conversationId);
+  Stream<int> watchPeerReadSequence(String conversationId);
 
   Future<void> initialize();
   Future<void> refreshConversations();

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:intl/intl.dart' as intl;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -875,6 +876,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         .where((item) => item.id == widget.conversationId)
         .firstOrNull;
     final messages = ref.watch(messagesProvider(widget.conversationId));
+    final peerReadSequence = ref
+        .watch(peerReadSequenceProvider(widget.conversationId))
+        .valueOrNull ?? 0;
     final typing = ref
         .watch(typingUsersProvider(widget.conversationId))
         .valueOrNull;
@@ -1020,6 +1024,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 }
                 return _MessageList(
                   messages: items,
+                  peerReadSequence: peerReadSequence,
                   controller: _scrollController,
                   messageKeys: _messageKeys,
                   onJumpToMessage: _jumpToMessage,
@@ -1080,7 +1085,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   }
 }
 
-class _ChatHeader extends StatelessWidget {
+class _ChatHeader extends ConsumerWidget {
   const _ChatHeader({
     required this.conversation,
     required this.showBack,
@@ -1100,15 +1105,32 @@ class _ChatHeader extends StatelessWidget {
   final VoidCallback? onInfo;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final chat = conversation;
     final title = chat == null ? l10n.chats : chatTitle(l10n, chat);
+    final peerId = chat?.peerId;
+    final peerStatus = peerId == null
+        ? null
+        : ref.watch(
+            presenceProvider.select((statuses) => statuses[peerId]),
+          );
+    final peerOnline = peerStatus?.isOnline ?? chat?.peerIsOnline ?? false;
+    final peerLastSeen = peerStatus?.lastSeen ?? chat?.peerLastSeen;
+    final lastSeenText = peerLastSeen == null
+        ? l10n.lastSeenUnknown
+        : l10n.lastSeenAt(
+            intl.DateFormat.yMd(l10n.localeName)
+                .add_Hm()
+                .format(peerLastSeen.toLocal()),
+          );
     final subtitle = typing
         ? l10n.typing
-        : chat?.type == ConversationType.dm
-        ? l10n.directMessage
+        : chat?.type == ConversationType.dm && !chat!.isSavedMessages
+        ? (peerOnline ? l10n.online : lastSeenText)
         : chat == null
+        ? null
+        : chat.type == ConversationType.dm
         ? null
         : l10n.membersCount(chat.memberCount);
     return Container(
@@ -1130,20 +1152,35 @@ class _ChatHeader extends StatelessWidget {
               tooltip: l10n.back,
               icon: const BackButtonIcon(),
             ),
-          ContactAvatar(
-            id: conversation?.avatarId,
-            fallback: CircleAvatar(
-              backgroundColor: Theme.of(context).colorScheme.primary,
-              child: Icon(
-                conversation?.type == ConversationType.group
-                    ? Icons.group_rounded
-                    : conversation?.type == ConversationType.channel
-                    ? Icons.campaign_rounded
-                    : Icons.person_rounded,
-                color: Theme.of(context).colorScheme.onPrimary,
+          if (conversation?.type == ConversationType.dm &&
+              conversation?.peerId != null)
+            PresenceAvatar(
+              userId: conversation!.peerId!,
+              id: conversation?.avatarId,
+              isOnline: peerOnline,
+              fallback: CircleAvatar(
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                child: Icon(
+                  Icons.person_rounded,
+                  color: Theme.of(context).colorScheme.onPrimary,
+                ),
+              ),
+            )
+          else
+            ContactAvatar(
+              id: conversation?.avatarId,
+              fallback: CircleAvatar(
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                child: Icon(
+                  conversation?.type == ConversationType.group
+                      ? Icons.group_rounded
+                      : conversation?.type == ConversationType.channel
+                      ? Icons.campaign_rounded
+                      : Icons.person_rounded,
+                  color: Theme.of(context).colorScheme.onPrimary,
+                ),
               ),
             ),
-          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -1383,6 +1420,7 @@ class _PinnedMessagesPage extends StatelessWidget {
 class _MessageList extends StatelessWidget {
   const _MessageList({
     required this.messages,
+    required this.peerReadSequence,
     required this.controller,
     required this.messageKeys,
     required this.onJumpToMessage,
@@ -1398,6 +1436,7 @@ class _MessageList extends StatelessWidget {
   });
 
   final List<ChatMessage> messages;
+  final int peerReadSequence;
   final ScrollController controller;
   final Map<String, GlobalKey> messageKeys;
   final ValueChanged<String> onJumpToMessage;
@@ -1441,6 +1480,7 @@ class _MessageList extends StatelessWidget {
             if (showDate) _DateSeparator(date: message.createdAt),
             _MessageBubble(
               message: message,
+              peerReadSequence: peerReadSequence,
               reply: byId[message.replyToId],
               senderName: senderLabelFor(message),
               replyName: byId[message.replyToId] == null
@@ -1494,6 +1534,7 @@ class _DateSeparator extends StatelessWidget {
 class _MessageBubble extends StatelessWidget {
   const _MessageBubble({
     required this.message,
+    required this.peerReadSequence,
     this.reply,
     this.senderName,
     this.replyName,
@@ -1507,6 +1548,7 @@ class _MessageBubble extends StatelessWidget {
   });
 
   final ChatMessage message;
+  final int peerReadSequence;
   final ChatMessage? reply;
   final String? senderName;
   final String? replyName;
@@ -1581,12 +1623,21 @@ class _MessageBubble extends StatelessWidget {
             Icon(
               message.delivery == MessageDelivery.sending
                   ? Icons.schedule_rounded
+                  : message.sequence != null &&
+                        message.sequence! <= peerReadSequence
+                  ? Icons.done_all_rounded
                   : Icons.done_rounded,
               semanticLabel: message.delivery == MessageDelivery.sending
                   ? l10n.messageSending
+                  : message.sequence != null &&
+                        message.sequence! <= peerReadSequence
+                  ? l10n.chatMessageSent
                   : l10n.chatMessageSent,
               size: 15,
-              color: scheme.primary,
+              color: message.sequence != null &&
+                      message.sequence! <= peerReadSequence
+                  ? scheme.primary
+                  : scheme.onSurfaceVariant,
             ),
           ],
         ],
