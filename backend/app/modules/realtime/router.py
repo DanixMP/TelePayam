@@ -7,7 +7,7 @@ from sqlalchemy import select
 from app.core.config import get_settings
 from app.core.enums import AccountStatus
 from app.core.policy import require_conversation
-from app.core.security import decode_access_token
+from app.core.security import decode_access_token, utcnow
 from app.core.store import get_store
 from app.db.models import Message, User
 from app.db.session import SessionLocal
@@ -15,7 +15,7 @@ from app.modules.calls import service as call_service
 from app.modules.calls.schemas import CallCreate
 from app.modules.messages import service as message_service
 from app.modules.messages.schemas import MessageCreate
-from app.modules.realtime.events import broadcast_users, conversation_recipients
+from app.modules.realtime.events import broadcast_users, conversation_recipients, presence_peers
 from app.modules.realtime.manager import manager
 
 router = APIRouter()
@@ -47,10 +47,30 @@ async def websocket_gateway(websocket: WebSocket) -> None:
     if not user:
         await websocket.close(code=4401)
         return
-    await manager.connect(user.id, websocket)
-    store = get_store()
-    settings = get_settings()
+    first_connection = await manager.connect(user.id, websocket)
     try:
+        store = get_store()
+        async with SessionLocal() as db:
+            peers = await presence_peers(db, user.id)
+            snapshot = [
+                {
+                    "id": str(peer.id),
+                    "is_online": manager.is_online(peer.id),
+                    "last_seen": peer.last_seen.isoformat() if peer.last_seen else None,
+                }
+                for peer in peers
+            ]
+        await websocket.send_json({"type": "presence.snapshot", "data": {"users": snapshot}})
+        if first_connection and peers:
+            await manager.fanout(
+                [peer.id for peer in peers],
+                {
+                    "type": "presence.update",
+                    "data": {"user": str(user.id), "is_online": True, "last_seen": user.last_seen.isoformat() if user.last_seen else None},
+                },
+                store,
+            )
+        settings = get_settings()
         while True:
             frame = await websocket.receive_json()
             event_type = frame.get("type")
@@ -122,23 +142,27 @@ async def websocket_gateway(websocket: WebSocket) -> None:
                         )
                         if seq > conversation.last_seq:
                             raise ValueError("Read sequence is too high")
-                        if member and seq > member.last_read_seq:
+                        advanced = bool(member and seq > member.last_read_seq)
+                        if advanced:
                             member.last_read_seq = seq
                             await db.commit()
-                    async with SessionLocal() as recipient_db:
-                        recipients = await conversation_recipients(recipient_db, conversation_id)
-                    await manager.fanout(
-                        recipients,
-                        {
-                            "type": "read.update",
-                            "data": {
-                                "conv": str(conversation_id),
-                                "user": str(user.id),
-                                "seq": seq,
+                    if advanced:
+                        async with SessionLocal() as recipient_db:
+                            recipients = await conversation_recipients(
+                                recipient_db, conversation_id
+                            )
+                        await manager.fanout(
+                            recipients,
+                            {
+                                "type": "read.update",
+                                "data": {
+                                    "conv": str(conversation_id),
+                                    "user": str(user.id),
+                                    "seq": seq,
+                                },
                             },
-                        },
-                        store,
-                    )
+                            store,
+                        )
                 elif event_type == "typing":
                     conversation_id = UUID(str(data["conv"]))
                     async with SessionLocal() as db:
@@ -219,4 +243,21 @@ async def websocket_gateway(websocket: WebSocket) -> None:
     except WebSocketDisconnect:
         pass
     finally:
-        await manager.disconnect(user.id, websocket)
+        went_offline = await manager.disconnect(user.id, websocket)
+        if went_offline:
+            last_seen = utcnow()
+            async with SessionLocal() as db:
+                db_user = await db.get(User, user.id)
+                if db_user is not None:
+                    db_user.last_seen = last_seen
+                    await db.commit()
+                peers = await presence_peers(db, user.id)
+            if peers:
+                await manager.fanout(
+                    [peer.id for peer in peers],
+                    {
+                        "type": "presence.update",
+                        "data": {"user": str(user.id), "is_online": False, "last_seen": last_seen.isoformat()},
+                    },
+                    store,
+                )

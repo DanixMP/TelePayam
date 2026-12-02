@@ -143,16 +143,21 @@ class _DirectoryState extends ConsumerState<DirectoryScreen> {
                         final title = item['title'] as String?;
                         final handle = item['handle'] as String?;
                         return ListTile(
-                          leading: ContactAvatar(
-                            id: item['avatar_id'] as String?,
-                            fallback: CircleAvatar(
-                              child: Icon(
-                                item['kind'] == 'user'
-                                    ? Icons.person_outline
-                                    : Icons.forum_outlined,
-                              ),
-                            ),
-                          ),
+                          leading: item['kind'] == 'user'
+                              ? PresenceAvatar(
+                                  userId: item['id'] as String,
+                                  id: item['avatar_id'] as String?,
+                                  isOnline: item['is_online'] == true,
+                                  fallback: const CircleAvatar(
+                                    child: Icon(Icons.person_outline),
+                                  ),
+                                )
+                              : ContactAvatar(
+                                  id: item['avatar_id'] as String?,
+                                  fallback: const CircleAvatar(
+                                    child: Icon(Icons.forum_outlined),
+                                  ),
+                                ),
                           title: Text(
                             title == null || title.trim().isEmpty
                                 ? l.account

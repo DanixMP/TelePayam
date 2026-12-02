@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:university_messenger/app/settings_controller.dart';
 import 'package:university_messenger/core/config/app_config.dart';
@@ -62,6 +64,62 @@ final realtimeClientProvider = Provider<RealtimeClient>((ref) {
   return client;
 });
 
+final presenceProvider =
+    StateNotifierProvider<PresenceController, Map<String, PresenceStatus>>(
+      (ref) => PresenceController(ref.watch(realtimeClientProvider)),
+    );
+
+class PresenceStatus {
+  const PresenceStatus({required this.isOnline, this.lastSeen});
+
+  final bool isOnline;
+  final DateTime? lastSeen;
+}
+
+class PresenceController extends StateNotifier<Map<String, PresenceStatus>> {
+  PresenceController(RealtimeClient client) : super(const {}) {
+    _subscription = client.events.listen(_handleEvent);
+  }
+
+  late final StreamSubscription<RealtimeEvent> _subscription;
+
+  void _handleEvent(RealtimeEvent event) {
+    final data = event.data;
+    if (data is! Map) return;
+    if (event.type == 'presence.update') {
+      final userId = data['user']?.toString();
+      if (userId == null || userId.isEmpty) return;
+      state = {
+        ...state,
+        userId: PresenceStatus(
+          isOnline: data['is_online'] == true,
+          lastSeen: DateTime.tryParse(data['last_seen']?.toString() ?? ''),
+        ),
+      };
+    } else if (event.type == 'presence.snapshot') {
+      final users = data['users'];
+      if (users is! List) return;
+      final updated = Map<String, PresenceStatus>.from(state);
+      for (final item in users) {
+        if (item is! Map) continue;
+        final userId = item['id']?.toString();
+        if (userId == null || userId.isEmpty) continue;
+        updated[userId] = PresenceStatus(
+          isOnline: item['is_online'] == true,
+          lastSeen: DateTime.tryParse(item['last_seen']?.toString() ?? ''),
+        );
+      }
+      state = updated;
+    }
+  }
+
+  @override
+  void dispose() {
+    unawaited(_subscription.cancel());
+    super.dispose();
+  }
+}
+
 final chatRepositoryProvider = Provider.autoDispose<ChatRepository>((ref) {
   ref.watch(authControllerProvider.select((auth) => auth.state.account?.id));
   final repository = LocalFirstChatRepository(
@@ -115,4 +173,11 @@ final typingUsersProvider = StreamProvider.autoDispose
     .family<Set<String>, String>(
       (ref, conversationId) =>
           ref.watch(chatRepositoryProvider).watchTypingUsers(conversationId),
+    );
+
+final peerReadSequenceProvider = StreamProvider.autoDispose
+    .family<int, String>(
+      (ref, conversationId) => ref
+          .watch(chatRepositoryProvider)
+          .watchPeerReadSequence(conversationId),
     );

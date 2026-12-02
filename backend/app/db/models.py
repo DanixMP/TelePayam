@@ -40,6 +40,7 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     handle: Mapped[str | None] = mapped_column(String(32), unique=True, index=True)
     avatar_id: Mapped[UUID | None] = mapped_column(Uuid)
     bio: Mapped[str | None] = mapped_column(String(500))
+    last_seen: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     correction_note: Mapped[str | None] = mapped_column(String(500))
     totp_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     totp_secret_enc: Mapped[str | None] = mapped_column(Text)

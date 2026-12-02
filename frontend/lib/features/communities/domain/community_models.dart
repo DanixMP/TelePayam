@@ -115,6 +115,8 @@ class CommunityUser {
     this.handle,
     this.avatarId,
     this.bio,
+    this.isOnline = false,
+    this.lastSeen,
   });
 
   factory CommunityUser.fromJson(Map<String, dynamic> json) => CommunityUser(
@@ -125,6 +127,8 @@ class CommunityUser {
     handle: json['handle']?.toString(),
     avatarId: json['avatar_id']?.toString(),
     bio: json['bio']?.toString(),
+    isOnline: json['is_online'] == true,
+    lastSeen: DateTime.tryParse(json['last_seen']?.toString() ?? ''),
   );
 
   final String id;
@@ -134,6 +138,8 @@ class CommunityUser {
   final String? handle;
   final String? avatarId;
   final String? bio;
+  final bool isOnline;
+  final DateTime? lastSeen;
 
   String get displayName {
     final name = [

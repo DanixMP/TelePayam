@@ -638,6 +638,24 @@ abstract class AppLocalizations {
   /// **'Direct message'**
   String get directMessage;
 
+  /// No description provided for @online.
+  ///
+  /// In en, this message translates to:
+  /// **'Online'**
+  String get online;
+
+  /// No description provided for @lastSeenAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen: {time}'**
+  String lastSeenAt(String time);
+
+  /// No description provided for @lastSeenUnknown.
+  ///
+  /// In en, this message translates to:
+  /// **'Last seen unavailable'**
+  String get lastSeenUnknown;
+
   /// No description provided for @messageFailed.
   ///
   /// In en, this message translates to:

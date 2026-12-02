@@ -143,6 +143,32 @@ class _HomeDrawer extends ConsumerWidget {
       context.push(location);
     }
 
+    Future<void> openSavedMessages() async {
+      final accountId = account?.id;
+      if (accountId == null) return;
+      final router = GoRouter.of(context);
+      final messenger = ScaffoldMessenger.of(context);
+      final repository = ref.read(chatRepositoryProvider);
+      final isWide = MediaQuery.sizeOf(context).width >= 900;
+      Navigator.pop(context);
+      try {
+        final id = await repository.openDm(accountId);
+        if (isWide) {
+          router.go('/home/chat/$id');
+        } else {
+          router.push('/home/chat/$id');
+        }
+      } catch (error) {
+        messenger.showSnackBar(
+          SnackBar(
+            content: Text(
+              localizedApiError(l10n, apiErrorCode(error) ?? 'request_failed'),
+            ),
+          ),
+        );
+      }
+    }
+
     return NavigationDrawer(
       children: [
         Padding(
@@ -216,6 +242,12 @@ class _HomeDrawer extends ConsumerWidget {
             context.go('/home');
           },
         ),
+        if (role?.canChat == true)
+          ListTile(
+            leading: const Icon(Icons.bookmark_outline),
+            title: Text(l10n.savedMessages),
+            onTap: openSavedMessages,
+          ),
         ListTile(
           leading: const Icon(Icons.account_circle_outlined),
           title: Text(l10n.myProfile),

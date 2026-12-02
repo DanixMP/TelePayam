@@ -2,7 +2,7 @@ from datetime import UTC
 from uuid import UUID
 
 from fastapi import APIRouter, Response
-from sqlalchemy import and_, case, not_, select
+from sqlalchemy import and_, case, func, not_, select
 
 from app.core.config import get_settings
 from app.core.deps import ActiveUser, Db
@@ -21,8 +21,9 @@ from app.db.models import (
     ReportAccessGrant,
     User,
 )
-from app.modules.common import UserPublic
+from app.modules.common import PresenceUserPublic
 from app.modules.conversations import service
+from app.modules.realtime.manager import manager
 from app.modules.conversations.schemas import (
     AddMember,
     ChannelCreate,
@@ -58,6 +59,22 @@ async def active_review(db: Db, conversation_id: UUID) -> Report | None:
     )
 
 
+async def peer_last_read_seq(
+    db: Db, conversation_id: UUID, member: ConversationMember | None
+) -> int:
+    """Highest sequence read by any other active member (0 when nobody else read)."""
+    if member is None:
+        return 0
+    value = await db.scalar(
+        select(func.max(ConversationMember.last_read_seq)).where(
+            ConversationMember.conversation_id == conversation_id,
+            ConversationMember.user_id != member.user_id,
+            ConversationMember.role != MemberRole.BANNED.value,
+        )
+    )
+    return int(value or 0)
+
+
 async def conversation_out(
     db: Db, conversation: Conversation, member: ConversationMember | None = None
 ) -> ConversationOut:
@@ -66,6 +83,7 @@ async def conversation_out(
     details = {
         "my_role": member.role if member else None,
         "last_read_seq": member.last_read_seq if member else 0,
+        "peer_last_read_seq": await peer_last_read_seq(db, conversation.id, member),
         "under_review": bool(await active_review(db, conversation.id)) if member else False,
     }
     if member and conversation.type == ConversationType.DM:
@@ -92,6 +110,9 @@ async def conversation_out(
                 ),
                 handle=peer.handle,
                 avatar_id=peer.avatar_id,
+                peer_id=None if is_saved_messages else peer.id,
+                peer_is_online=False if is_saved_messages else manager.is_online(peer.id),
+                peer_last_seen=None if is_saved_messages else peer.last_seen,
             )
     if conversation.is_professor_channel:
         settings = conversation.settings or {}
@@ -369,7 +390,9 @@ async def list_members(conversation_id: UUID, db: Db, user: ActiveUser):
     ).all()
     return [
         ConversationMemberOut(
-            user=UserPublic.model_validate(member_user),
+            user=PresenceUserPublic.model_validate(member_user).model_copy(
+                update={"is_online": manager.is_online(member_user.id)}
+            ),
             role=member.role,
             admin_rights=member.admin_rights,
             joined_at=member.joined_at,

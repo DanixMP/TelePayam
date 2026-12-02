@@ -16,6 +16,11 @@ class UserPublic(ORMModel):
     role: str
     avatar_id: UUID | None
     bio: str | None
+    last_seen: datetime | None = None
+
+
+class PresenceUserPublic(UserPublic):
+    is_online: bool = False
 
 
 class UserSelf(UserPublic):

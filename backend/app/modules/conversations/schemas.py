@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from app.modules.common import ORMModel, UserPublic
+from app.modules.common import ORMModel, PresenceUserPublic
 
 
 class ConversationOut(ORMModel):
@@ -30,6 +30,10 @@ class ConversationOut(ORMModel):
     last_message_edited_at: datetime | None = None
     my_role: str | None = None
     last_read_seq: int = 0
+    peer_last_read_seq: int = 0
+    peer_id: UUID | None = None
+    peer_is_online: bool = False
+    peer_last_seen: datetime | None = None
     under_review: bool = False
 
 
@@ -98,7 +102,7 @@ class MemberUpdate(BaseModel):
 
 
 class ConversationMemberOut(BaseModel):
-    user: UserPublic
+    user: PresenceUserPublic
     role: str
     admin_rights: dict
     joined_at: datetime
@@ -115,3 +119,5 @@ class ResolveOut(BaseModel):
     handle: str
     title: str
     avatar_id: UUID | None = None
+    is_online: bool = False
+    last_seen: datetime | None = None

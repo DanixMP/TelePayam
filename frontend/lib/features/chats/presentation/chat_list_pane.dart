@@ -198,19 +198,32 @@ class _ConversationTile extends StatelessWidget {
       selectedTileColor: scheme.primaryContainer.withValues(alpha: 0.55),
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       minVerticalPadding: 8,
-      leading: ContactAvatar(
-        id: conversation.avatarId,
-        radius: 27,
-        fallback: CircleAvatar(
-          radius: 27,
-          backgroundColor: _avatarColor(conversation.id, scheme),
-          child: Icon(switch (conversation.type) {
-            ConversationType.channel => Icons.campaign_rounded,
-            ConversationType.group => Icons.group_rounded,
-            ConversationType.dm => Icons.person_rounded,
-          }, color: Colors.white),
-        ),
-      ),
+      leading: conversation.type == ConversationType.dm &&
+              conversation.peerId != null
+          ? PresenceAvatar(
+              userId: conversation.peerId!,
+              id: conversation.avatarId,
+              isOnline: conversation.peerIsOnline,
+              radius: 27,
+              fallback: CircleAvatar(
+                radius: 27,
+                backgroundColor: _avatarColor(conversation.id, scheme),
+                child: const Icon(Icons.person_rounded, color: Colors.white),
+              ),
+            )
+          : ContactAvatar(
+              id: conversation.avatarId,
+              radius: 27,
+              fallback: CircleAvatar(
+                radius: 27,
+                backgroundColor: _avatarColor(conversation.id, scheme),
+                child: Icon(switch (conversation.type) {
+                  ConversationType.channel => Icons.campaign_rounded,
+                  ConversationType.group => Icons.group_rounded,
+                  ConversationType.dm => Icons.person_rounded,
+                }, color: Colors.white),
+              ),
+            ),
       title: Row(
         children: [
           Expanded(

@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/media/media_thumbnail.dart';
 import 'package:university_messenger/features/communities/data/community_api.dart';
 import 'package:university_messenger/features/communities/domain/community_models.dart';
 import 'package:university_messenger/features/communities/presentation/community_widgets.dart';
@@ -242,9 +243,14 @@ class _CommunityMembersScreenState
           final mutating = _mutating.contains(member.user.id);
           return ListTile(
             minTileHeight: 72,
-            leading: CircleAvatar(
-              child: Text(
-                member.user.displayName.characters.first.toUpperCase(),
+            leading: PresenceAvatar(
+              userId: member.user.id,
+              id: member.user.avatarId,
+              isOnline: member.user.isOnline,
+              fallback: CircleAvatar(
+                child: Text(
+                  member.user.displayName.characters.first.toUpperCase(),
+                ),
               ),
             ),
             title: Text(
