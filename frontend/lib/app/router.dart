@@ -7,6 +7,7 @@ import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/auth/presentation/auth_controller.dart';
 import 'package:university_messenger/features/calls/calls_feature.dart';
 import 'package:university_messenger/features/chats/presentation/home_screen.dart';
+import 'package:university_messenger/features/chats/presentation/chat_search_screen.dart';
 import 'package:university_messenger/features/communities/communities.dart';
 import 'package:university_messenger/features/onboarding/presentation/otp_screen.dart';
 import 'package:university_messenger/features/onboarding/presentation/phone_screen.dart';
@@ -51,6 +52,10 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/otp', builder: (_, _) => const OtpScreen()),
       GoRoute(path: AdminScreen.path, builder: (_, _) => const AdminScreen()),
       GoRoute(path: '/home/profile', builder: (_, _) => const ProfileScreen()),
+      GoRoute(
+        path: '/home/search',
+        builder: (_, _) => const ChatSearchScreen(),
+      ),
       GoRoute(
         path: '/home/find',
         builder: (_, state) =>

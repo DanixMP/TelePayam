@@ -700,6 +700,10 @@ class AppLocalizationsFa extends AppLocalizations {
   String get profilePhoto => 'عکس پروفایل';
 
   @override
+  String get noProfilePhoto =>
+      'برای این حساب هنوز تصویر پروفایلی ثبت نشده است.';
+
+  @override
   String get retryImage => 'تلاش دوباره برای بارگیری تصویر';
 
   @override

@@ -12,12 +12,14 @@ class ChatListPane extends ConsumerStatefulWidget {
     required this.onSelected,
     this.selectedConversationId,
     this.onMenu,
+    this.searchOnly = false,
     super.key,
   });
 
   final ValueChanged<String> onSelected;
   final String? selectedConversationId;
   final VoidCallback? onMenu;
+  final bool searchOnly;
 
   @override
   ConsumerState<ChatListPane> createState() => _ChatListPaneState();
@@ -25,7 +27,6 @@ class ChatListPane extends ConsumerStatefulWidget {
 
 class _ChatListPaneState extends ConsumerState<ChatListPane> {
   final _searchController = TextEditingController();
-  var _searching = false;
 
   @override
   void dispose() {
@@ -33,18 +34,17 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
     super.dispose();
   }
 
-  void _closeSearch() {
-    _searchController.clear();
-    ref.read(chatSearchProvider.notifier).state = '';
-    setState(() => _searching = false);
-  }
-
   @override
   Widget build(BuildContext context) {
-    final searching = ref.watch(chatSearchProvider).trim().isNotEmpty;
-    final conversations = ref.watch(
-      searching ? chatSearchResultsProvider : conversationsProvider,
-    );
+    final query = widget.searchOnly
+        ? ref.watch(chatSearchProvider).trim()
+        : '';
+    final searching = query.isNotEmpty;
+    final conversations = searching
+        ? ref.watch(chatSearchResultsProvider)
+        : widget.searchOnly
+        ? null
+        : ref.watch(conversationsProvider);
     final initialization = ref.watch(chatInitializationProvider);
     final account = ref.watch(authControllerProvider).state.account;
     return Material(
@@ -55,7 +55,7 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
             height: 72,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: _searching
+              child: widget.searchOnly
                   ? TextField(
                       controller: _searchController,
                       autofocus: true,
@@ -63,9 +63,12 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
                         hintText: context.l10n.searchChats,
                         prefixIcon: const Icon(Icons.search_rounded),
                         suffixIcon: IconButton(
-                          onPressed: _closeSearch,
+                          onPressed: () {
+                            _searchController.clear();
+                            ref.read(chatSearchProvider.notifier).state = '';
+                          },
                           tooltip: context.l10n.close,
-                          icon: const Icon(Icons.close_rounded),
+                          icon: const Icon(Icons.clear_rounded),
                         ),
                         border: InputBorder.none,
                         filled: false,
@@ -78,21 +81,7 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
                         IconButton(
                           onPressed: widget.onMenu,
                           tooltip: context.l10n.chatNavigation,
-                          icon: ExcludeSemantics(
-                            child: ContactAvatar(
-                              id: account?.avatarId,
-                              fallback: CircleAvatar(
-                                backgroundColor: Theme.of(
-                                  context,
-                                ).colorScheme.primaryContainer,
-                                child:
-                                    account == null ||
-                                        account.displayName.isEmpty
-                                    ? const Icon(Icons.person_outline_rounded)
-                                    : Text(_initials(account.displayName)),
-                              ),
-                            ),
-                          ),
+                          icon: const Icon(Icons.menu_rounded),
                         ),
                         const SizedBox(width: 14),
                         Expanded(
@@ -103,22 +92,9 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
                           ),
                         ),
                         IconButton(
-                          onPressed: () => setState(() => _searching = true),
+                          onPressed: () => context.push('/home/search'),
                           tooltip: context.l10n.searchChats,
                           icon: const Icon(Icons.search_rounded),
-                        ),
-                        PopupMenuButton<String>(
-                          onSelected: (value) {
-                            if (value == 'logout') {
-                              ref.read(authControllerProvider).logout();
-                            }
-                          },
-                          itemBuilder: (_) => [
-                            PopupMenuItem(
-                              value: 'logout',
-                              child: Text(context.l10n.logout),
-                            ),
-                          ],
                         ),
                       ],
                     ),
@@ -128,7 +104,7 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
             height: 1,
             color: Theme.of(context).colorScheme.outlineVariant,
           ),
-          if (_searching && account?.role.canChat == true)
+          if (widget.searchOnly && account?.role.canChat == true)
             ListTile(
               leading: const Icon(Icons.alternate_email),
               title: Text(context.l10n.findById),
@@ -151,43 +127,50 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
               ],
             ),
           Expanded(
-            child: conversations.when(
-              loading: () => const Center(child: CircularProgressIndicator()),
-              error: (_, _) => _ListNotice(
-                icon: Icons.cloud_off_rounded,
-                title: context.l10n.syncError,
-              ),
-              data: (items) {
-                if (items.isEmpty) {
-                  return _ListNotice(
-                    icon: searching
-                        ? Icons.search_off_rounded
-                        : Icons.chat_bubble_outline_rounded,
-                    title: searching
-                        ? context.l10n.noSearchResults
-                        : context.l10n.noChats,
-                    body: searching ? null : context.l10n.noChatsBody,
-                  );
-                }
-                return RefreshIndicator(
-                  onRefresh: ref
-                      .read(chatRepositoryProvider)
-                      .refreshConversations,
-                  child: ListView.builder(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    itemCount: items.length,
-                    itemBuilder: (context, index) {
-                      final item = items[index];
-                      return _ConversationTile(
-                        conversation: item,
-                        selected: widget.selectedConversationId == item.id,
-                        onTap: () => widget.onSelected(item.id),
+            child: widget.searchOnly && !searching
+                ? _ListNotice(
+                    icon: Icons.search_rounded,
+                    title: context.l10n.searchChats,
+                  )
+                : conversations!.when(
+                    loading: () => const Center(
+                      child: CircularProgressIndicator(),
+                    ),
+                    error: (_, _) => _ListNotice(
+                      icon: Icons.cloud_off_rounded,
+                      title: context.l10n.syncError,
+                    ),
+                    data: (items) {
+                      if (items.isEmpty) {
+                        return _ListNotice(
+                          icon: searching
+                              ? Icons.search_off_rounded
+                              : Icons.chat_bubble_outline_rounded,
+                          title: searching
+                              ? context.l10n.noSearchResults
+                              : context.l10n.noChats,
+                          body: searching ? null : context.l10n.noChatsBody,
+                        );
+                      }
+                      return RefreshIndicator(
+                        onRefresh: ref
+                            .read(chatRepositoryProvider)
+                            .refreshConversations,
+                        child: ListView.builder(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          itemCount: items.length,
+                          itemBuilder: (context, index) {
+                            final item = items[index];
+                            return _ConversationTile(
+                              conversation: item,
+                              selected: widget.selectedConversationId == item.id,
+                              onTap: () => widget.onSelected(item.id),
+                            );
+                          },
+                        ),
                       );
                     },
                   ),
-                );
-              },
-            ),
           ),
         ],
       ),

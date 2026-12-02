@@ -708,6 +708,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profilePhoto => 'Profile photo';
 
   @override
+  String get noProfilePhoto =>
+      'No profile photo has been set for this account yet.';
+
+  @override
   String get retryImage => 'Retry image';
 
   @override
