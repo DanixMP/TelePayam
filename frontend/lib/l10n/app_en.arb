@@ -211,6 +211,7 @@
   "attach": "Attach",
   "media": "Media",
   "profilePhoto": "Profile photo",
+  "noProfilePhoto": "No profile photo has been set for this account yet.",
   "retryImage": "Retry image",
   "retryAttachment": "Retry attachment",
   "imageAttachment": "Image attachment",

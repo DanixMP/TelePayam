@@ -1358,6 +1358,12 @@ abstract class AppLocalizations {
   /// **'Profile photo'**
   String get profilePhoto;
 
+  /// No description provided for @noProfilePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'No profile photo has been set for this account yet.'**
+  String get noProfilePhoto;
+
   /// No description provided for @retryImage.
   ///
   /// In en, this message translates to:

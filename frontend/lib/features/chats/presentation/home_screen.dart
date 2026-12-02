@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/media/media_thumbnail.dart';
 import 'package:university_messenger/features/admin/admin_screen.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/calls/calls_feature.dart';
@@ -77,14 +78,66 @@ class HomeScreen extends ConsumerWidget {
   }
 }
 
-class _HomeDrawer extends StatelessWidget {
+class _HomeDrawer extends ConsumerWidget {
   const _HomeDrawer({required this.role});
 
   final UserRole? role;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
+    final account = ref.watch(authControllerProvider).state.account;
+
+    void showProfilePhoto() {
+      Navigator.pop(context);
+      if (account?.avatarId == null) {
+        showDialog<void>(
+          context: context,
+          builder: (dialogContext) => AlertDialog(
+            title: Text(l10n.profilePhoto),
+            content: Text(l10n.noProfilePhoto),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext),
+                child: Text(l10n.close),
+              ),
+            ],
+          ),
+        );
+        return;
+      }
+
+      showDialog<void>(
+        context: context,
+        builder: (dialogContext) => Dialog(
+          clipBehavior: Clip.antiAlias,
+          child: Stack(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(12),
+                child: AspectRatio(
+                  aspectRatio: 1,
+                  child: MediaThumbnail(
+                    account!.avatarId!,
+                    fit: BoxFit.contain,
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 4,
+                right: 4,
+                child: IconButton.filledTonal(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  tooltip: l10n.close,
+                  icon: const Icon(Icons.close_rounded),
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     void open(String location) {
       Navigator.pop(context);
       context.push(location);
@@ -93,12 +146,66 @@ class _HomeDrawer extends StatelessWidget {
     return NavigationDrawer(
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(28, 28, 28, 14),
-          child: Text(
-            context.l10n.appTitle,
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w800),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
+          child: Material(
+            color: Theme.of(context).colorScheme.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(20),
+            child: InkWell(
+              borderRadius: BorderRadius.circular(20),
+              onTap: showProfilePhoto,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  children: [
+                    ContactAvatar(
+                      id: account?.avatarId,
+                      radius: 30,
+                      fallback: CircleAvatar(
+                        radius: 30,
+                        backgroundColor:
+                            Theme.of(context).colorScheme.primaryContainer,
+                        child: const Icon(
+                          Icons.person_outline_rounded,
+                          size: 30,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            account?.displayName.isNotEmpty == true
+                                ? account!.displayName
+                                : l10n.myProfile,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .titleMedium
+                                ?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            l10n.profilePhoto,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                                  color: Theme.of(
+                                    context,
+                                  ).colorScheme.onSurfaceVariant,
+                                ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(Icons.open_in_full_rounded, size: 18),
+                  ],
+                ),
+              ),
+            ),
           ),
         ),
         ListTile(
@@ -167,6 +274,15 @@ class _HomeDrawer extends StatelessWidget {
           leading: const Icon(Icons.settings_outlined),
           title: Text(l10n.settings),
           onTap: () => open(SettingsScreen.path),
+        ),
+        const Divider(),
+        ListTile(
+          leading: const Icon(Icons.logout_rounded),
+          title: Text(l10n.logout),
+          onTap: () {
+            Navigator.pop(context);
+            ref.read(authControllerProvider).logout();
+          },
         ),
       ],
     );
