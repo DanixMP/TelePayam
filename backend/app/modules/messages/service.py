@@ -22,6 +22,9 @@ from app.modules.media.access import is_library_media
 from app.modules.messages.schemas import MessageCreate, MessageOut, PollCreate, PollOut
 
 
+REACTION_USERS_LIMIT = 100
+
+
 async def serialize_message(db: AsyncSession, message: Message, settings: Settings) -> MessageOut:
     attachments = list(
         await db.scalars(
@@ -33,15 +36,20 @@ async def serialize_message(db: AsyncSession, message: Message, settings: Settin
     reactions = (
         (
             await db.execute(
-                select(MessageReaction.emoji).where(MessageReaction.message_id == message.id)
+                select(MessageReaction.emoji, MessageReaction.user_id)
+                .where(MessageReaction.message_id == message.id)
+                .order_by(MessageReaction.created_at)
             )
         )
-        .scalars()
         .all()
     )
     reaction_counts: dict[str, int] = {}
-    for emoji in reactions:
+    reaction_users: dict[str, list[UUID]] = {}
+    for emoji, reactor_id in reactions:
         reaction_counts[emoji] = reaction_counts.get(emoji, 0) + 1
+        reaction_users.setdefault(emoji, []).append(reactor_id)
+    if len(reactions) > REACTION_USERS_LIMIT:
+        reaction_users = {}
     body = None
     if message.body_enc and not message.deleted_at:
         body = decrypt_text(message.body_enc, settings)
@@ -76,6 +84,7 @@ async def serialize_message(db: AsyncSession, message: Message, settings: Settin
         silent=message.silent,
         attachment_ids=[] if message.deleted_at else attachments,
         reactions=reaction_counts,
+        reaction_users=reaction_users,
         poll=None if message.deleted_at else poll_out,
         edited_at=message.edited_at,
         deleted_at=message.deleted_at,

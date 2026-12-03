@@ -230,6 +230,8 @@ class Message(Base, UUIDPrimaryKeyMixin):
 
 class MessageReaction(Base):
     __tablename__ = "message_reactions"
+    # A user can hold only one reaction per message.
+    __table_args__ = (Index("uq_message_reactions_user", "message_id", "user_id", unique=True),)
 
     message_id: Mapped[UUID] = mapped_column(
         ForeignKey("messages.id", ondelete="CASCADE"), primary_key=True
@@ -239,6 +241,21 @@ class MessageReaction(Base):
     )
     emoji: Mapped[str] = mapped_column(String(32), primary_key=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class MessageReadReceipt(Base):
+    """One row per read-pointer advance; tells when a member saw a message."""
+
+    __tablename__ = "message_read_receipts"
+
+    conversation_id: Mapped[UUID] = mapped_column(
+        ForeignKey("conversations.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    up_to_seq: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    read_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class Media(Base, UUIDPrimaryKeyMixin, TimestampMixin):

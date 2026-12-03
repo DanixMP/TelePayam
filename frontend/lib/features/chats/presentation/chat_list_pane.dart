@@ -327,14 +327,14 @@ class _ListNotice extends StatelessWidget {
   }
 }
 
-String _initials(String value) {
-  final parts = value.trim().split(RegExp(r'\s+'));
-  return parts
-      .where((part) => part.isNotEmpty)
-      .take(2)
-      .map((part) => part[0])
-      .join();
-}
+// String _initials(String value) {
+//   final parts = value.trim().split(RegExp(r'\s+'));
+//   return parts
+//       .where((part) => part.isNotEmpty)
+//       .take(2)
+//       .map((part) => part[0])
+//       .join();
+// }
 
 Color _avatarColor(String id, ColorScheme scheme) {
   final palette = [

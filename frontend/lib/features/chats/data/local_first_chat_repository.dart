@@ -487,14 +487,15 @@ class LocalFirstChatRepository implements ChatRepository {
       final message = await (_database.select(
         _database.messages,
       )..where((row) => row.id.equals(messageId))).getSingle();
-      final reactions = Map<String, int>.from(
-        jsonDecode(message.reactionCounts) as Map,
-      );
+      final stored = decodeReactions(message.reactionCounts);
+      final reactions = Map<String, int>.from(stored.counts);
       reactions.update(emoji, (count) => count + 1, ifAbsent: () => 1);
       await (_database.update(
         _database.messages,
       )..where((row) => row.id.equals(messageId))).write(
-        MessagesCompanion(reactionCounts: Value(jsonEncode(reactions))),
+        MessagesCompanion(
+          reactionCounts: Value(encodeReactions(reactions, stored.users)),
+        ),
       );
       return;
     }
@@ -980,7 +981,7 @@ class LocalFirstChatRepository implements ChatRepository {
           item.forwardFrom == null ? null : jsonEncode(item.forwardFrom),
         ),
         attachmentIds: Value(jsonEncode(item.attachmentIds)),
-        reactionCounts: Value(jsonEncode(item.reactions)),
+        reactionCounts: Value(encodeReactions(item.reactions, item.reactionUsers)),
         poll: Value(item.poll == null ? null : jsonEncode(item.poll!.toJson())),
         silent: Value(item.silent),
         editedAt: Value(item.editedAt?.millisecondsSinceEpoch),
@@ -1007,9 +1008,8 @@ class LocalFirstChatRepository implements ChatRepository {
     attachmentIds: (jsonDecode(row.attachmentIds) as List)
         .map((item) => item.toString())
         .toList(),
-    reactions: Map<String, dynamic>.from(
-      jsonDecode(row.reactionCounts) as Map,
-    ).map((key, value) => MapEntry(key, (value as num).toInt())),
+    reactions: decodeReactions(row.reactionCounts).counts,
+    reactionUsers: decodeReactions(row.reactionCounts).users,
     poll: row.poll == null
         ? null
         : ChatPoll.fromJson(

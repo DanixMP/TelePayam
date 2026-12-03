@@ -881,6 +881,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatUnpinMessage => 'Unpin message';
 
   @override
+  String get chatMessageCopied => 'Message copied';
+
+  @override
+  String get chatSeen => 'Seen';
+
+  @override
+  String get chatNotSeenYet => 'Not seen yet';
+
+  @override
+  String get chatReactions => 'Reactions';
+
+  @override
+  String get chatYou => 'You';
+
+  @override
+  String chatReactedAt(String time) {
+    return 'Reacted $time';
+  }
+
+  @override
+  String chatSeenAt(String time) {
+    return 'Seen $time';
+  }
+
+  @override
   String get chatConversationInfo => 'Conversation info';
 
   @override

@@ -9,7 +9,7 @@ from app.core.enums import AccountStatus
 from app.core.policy import require_conversation
 from app.core.security import decode_access_token, utcnow
 from app.core.store import get_store
-from app.db.models import Message, User
+from app.db.models import Message, MessageReadReceipt, User
 from app.db.session import SessionLocal
 from app.modules.calls import service as call_service
 from app.modules.calls.schemas import CallCreate
@@ -145,6 +145,16 @@ async def websocket_gateway(websocket: WebSocket) -> None:
                         advanced = bool(member and seq > member.last_read_seq)
                         if advanced:
                             member.last_read_seq = seq
+                            # Record when this member saw the messages, so the
+                            # sender can be shown the time (same as REST /read).
+                            db.add(
+                                MessageReadReceipt(
+                                    conversation_id=conversation_id,
+                                    user_id=user.id,
+                                    up_to_seq=seq,
+                                    read_at=utcnow(),
+                                )
+                            )
                             await db.commit()
                     if advanced:
                         async with SessionLocal() as recipient_db:

@@ -2,16 +2,20 @@ import 'dart:async';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/services.dart' show Clipboard, ClipboardData;
 import 'package:intl/intl.dart' as intl;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/config/app_config.dart';
 import 'package:university_messenger/core/media/authenticated_media.dart';
 import 'package:university_messenger/core/media/media_thumbnail.dart';
 import 'package:university_messenger/features/calls/calls_feature.dart';
 import 'package:university_messenger/features/chats/chat_strings.dart';
 import 'package:university_messenger/features/chats/domain/chat_models.dart';
+import 'package:university_messenger/features/chats/presentation/message_actions_menu.dart';
+import 'package:university_messenger/features/chats/presentation/message_receipts.dart';
 import 'package:university_messenger/features/communities/data/community_api.dart';
 import 'package:university_messenger/features/reports/reports.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
@@ -692,164 +696,172 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     );
   }
 
-  Future<void> _showMessageActions(ChatMessage message, bool mine) async {
-    await showModalBottomSheet<void>(
-      context: context,
-      showDragHandle: true,
-      builder: (sheetContext) {
-        final l10n = sheetContext.l10n;
-        return SafeArea(
-          child: SingleChildScrollView(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                if (message.type == 'sticker' &&
-                    message.attachmentIds.isNotEmpty)
-                  ListTile(
-                    leading: const Icon(Icons.star_outline),
-                    title: Text(l10n.chatFavoriteSticker),
-                    onTap: () async {
-                      Navigator.pop(sheetContext);
-                      try {
-                        await ref
-                            .read(apiClientProvider)
-                            .dio
-                            .put<void>(
-                              '/stickers/media/${message.attachmentIds.first}/favorite',
-                            );
-                        if (mounted) _notice(context.l10n.chatStickerFavorited);
-                      } catch (_) {
-                        if (mounted) _notice(context.l10n.chatFavoriteFailed);
-                      }
-                    },
-                  ),
-                if (message.type == 'animation' &&
-                    message.attachmentIds.isNotEmpty)
-                  ListTile(
-                    leading: const Icon(Icons.gif_box_outlined),
-                    title: Text(l10n.chatSaveGif),
-                    onTap: () async {
-                      Navigator.pop(sheetContext);
-                      try {
-                        await ref
-                            .read(apiClientProvider)
-                            .dio
-                            .put<void>('/gifs/${message.attachmentIds.first}');
-                        if (mounted) _notice(context.l10n.chatGifSaved);
-                      } catch (_) {
-                        if (mounted) _notice(context.l10n.chatGifSaveFailed);
-                      }
-                    },
-                  ),
-                ListTile(
-                  leading: const Icon(Icons.reply_rounded),
-                  title: Text(l10n.chatReply),
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    setState(() => _replyingTo = message);
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(Icons.add_reaction_outlined),
-                  title: Text(l10n.chatReact),
-                  trailing: Wrap(
-                    children: ['👍', '❤️', '👏']
-                        .map(
-                          (emoji) => IconButton(
-                            tooltip: l10n.chatReactWith(emoji),
-                            onPressed: () {
-                              Navigator.pop(sheetContext);
-                              _runChatAction(
-                                () => ref
-                                    .read(chatRepositoryProvider)
-                                    .addReaction(message.id, emoji),
-                              );
-                            },
-                            icon: Text(emoji),
-                          ),
-                        )
-                        .toList(),
-                  ),
-                ),
-                ListTile(
-                  leading: const Icon(Icons.forward_rounded),
-                  title: Text(l10n.chatForward),
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    _forwardMessage(message);
-                  },
-                ),
-                ListTile(
-                  leading: const Icon(Icons.push_pin_outlined),
-                  title: Text(l10n.chatPinMessage),
-                  onTap: () {
-                    Navigator.pop(sheetContext);
-                    _runChatAction(() async {
-                      await ref
-                          .read(chatRepositoryProvider)
-                          .setPinned(message.id, true);
-                      await _loadPinnedMessages();
-                    });
-                  },
-                ),
-                if (mine && message.type == 'text')
-                  ListTile(
-                    leading: const Icon(Icons.edit_outlined),
-                    title: Text(l10n.edit),
-                    onTap: () {
-                      Navigator.pop(sheetContext);
-                      setState(() {
-                        _editing = message;
-                        _replyingTo = null;
-                        _messageController.text =
-                            chatMessageBody(l10n, message) ?? '';
-                      });
-                    },
-                  ),
-                if (mine)
-                  ListTile(
-                    leading: Icon(
-                      Icons.delete_outline_rounded,
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                    title: Text(
-                      l10n.delete,
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                      ),
-                    ),
-                    onTap: () {
-                      Navigator.pop(sheetContext);
-                      _runChatAction(
-                        () => ref
-                            .read(chatRepositoryProvider)
-                            .deleteMessage(message.id),
-                      );
-                    },
-                  ),
-                if (!mine)
-                  ListTile(
-                    leading: const Icon(Icons.flag_outlined),
-                    title: Text(l10n.reportSubmitTitle),
-                    onTap: () {
-                      Navigator.pop(sheetContext);
-                      Navigator.of(context).push(
-                        MaterialPageRoute<void>(
-                          builder: (_) => SubmitReportScreen(
-                            target: ReportTargetContext.message(
-                              messageId: message.id,
-                              conversationId: message.conversationId,
-                            ),
-                          ),
-                        ),
-                      );
-                    },
-                  ),
-              ],
-            ),
+  static const _quickReactions = ['👍', '❤️', '🔥', '😂', '😮', '😢', '👏'];
+
+  Future<void> _showMessageActions(
+    ChatMessage message,
+    bool mine,
+    Rect anchor,
+  ) async {
+    final l10n = context.l10n;
+    final repository = ref.read(chatRepositoryProvider);
+    final body = chatMessageBody(l10n, message);
+    final isText = message.type == 'text';
+    final canCopy = isText && body != null && body.trim().isNotEmpty;
+    final pinned = _pinnedMessages.any((item) => item.id == message.id);
+
+    // Private chat: show when the peer saw my message. Group: show who saw it.
+    final conversation = ref
+        .read(conversationsProvider)
+        .valueOrNull
+        ?.where((item) => item.id == widget.conversationId)
+        .firstOrNull;
+    // "Who saw it" is private to the author: other people's messages never
+    // show a seen box (the server enforces the same rule).
+    final receiptsMode = !mine
+        ? ReceiptsMode.none
+        : conversation?.type == ConversationType.group &&
+              (conversation?.memberCount ?? 0) <= messageReceiptsGroupLimit
+        ? ReceiptsMode.group
+        : conversation?.type == ConversationType.dm
+        ? ReceiptsMode.direct
+        : ReceiptsMode.none;
+    final accountId = ref.read(authControllerProvider).state.account?.id;
+    final showReactions =
+        conversation?.type != ConversationType.channel &&
+        message.reactions.isNotEmpty;
+    final receipts = AppConfig.demoMode
+        ? Future<MessageReceipts?>.value()
+        : fetchMessageReceipts(ref.read(apiClientProvider).dio, message.id);
+
+    await showMessageActionsMenu(
+      context,
+      anchor: anchor,
+      reactions: _quickReactions,
+      reactionLabel: l10n.chatReactWith,
+      receiptsMode: receiptsMode,
+      receipts: receipts,
+      showReactions: showReactions,
+      accountId: accountId,
+      knownMyReaction: message.myReaction(accountId),
+      // One reaction per person: tapping the current one removes it, tapping
+      // another one replaces it.
+      onReact: (emoji) => _runChatAction(() async {
+        final current = (await receipts)?.myReaction ??
+            message.myReaction(accountId);
+        if (current == emoji) {
+          await repository.removeReaction(message.id, emoji);
+        } else {
+          await repository.addReaction(message.id, emoji);
+        }
+      }),
+      actions: [
+        if (message.type == 'sticker' && message.attachmentIds.isNotEmpty)
+          MessageMenuAction(
+            icon: Icons.star_outline_rounded,
+            label: l10n.chatFavoriteSticker,
+            onTap: () async {
+              try {
+                await ref
+                    .read(apiClientProvider)
+                    .dio
+                    .put<void>(
+                      '/stickers/media/${message.attachmentIds.first}/favorite',
+                    );
+                if (mounted) _notice(context.l10n.chatStickerFavorited);
+              } catch (_) {
+                if (mounted) _notice(context.l10n.chatFavoriteFailed);
+              }
+            },
           ),
-        );
-      },
+        if (message.type == 'animation' && message.attachmentIds.isNotEmpty)
+          MessageMenuAction(
+            icon: Icons.gif_box_outlined,
+            label: l10n.chatSaveGif,
+            onTap: () async {
+              try {
+                await ref
+                    .read(apiClientProvider)
+                    .dio
+                    .put<void>('/gifs/${message.attachmentIds.first}');
+                if (mounted) _notice(context.l10n.chatGifSaved);
+              } catch (_) {
+                if (mounted) _notice(context.l10n.chatGifSaveFailed);
+              }
+            },
+          ),
+        MessageMenuAction(
+          icon: Icons.reply_rounded,
+          label: l10n.chatReply,
+          onTap: () {
+            setState(() {
+              _editing = null;
+              _replyingTo = message;
+            });
+            _messageFocusNode.requestFocus();
+          },
+        ),
+        if (mine && isText)
+          MessageMenuAction(
+            icon: Icons.edit_outlined,
+            label: l10n.edit,
+            onTap: () {
+              setState(() {
+                _editing = message;
+                _replyingTo = null;
+                _messageController.text = body ?? '';
+              });
+              _messageFocusNode.requestFocus();
+            },
+          ),
+        if (canCopy)
+          MessageMenuAction(
+            icon: Icons.content_copy_rounded,
+            label: l10n.copy,
+            onTap: () async {
+              await Clipboard.setData(ClipboardData(text: body));
+              if (mounted) _notice(context.l10n.chatMessageCopied);
+            },
+          ),
+        MessageMenuAction(
+          icon: pinned ? Icons.push_pin_rounded : Icons.push_pin_outlined,
+          label: pinned ? l10n.chatUnpinMessage : l10n.chatPinMessage,
+          onTap: () => _runChatAction(() async {
+            await repository.setPinned(message.id, !pinned);
+            await _loadPinnedMessages();
+          }),
+        ),
+        MessageMenuAction(
+          icon: Icons.forward_rounded,
+          label: l10n.chatForward,
+          onTap: () => _forwardMessage(message),
+        ),
+        if (!mine)
+          MessageMenuAction(
+            icon: Icons.flag_outlined,
+            label: l10n.reportSubmitTitle,
+            onTap: () {
+              Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) => SubmitReportScreen(
+                    target: ReportTargetContext.message(
+                      messageId: message.id,
+                      conversationId: message.conversationId,
+                    ),
+                  ),
+                ),
+              );
+            },
+          ),
+        if (mine)
+          MessageMenuAction(
+            icon: Icons.delete_outline_rounded,
+            label: l10n.delete,
+            destructive: true,
+            onTap: () =>
+                _runChatAction(() => repository.deleteMessage(message.id)),
+          ),
+      ],
     );
   }
 
@@ -1446,7 +1458,7 @@ class _MessageList extends StatelessWidget {
   final String? Function(ChatMessage) replyLabelFor;
   final Future<void> Function() onLoadEarlier;
   final Future<void> Function(String) onRetry;
-  final Future<void> Function(ChatMessage, bool) onLongPress;
+  final Future<void> Function(ChatMessage, bool, Rect) onLongPress;
   final ValueChanged<ChatMessage> onReply;
   final Future<void> Function(String, int) onVote;
 
@@ -1488,8 +1500,9 @@ class _MessageList extends StatelessWidget {
                   : replyLabelFor(byId[message.replyToId]!),
               colorBySender: colorBySender,
               mine: message.isMine(accountId),
-              onLongPress: () =>
-                  onLongPress(message, message.isMine(accountId)),
+              accountId: accountId,
+              onLongPress: (anchor) =>
+                  onLongPress(message, message.isMine(accountId), anchor),
               onReply: () => onReply(message),
               onJumpToMessage: onJumpToMessage,
               onVote: (index) => onVote(message.id, index),
@@ -1540,6 +1553,7 @@ class _MessageBubble extends StatelessWidget {
     this.replyName,
     this.colorBySender = false,
     required this.mine,
+    required this.accountId,
     required this.onLongPress,
     required this.onReply,
     required this.onJumpToMessage,
@@ -1554,7 +1568,8 @@ class _MessageBubble extends StatelessWidget {
   final String? replyName;
   final bool colorBySender;
   final bool mine;
-  final VoidCallback onLongPress;
+  final String? accountId;
+  final ValueChanged<Rect> onLongPress;
   final VoidCallback onReply;
   final ValueChanged<String> onJumpToMessage;
   final ValueChanged<int> onVote;
@@ -1567,10 +1582,8 @@ class _MessageBubble extends StatelessWidget {
     final body = chatMessageBody(l10n, message);
     final forwardedBy = message.forwardFrom?['name']?.toString();
     final failed = message.delivery == MessageDelivery.failed;
-    final actions =
-        message.deletedAt == null && message.delivery == MessageDelivery.sent
-        ? onLongPress
-        : null;
+    final canOpenMenu =
+        message.deletedAt == null && message.delivery == MessageDelivery.sent;
     final bubbleColor = mine ? scheme.primaryContainer : scheme.surface;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     final tailOnLeft = mine ? rtl : !rtl;
@@ -1732,23 +1745,45 @@ class _MessageBubble extends StatelessWidget {
           Wrap(
             spacing: 5,
             runSpacing: 4,
-            children: message.reactions.entries
-                .map(
-                  (entry) => Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 7,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: scheme.secondaryContainer,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      '${entry.key} ${MaterialLocalizations.of(context).formatDecimal(entry.value)}',
+            children: message.reactions.entries.map((entry) {
+              // The reaction I chose is filled with the primary colour so it
+              // can never be mistaken for somebody else's.
+              final isMine = message.myReaction(accountId) == entry.key;
+              final count = MaterialLocalizations.of(
+                context,
+              ).formatDecimal(entry.value);
+              return Semantics(
+                label: isMine
+                    ? '${l10n.chatYou}: ${entry.key} $count'
+                    : '${entry.key} $count',
+                excludeSemantics: true,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: isMine ? scheme.primary : scheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: isMine
+                          ? scheme.primary
+                          : scheme.outlineVariant.withValues(alpha: 0.5),
+                      width: isMine ? 1.5 : 1,
                     ),
                   ),
-                )
-                .toList(),
+                  child: Text(
+                    '${entry.key} $count',
+                    style: TextStyle(
+                      color: isMine
+                          ? scheme.onPrimary
+                          : scheme.onSecondaryContainer,
+                      fontWeight: isMine ? FontWeight.w700 : FontWeight.w500,
+                    ),
+                  ),
+                ),
+              );
+            }).toList(),
           ),
         ],
         if (!inlineTime) ...[
@@ -1768,31 +1803,59 @@ class _MessageBubble extends StatelessWidget {
       alignment: mine
           ? AlignmentDirectional.centerEnd
           : AlignmentDirectional.centerStart,
-      child: Semantics(
-        container: true,
-        button: failed || actions != null,
-        label: failed ? l10n.messageFailed : null,
-        child: GestureDetector(
-          onTap: failed ? onRetry : actions,
-          onDoubleTap: failed || message.deletedAt != null ? null : onReply,
-          onLongPress: actions,
-          onSecondaryTap: actions,
-          child: Container(
-            constraints: BoxConstraints(
-              maxWidth: MediaQuery.sizeOf(context).width.clamp(280, 760) * 0.72,
+      child: Builder(
+        builder: (bubbleContext) {
+          // Tap / long-press / right-click all open the floating menu that is
+          // anchored to this bubble.
+          final VoidCallback? actions = canOpenMenu
+              ? () => onLongPress(_bubbleAnchor(bubbleContext))
+              : null;
+          return Semantics(
+            container: true,
+            button: failed || actions != null,
+            label: failed ? l10n.messageFailed : null,
+            child: GestureDetector(
+              onTap: failed ? onRetry : actions,
+              onLongPress: actions,
+              onSecondaryTap: actions,
+              child: Container(
+                constraints: BoxConstraints(
+                  maxWidth:
+                      MediaQuery.sizeOf(context).width.clamp(280, 760) * 0.72,
+                ),
+                margin: const EdgeInsets.only(bottom: _bubbleBottomMargin),
+                padding: const EdgeInsets.fromLTRB(11, 7, 10, 6),
+                decoration: BoxDecoration(
+                  color: failed ? scheme.errorContainer : bubbleColor,
+                  borderRadius: radius,
+                ),
+                child: inlineTime ? IntrinsicWidth(child: stacked) : stacked,
+              ),
             ),
-            margin: const EdgeInsets.only(bottom: 5),
-            padding: const EdgeInsets.fromLTRB(11, 7, 10, 6),
-            decoration: BoxDecoration(
-              color: failed ? scheme.errorContainer : bubbleColor,
-              borderRadius: radius,
-            ),
-            child: inlineTime ? IntrinsicWidth(child: stacked) : stacked,
-          ),
-        ),
+          );
+        },
       ),
     );
   }
+}
+
+const double _bubbleBottomMargin = 5;
+
+/// The visible bubble rectangle in global coordinates, clipped to the message
+/// list's viewport so partially scrolled-out bubbles are handled correctly.
+Rect _bubbleAnchor(BuildContext context) {
+  final box = context.findRenderObject() as RenderBox?;
+  if (box == null || !box.hasSize) return Rect.zero;
+  final height = box.size.height > _bubbleBottomMargin
+      ? box.size.height - _bubbleBottomMargin
+      : box.size.height;
+  var rect = box.localToGlobal(Offset.zero) & Size(box.size.width, height);
+  final viewport = Scrollable.maybeOf(context)?.context.findRenderObject();
+  if (viewport is RenderBox && viewport.hasSize) {
+    final visible = rect.intersect(viewport.localToGlobal(Offset.zero) & viewport.size);
+    if (visible.width > 0 && visible.height > 0) rect = visible;
+  }
+  return rect;
 }
 
 Color _senderColor(ColorScheme scheme, String key) {

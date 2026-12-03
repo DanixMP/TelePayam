@@ -1634,6 +1634,48 @@ abstract class AppLocalizations {
   /// **'Unpin message'**
   String get chatUnpinMessage;
 
+  /// No description provided for @chatMessageCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Message copied'**
+  String get chatMessageCopied;
+
+  /// No description provided for @chatSeen.
+  ///
+  /// In en, this message translates to:
+  /// **'Seen'**
+  String get chatSeen;
+
+  /// No description provided for @chatNotSeenYet.
+  ///
+  /// In en, this message translates to:
+  /// **'Not seen yet'**
+  String get chatNotSeenYet;
+
+  /// No description provided for @chatReactions.
+  ///
+  /// In en, this message translates to:
+  /// **'Reactions'**
+  String get chatReactions;
+
+  /// No description provided for @chatYou.
+  ///
+  /// In en, this message translates to:
+  /// **'You'**
+  String get chatYou;
+
+  /// No description provided for @chatReactedAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Reacted {time}'**
+  String chatReactedAt(String time);
+
+  /// No description provided for @chatSeenAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Seen {time}'**
+  String chatSeenAt(String time);
+
   /// No description provided for @chatConversationInfo.
   ///
   /// In en, this message translates to:

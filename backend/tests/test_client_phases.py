@@ -456,3 +456,49 @@ async def test_media_metadata_saved_gifs_and_sticker_collections(client, db):
     assert (
         await client.delete(f"/api/v1/stickers/{sticker.id}/recent", headers=auth(user))
     ).status_code == 204
+
+
+async def test_receipts_are_private_but_reactions_are_visible_to_members(client, db):
+    sender = await make_user(db, "+989200000011")
+    recipient = await make_user(db, "+989200000012")
+    conversation_id = await create_dm(client, sender, recipient)
+    sent = await client.post(
+        f"/api/v1/conversations/{conversation_id}/messages",
+        headers=auth(sender),
+        json={"client_msg_id": "receipts-1", "type": "text", "body": "hello"},
+    )
+    assert sent.status_code == 201, sent.text
+    message = sent.json()
+    reaction = await client.put(
+        f"/api/v1/messages/{message['id']}/reactions",
+        headers=auth(recipient),
+        json={"emoji": "ok"},
+    )
+    # The reactor list travels with the message so clients can mark "my" reaction.
+    assert reaction.json()["reaction_users"] == {"ok": [str(recipient.id)]}
+    read = await client.put(
+        f"/api/v1/conversations/{conversation_id}/read",
+        headers=auth(recipient),
+        json={"seq": message["seq"]},
+    )
+    assert read.status_code == 204
+
+    as_author = (
+        await client.get(f"/api/v1/messages/{message['id']}/receipts", headers=auth(sender))
+    ).json()
+    assert [item["user"]["id"] for item in as_author["readers"]] == [str(recipient.id)]
+    assert as_author["readers"][0]["read_at"] is not None
+    assert [(item["user"]["id"], item["emoji"]) for item in as_author["reactions"]] == [
+        (str(recipient.id), "ok")
+    ]
+    assert as_author["reactions"][0]["reacted_at"] is not None
+
+    # Everyone else sees who reacted, but never who has read someone's message.
+    as_other = (
+        await client.get(f"/api/v1/messages/{message['id']}/receipts", headers=auth(recipient))
+    ).json()
+    assert as_other["readers"] == []
+    assert as_other["my_reaction"] == "ok"
+    assert [(item["user"]["id"], item["emoji"]) for item in as_other["reactions"]] == [
+        (str(recipient.id), "ok")
+    ]

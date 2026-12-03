@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 enum ConversationType { dm, group, channel }
 
 enum MessageDelivery { sending, sent, failed }
@@ -274,6 +276,7 @@ class ChatMessage {
     this.forwardFrom,
     this.attachmentIds = const [],
     this.reactions = const {},
+    this.reactionUsers = const {},
     this.poll,
     this.silent = false,
     this.editedAt,
@@ -302,6 +305,12 @@ class ChatMessage {
     reactions: (json['reactions'] as Map? ?? const {}).map(
       (key, value) => MapEntry(key.toString(), (value as num?)?.toInt() ?? 0),
     ),
+    reactionUsers: (json['reaction_users'] as Map? ?? const {}).map(
+      (key, value) => MapEntry(
+        key.toString(),
+        (value as List? ?? const []).map((id) => id.toString()).toList(),
+      ),
+    ),
     poll: json['poll'] is Map
         ? ChatPoll.fromJson(Map<String, dynamic>.from(json['poll'] as Map))
         : null,
@@ -324,6 +333,9 @@ class ChatMessage {
   final Map<String, dynamic>? forwardFrom;
   final List<String> attachmentIds;
   final Map<String, int> reactions;
+
+  /// emoji -> ids of the people who chose it. Empty for very popular messages.
+  final Map<String, List<String>> reactionUsers;
   final ChatPoll? poll;
   final bool silent;
   final DateTime? editedAt;
@@ -332,6 +344,16 @@ class ChatMessage {
   final MessageDelivery delivery;
 
   bool isMine(String? accountId) => senderId == accountId;
+
+  /// The emoji [accountId] reacted with, or null (also null when the server
+  /// did not send the reactor list).
+  String? myReaction(String? accountId) {
+    if (accountId == null) return null;
+    for (final entry in reactionUsers.entries) {
+      if (entry.value.contains(accountId)) return entry.key;
+    }
+    return null;
+  }
 
   String? get generatedPreviewType {
     if (deletedAt != null) return 'deleted';
@@ -343,6 +365,7 @@ class ChatMessage {
     int? sequence,
     String? body,
     Map<String, int>? reactions,
+    Map<String, List<String>>? reactionUsers,
     ChatPoll? poll,
     DateTime? editedAt,
     DateTime? deletedAt,
@@ -362,6 +385,7 @@ class ChatMessage {
     forwardFrom: forwardFrom,
     attachmentIds: attachmentIds,
     reactions: reactions ?? this.reactions,
+    reactionUsers: reactionUsers ?? this.reactionUsers,
     poll: poll ?? this.poll,
     silent: silent,
     editedAt: editedAt ?? this.editedAt,
@@ -374,4 +398,35 @@ DateTime? _serverTime(Object? raw) {
   return DateTime.tryParse(
     RegExp(r'(Z|[+-]\d\d:\d\d)$').hasMatch(raw) ? raw : '${raw}Z',
   )?.toLocal();
+}
+
+/// The local database keeps reactions in one text column. It used to hold a
+/// flat `{emoji: count}` map; it now holds `{"v": 2, "counts": ..., "users": ...}`
+/// so the "which one is mine" information survives restarts. Old rows still load.
+String encodeReactions(
+  Map<String, int> counts,
+  Map<String, List<String>> users,
+) => jsonEncode({'v': 2, 'counts': counts, 'users': users});
+
+({Map<String, int> counts, Map<String, List<String>> users}) decodeReactions(
+  String raw,
+) {
+  final decoded = jsonDecode(raw);
+  if (decoded is! Map) return (counts: const {}, users: const {});
+  if (decoded['v'] == 2) {
+    final counts = Map<String, dynamic>.from(decoded['counts'] as Map? ?? {});
+    final users = Map<String, dynamic>.from(decoded['users'] as Map? ?? {});
+    return (
+      counts: counts.map((k, v) => MapEntry(k, (v as num).toInt())),
+      users: users.map(
+        (k, v) => MapEntry(k, (v as List).map((id) => id.toString()).toList()),
+      ),
+    );
+  }
+  return (
+    counts: Map<String, dynamic>.from(
+      decoded,
+    ).map((k, v) => MapEntry(k, (v as num).toInt())),
+    users: const {},
+  );
 }

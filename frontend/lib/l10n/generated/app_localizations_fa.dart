@@ -867,6 +867,31 @@ class AppLocalizationsFa extends AppLocalizations {
   String get chatUnpinMessage => 'برداشتن سنجاق پیام';
 
   @override
+  String get chatMessageCopied => 'پیام کپی شد';
+
+  @override
+  String get chatSeen => 'دیده‌شده';
+
+  @override
+  String get chatNotSeenYet => 'هنوز دیده نشده';
+
+  @override
+  String get chatReactions => 'واکنش‌ها';
+
+  @override
+  String get chatYou => 'شما';
+
+  @override
+  String chatReactedAt(String time) {
+    return 'واکنش در $time';
+  }
+
+  @override
+  String chatSeenAt(String time) {
+    return 'دیده شد $time';
+  }
+
+  @override
   String get chatConversationInfo => 'اطلاعات گفت‌وگو';
 
   @override
