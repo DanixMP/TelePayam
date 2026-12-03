@@ -100,12 +100,10 @@ void main() {
     expect(tester.getSize(profileTab).height, greaterThanOrEqualTo(48));
     expect(tester.getRect(profileTab).bottom, lessThan(screenHeight - 24));
     await tester.tap(profileTab);
-    debugPrint('PROBE step 1');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.text('My profile'), findsOneWidget);
     await tester.tap(contactsTab);
-    debugPrint('PROBE step 2');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.byType(DirectoryScreen), findsOneWidget);
     expect(
       tester.widget<shadcn.TextField>(find.byType(shadcn.TextField)).autofocus,
@@ -115,18 +113,15 @@ void main() {
     tester.view
       ..padding = const FakeViewPadding()
       ..viewInsets = const FakeViewPadding(bottom: keyboardHeight);
-    debugPrint('PROBE step 3');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(chatsTab, findsNothing);
     tester.view
       ..resetViewInsets()
       ..padding = safeArea;
-    debugPrint('PROBE step 4');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(chatsTab, findsOneWidget);
     await tester.tap(find.byType(AppBackButton));
-    debugPrint('PROBE step 5');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
 
     final header = find.text('Chats');
     final headerPosition = tester.getTopLeft(header);
@@ -149,8 +144,7 @@ void main() {
     expect(tester.getTopLeft(header), headerPosition);
     await swipe.moveBy(const Offset(-110, 0));
     await swipe.up();
-    debugPrint('PROBE step 6');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.text('Study Group · Algorithms').hitTestable(), findsOneWidget);
     expect(DefaultTabController.of(tester.element(categoryBar)).index, 1);
 
@@ -158,32 +152,26 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 80));
     expect(pages.page, inExclusiveRange(1.0, 2.0));
-    debugPrint('PROBE step 7');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.text('No channels yet'), findsOneWidget);
     expect(find.byTooltip('Create channel'), findsOneWidget);
 
     final menu = find.byTooltip('Open navigation');
     await tester.tap(menu);
-    debugPrint('PROBE step 8');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.text('Telepayam'), findsOneWidget);
     expect(find.byTooltip('More destinations'), findsOneWidget);
     expect(chatsTab.hitTestable(), findsNothing);
     expect(await tester.binding.handlePopRoute(), isTrue);
-    debugPrint('PROBE step 9');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(chatsTab, findsOneWidget);
 
     await tester.tap(menu);
-    debugPrint('PROBE step 10');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     await tester.tap(find.byTooltip('More destinations'));
-    debugPrint('PROBE step 11');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     await tester.tap(find.text('Find by ID'));
-    debugPrint('PROBE step 12');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.byType(DirectoryScreen), findsOneWidget);
     expect(
       tester.widget<shadcn.TextField>(find.byType(shadcn.TextField)).autofocus,
@@ -191,14 +179,12 @@ void main() {
     );
     expect(chatsTab, findsNothing);
     await tester.tap(find.byType(AppBackButton));
-    debugPrint('PROBE step 13');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(chatsTab, findsOneWidget);
     expect(DefaultTabController.of(tester.element(categoryBar)).index, 2);
 
     final showPersianInbox = settings.setLocale(const Locale('fa'));
-    debugPrint('PROBE step 14');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     await showPersianInbox;
     final persian = tester.element(categoryBar).l10n;
     final rtlHeader = find.text(persian.chats);
@@ -213,39 +199,31 @@ void main() {
     expect(tester.getCenter(rtlHeader), rtlHeaderPosition);
     await rtlSwipe.moveBy(const Offset(110, 0));
     await rtlSwipe.up();
-    debugPrint('PROBE step 15');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(DefaultTabController.of(tester.element(categoryBar)).index, 3);
     await tester.tap(find.text(persian.channels).hitTestable());
-    debugPrint('PROBE step 16');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     final showEnglishInbox = settings.setLocale(const Locale('en'));
-    debugPrint('PROBE step 17');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     await showEnglishInbox;
 
     await tester.tap(find.byTooltip('Search chats and messages'));
-    debugPrint('PROBE step 18');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(chatsTab, findsNothing);
     final input = find.byType(shadcn.TextField);
     await tester.enterText(input, 'Algorithms');
-    debugPrint('PROBE step 19');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.text('Study Group · Algorithms'), findsOneWidget);
     expect(find.text('Sara Ahmadi'), findsNothing);
 
     await tester.tap(find.byTooltip('Clear search'));
-    debugPrint('PROBE step 20');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.text('Study Group · Algorithms'), findsNothing);
     await tester.enterText(input, 'dynamic programming');
-    debugPrint('PROBE step 21');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
 
     await tester.tap(find.text('Study Group · Algorithms'));
-    debugPrint('PROBE step 22');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(
       find.textContaining(
         'Does anyone want to review dynamic programming today?',
@@ -266,8 +244,7 @@ void main() {
     tester.view
       ..padding = const FakeViewPadding()
       ..viewInsets = const FakeViewPadding(bottom: keyboardHeight);
-    debugPrint('PROBE step 23');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(chatsTab, findsNothing);
     expect(
       tester.getRect(input).bottom,
@@ -275,15 +252,13 @@ void main() {
     );
     await tester.enterText(input, 'I can join after class.');
     await tester.tap(find.byTooltip('Send message'));
-    debugPrint('PROBE step 24');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.textContaining('I can join after class.'), findsOneWidget);
 
     tester.view
       ..resetViewInsets()
       ..padding = safeArea;
-    debugPrint('PROBE step 25');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(chatsTab, findsNothing);
 
     final sentBubble = find.textContaining('I can join after class.');
@@ -294,16 +269,14 @@ void main() {
     final actionClose = find.byTooltip(english.close);
     final cancelReply = find.byTooltip(english.cancel);
     await tester.tap(sentBubble, kind: PointerDeviceKind.mouse);
-    debugPrint('PROBE step 26');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     final center = tester.getCenter(actionClose);
     final radius = (tester.getCenter(actionReply) - center).distance;
     expect(radius, greaterThan(48));
     expect((tester.getCenter(actionPin) - center).distance, closeTo(radius, 1));
     expect(actionDelete.hitTestable(), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    debugPrint('PROBE step 27');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(actionReply, findsNothing);
 
     await tester.tap(
@@ -311,27 +284,22 @@ void main() {
       kind: PointerDeviceKind.mouse,
       buttons: kSecondaryMouseButton,
     );
-    debugPrint('PROBE step 28');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(actionReply.hitTestable(), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    debugPrint('PROBE step 29');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
 
     Focus.of(tester.element(sentBubble)).requestFocus();
     await tester.pump();
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    debugPrint('PROBE step 30');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(actionReply.hitTestable(), findsOneWidget);
     await tester.sendKeyEvent(LogicalKeyboardKey.tab);
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
-    debugPrint('PROBE step 31');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.text(english.chatReply), findsOneWidget);
     await tester.tap(cancelReply);
-    debugPrint('PROBE step 32');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
 
     final sentRow = find
         .ancestor(
@@ -350,57 +318,44 @@ void main() {
       greaterThan(tester.getBottomLeft(sentBubble).dy),
     );
     await tester.tap(addReaction);
-    debugPrint('PROBE step 33');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     await tester.tap(find.text('🎉'));
-    debugPrint('PROBE step 34');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.text('\u2068🎉 1\u2069'), findsOneWidget);
     await tester.tap(find.byTooltip(english.chatRemoveReaction('🎉')));
-    debugPrint('PROBE step 35');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.text('\u2068🎉 1\u2069'), findsNothing);
     await tester.tap(addReaction);
-    debugPrint('PROBE step 36');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     await tester.tap(find.text('❤️'));
-    debugPrint('PROBE step 37');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.text('\u2068❤️ 1\u2069'), findsOneWidget);
     await tester.tap(addReaction);
-    debugPrint('PROBE step 38');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     await tester.tap(find.text('🎉'));
-    debugPrint('PROBE step 39');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.text('\u2068❤️ 1\u2069'), findsNothing);
     expect(find.text('\u2068🎉 1\u2069'), findsOneWidget);
 
     await tester.drag(sentBubble, const Offset(100, 0));
-    debugPrint('PROBE step 40');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.text(english.chatReply), findsNothing);
     await tester.drag(sentBubble, const Offset(-100, 0));
-    debugPrint('PROBE step 41');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.text(english.chatReply), findsOneWidget);
     await tester.tap(cancelReply);
-    debugPrint('PROBE step 42');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
 
     await tester.longPress(sentBubble);
-    debugPrint('PROBE step 43');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.text(english.chatSelectedCount(1)), findsOneWidget);
     expect(input, findsNothing);
     await tester.tap(find.textContaining('I uploaded the practice set.'));
-    debugPrint('PROBE step 44');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.text(english.chatSelectedCount(2)), findsOneWidget);
     expect(actionDelete, findsNothing);
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
-    debugPrint('PROBE step 45');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(input, findsOneWidget);
 
     void expectBubbleSides(String incoming, TextDirection direction) {
@@ -417,8 +372,7 @@ void main() {
 
     expectBubbleSides('I uploaded the practice set.', TextDirection.ltr);
     final toPersian = settings.setLocale(const Locale('fa'));
-    debugPrint('PROBE step 46');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     await toPersian;
     expect(Directionality.of(tester.element(input)), TextDirection.rtl);
     expectBubbleSides('مجموعهٔ تمرین‌ها را بارگذاری کردم.', TextDirection.rtl);
@@ -431,35 +385,28 @@ void main() {
       greaterThan(tester.getBottomLeft(sentBubble).dy),
     );
     await tester.drag(sentBubble, const Offset(-100, 0));
-    debugPrint('PROBE step 47');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.text(l10n.chatReply), findsOneWidget);
     await tester.tap(find.byTooltip(l10n.cancel));
-    debugPrint('PROBE step 48');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     final toEnglish = settings.setLocale(const Locale('en'));
-    debugPrint('PROBE step 49');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     await toEnglish;
 
     final sent = (await database.select(database.messages).get()).singleWhere(
       (item) => item.body == 'I can join after class.',
     );
     await tester.tap(sentBubble);
-    debugPrint('PROBE step 50');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     await tester.tap(actionPin);
-    debugPrint('PROBE step 51');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect((await chats.watchPinned('demo-study').first).single.id, sent.id);
     await chats.setPinned('study-2', true);
-    debugPrint('PROBE step 52');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     final pinBanner = find.byTooltip('Pinned messages');
     expect(pinBanner, findsOneWidget);
     await tester.tap(pinBanner);
-    debugPrint('PROBE step 53');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     final pinnedTitle = find.byType(ToolbarTitle);
     expect(tester.getCenter(pinnedTitle).dx, closeTo(screenWidth / 2, 0.1));
     expect(
@@ -473,28 +420,24 @@ void main() {
     );
 
     await chats.setPinned('study-2', false);
-    debugPrint('PROBE step 54');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(
       find.text('Yes, after the 2 PM lecture works for me.'),
       findsNothing,
     );
     await chats.deleteMessage(sent.id);
-    debugPrint('PROBE step 55');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.text('I can join after class.'), findsNothing);
     expect(find.text('No pinned messages'), findsOneWidget);
     await tester.tap(find.byType(AppBackButton));
-    debugPrint('PROBE step 56');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(pinBanner, findsNothing);
     expect(find.textContaining('I can join after class.'), findsNothing);
     expect(find.text('Message deleted'), findsNothing);
     expect(find.textContaining('I uploaded the practice set.'), findsOneWidget);
 
     await tester.tap(find.byTooltip('Back'));
-    debugPrint('PROBE step 57');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.text('dynamic programming'), findsOneWidget);
     expect(find.text('Study Group · Algorithms'), findsOneWidget);
     expect(
@@ -503,47 +446,38 @@ void main() {
     );
     expect(chatsTab, findsNothing);
     await tester.tap(find.byTooltip('Back'));
-    debugPrint('PROBE step 58');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(chatsTab, findsOneWidget);
     expect(DefaultTabController.of(tester.element(categoryBar)).index, 2);
 
     final personal = find.text('Personal Messages');
     await tester.ensureVisible(personal);
-    debugPrint('PROBE step 59');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     await tester.tap(personal);
-    debugPrint('PROBE step 60');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     await tester.tap(find.text('Sara Ahmadi'));
-    debugPrint('PROBE step 61');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     final viewProfile = find.byTooltip('View profile');
     expect(viewProfile, findsOneWidget);
     await tester.tap(find.text('Sara Ahmadi'));
-    debugPrint('PROBE step 62');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.byType(PeerProfileScreen), findsOneWidget);
     expect(find.text('Sara Ahmadi'), findsOneWidget);
     expect(find.text('Last seen unavailable'), findsOneWidget);
     expect(find.text('Change profile photo'), findsNothing);
     expect(chatsTab, findsNothing);
     await tester.tap(find.byType(AppBackButton));
-    debugPrint('PROBE step 63');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(viewProfile, findsOneWidget);
     expect(chatsTab, findsNothing);
     await tester.tap(find.byTooltip('Profile'));
-    debugPrint('PROBE step 64');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(find.byType(PeerProfileScreen), findsOneWidget);
     expect(await tester.binding.handlePopRoute(), isTrue);
-    debugPrint('PROBE step 65');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(viewProfile, findsOneWidget);
     expect(await tester.binding.handlePopRoute(), isTrue);
-    debugPrint('PROBE step 66');
-    await tester.pumpAndSettle();
+    await tester.pumpAndSettle(const Duration(milliseconds: 100), EnginePhase.sendSemanticsUpdate, const Duration(seconds: 5));
     expect(chatsTab, findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
