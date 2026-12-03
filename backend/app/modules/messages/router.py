@@ -3,20 +3,32 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Response
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, or_, select
 
 from app.core.config import Settings, get_settings
 from app.core.deps import ActiveUser, Db
-from app.core.enums import ConversationType
+from app.core.enums import ConversationType, MemberRole
 from app.core.errors import AppError
 from app.core.policy import require_conversation
 from app.core.security import encrypt_text, utcnow
-from app.db.models import Message, MessagePin, Poll, PollVote, User
+from app.db.models import (
+    ConversationMember,
+    Message,
+    MessagePin,
+    MessageReaction,
+    MessageReadReceipt,
+    Poll,
+    PollVote,
+    User,
+)
 from app.modules.messages import service
 from app.modules.messages.schemas import (
     MessageCreate,
     MessageEdit,
     MessageOut,
+    MessageReactionOut,
+    MessageReaderOut,
+    MessageReceiptsOut,
     PollVoteUpdate,
     ReactionCreate,
     ReadUpdate,
@@ -28,6 +40,10 @@ from app.modules.realtime.events import (
 )
 
 router = APIRouter(tags=["messages"])
+
+# Groups larger than this do not expose who has seen a message.
+RECEIPTS_GROUP_LIMIT = 100
+REACTIONS_LIST_LIMIT = 200
 
 
 @router.get("/conversations/{conversation_id}/messages", response_model=list[MessageOut])
@@ -322,6 +338,14 @@ async def mark_read(
         raise AppError(422, "invalid_seq", "Read sequence exceeds the conversation sequence")
     if member and payload.seq > member.last_read_seq:
         member.last_read_seq = payload.seq
+        db.add(
+            MessageReadReceipt(
+                conversation_id=conversation_id,
+                user_id=user.id,
+                up_to_seq=payload.seq,
+                read_at=utcnow(),
+            )
+        )
         await db.commit()
         await broadcast_conversation(
             db,
@@ -330,3 +354,103 @@ async def mark_read(
             {"conv": str(conversation_id), "user": str(user.id), "seq": payload.seq},
         )
     return Response(status_code=204)
+
+
+@router.get("/messages/{message_id}/receipts", response_model=MessageReceiptsOut)
+async def message_receipts(message_id: UUID, db: Db, user: ActiveUser) -> MessageReceiptsOut:
+    message = await db.get(Message, message_id)
+    if not message or message.deleted_at:
+        raise AppError(404, "message_not_found", "Message was not found")
+    conversation, _ = await require_conversation(db, user, message.conversation_id, "read")
+    my_reaction = await db.scalar(
+        select(MessageReaction.emoji).where(
+            MessageReaction.message_id == message.id, MessageReaction.user_id == user.id
+        )
+    )
+    is_channel = conversation.type == ConversationType.CHANNEL.value
+    readers_available = not (
+        is_channel
+        or (
+            conversation.type == ConversationType.GROUP.value
+            and conversation.member_count > RECEIPTS_GROUP_LIMIT
+        )
+    )
+
+    reaction_rows = (
+        []
+        if is_channel
+        else (
+            await db.execute(
+                select(MessageReaction, User)
+                .join(User, User.id == MessageReaction.user_id)
+                .where(MessageReaction.message_id == message.id)
+                .order_by(MessageReaction.created_at.desc())
+                .limit(REACTIONS_LIST_LIMIT)
+            )
+        ).all()
+    )
+    reaction_list = [
+        MessageReactionOut(user=reactor, emoji=item.emoji, reacted_at=item.created_at)
+        for item, reactor in reaction_rows
+    ]
+
+    # "Who has seen it" is private to the author of the message.
+    if not readers_available or message.sender_id != user.id:
+        return MessageReceiptsOut(
+            my_reaction=my_reaction,
+            available=readers_available,
+            reactions_available=not is_channel,
+            reactions=reaction_list,
+        )
+
+    reactions = {item.user_id: item for item, _ in reaction_rows}
+    rows = (
+        await db.execute(
+            select(ConversationMember, User)
+            .join(User, User.id == ConversationMember.user_id)
+            .where(
+                ConversationMember.conversation_id == message.conversation_id,
+                ConversationMember.role != MemberRole.BANNED.value,
+                ConversationMember.user_id != message.sender_id,
+                or_(
+                    ConversationMember.last_read_seq >= message.seq,
+                    ConversationMember.user_id.in_(list(reactions)),
+                ),
+            )
+        )
+    ).all()
+    read_times = dict(
+        (
+            await db.execute(
+                select(MessageReadReceipt.user_id, func.min(MessageReadReceipt.read_at))
+                .where(
+                    MessageReadReceipt.conversation_id == message.conversation_id,
+                    MessageReadReceipt.up_to_seq >= message.seq,
+                )
+                .group_by(MessageReadReceipt.user_id)
+            )
+        ).all()
+    )
+    readers = []
+    for _member, member_user in rows:
+        reaction = reactions.get(member_user.id)
+        # Whoever reacted has certainly seen the message; if no read pointer was
+        # recorded, the reaction time is the latest moment they could have seen it.
+        read_at = read_times.get(member_user.id) or (reaction.created_at if reaction else None)
+        readers.append(
+            MessageReaderOut(
+                user=member_user,
+                read_at=read_at,
+                emoji=reaction.emoji if reaction else None,
+            )
+        )
+    readers.sort(
+        key=lambda item: item.read_at.timestamp() if item.read_at else 0,
+        reverse=True,
+    )
+    return MessageReceiptsOut(
+        my_reaction=my_reaction,
+        readers=readers,
+        reactions_available=not is_channel,
+        reactions=reaction_list,
+    )

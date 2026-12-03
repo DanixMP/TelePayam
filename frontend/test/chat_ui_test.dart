@@ -263,18 +263,18 @@ void main() {
 
     final sentBubble = find.textContaining('I can join after class.');
     final english = tester.element(sentBubble).l10n;
-    final actionReply = find.byTooltip(english.chatReply);
-    final actionPin = find.byTooltip(english.chatPinMessage);
-    final actionDelete = find.byTooltip(english.delete);
-    final actionClose = find.byTooltip(english.close);
+    final actionReply = find.text(english.chatReply);
+    final actionPin = find.text(english.chatPinMessage);
+    final actionDelete = find.text(english.delete);
     final cancelReply = find.byTooltip(english.cancel);
     await tester.tap(sentBubble, kind: PointerDeviceKind.mouse);
     await tester.pumpAndSettle();
-    final center = tester.getCenter(actionClose);
-    final radius = (tester.getCenter(actionReply) - center).distance;
-    expect(radius, greaterThan(48));
-    expect((tester.getCenter(actionPin) - center).distance, closeTo(radius, 1));
+    expect(actionReply.hitTestable(), findsOneWidget);
+    expect(actionPin.hitTestable(), findsOneWidget);
     expect(actionDelete.hitTestable(), findsOneWidget);
+    final replyRect = tester.getRect(actionReply);
+    expect(replyRect.top, greaterThanOrEqualTo(0));
+    expect(replyRect.bottom, lessThanOrEqualTo(screenHeight));
     await tester.sendKeyEvent(LogicalKeyboardKey.escape);
     await tester.pumpAndSettle();
     expect(actionReply, findsNothing);
@@ -294,10 +294,8 @@ void main() {
     await tester.sendKeyEvent(LogicalKeyboardKey.enter);
     await tester.pumpAndSettle();
     expect(actionReply.hitTestable(), findsOneWidget);
-    await tester.sendKeyEvent(LogicalKeyboardKey.tab);
-    await tester.sendKeyEvent(LogicalKeyboardKey.enter);
+    await tester.tap(actionReply);
     await tester.pumpAndSettle();
-    expect(find.text(english.chatReply), findsOneWidget);
     await tester.tap(cancelReply);
     await tester.pumpAndSettle();
 

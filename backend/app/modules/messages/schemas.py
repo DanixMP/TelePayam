@@ -3,6 +3,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, model_validator
 
+from app.modules.common import ORMModel
+
 
 class PollCreate(BaseModel):
     question: str = Field(min_length=1, max_length=300)
@@ -86,3 +88,35 @@ class MessageOut(BaseModel):
     edited_at: datetime | None
     deleted_at: datetime | None
     created_at: datetime
+
+
+class ReceiptUser(ORMModel):
+    id: UUID
+    first_name: str | None
+    last_name: str | None
+    handle: str | None
+    avatar_id: UUID | None
+
+
+class MessageReaderOut(BaseModel):
+    user: ReceiptUser
+    read_at: datetime | None = None
+    emoji: str | None = None
+
+
+class MessageReactionOut(BaseModel):
+    user: ReceiptUser
+    emoji: str
+    # When this user chose the reaction (not when they read the message).
+    reacted_at: datetime
+
+
+class MessageReceiptsOut(BaseModel):
+    my_reaction: str | None = None
+    # False for channels and very large groups, where read lists are not exposed.
+    available: bool = True
+    # Only filled for the sender of the message: nobody else may see who read it.
+    readers: list[MessageReaderOut] = Field(default_factory=list)
+    # Who reacted with what; visible to every member (not in channels).
+    reactions_available: bool = True
+    reactions: list[MessageReactionOut] = Field(default_factory=list)

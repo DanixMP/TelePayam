@@ -9,6 +9,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/config/app_config.dart';
 import 'package:university_messenger/core/media/authenticated_media.dart';
 import 'package:university_messenger/core/media/media_thumbnail.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
@@ -21,7 +22,8 @@ import 'package:university_messenger/features/calls/calls_feature.dart';
 import 'package:university_messenger/features/chats/chat_strings.dart';
 import 'package:university_messenger/features/chats/domain/chat_models.dart';
 import 'package:university_messenger/features/chats/presentation/chat_media_picker.dart';
-import 'package:university_messenger/features/chats/presentation/message_action_menu.dart';
+import 'package:university_messenger/features/chats/presentation/message_actions_menu.dart';
+import 'package:university_messenger/features/chats/presentation/message_receipts.dart';
 import 'package:university_messenger/features/communities/data/community_api.dart';
 import 'package:university_messenger/features/people/profile_screen.dart';
 import 'package:university_messenger/features/reports/reports.dart';
@@ -576,92 +578,134 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     _messageFocusNode.requestFocus();
   }
 
+  static const _quickReactions = ['👍', '❤️', '🔥', '😂', '😮', '😢', '👏'];
+
   Future<void> _showMessageActions(
     ChatMessage message,
-    Offset position,
+    Rect anchor,
     ChatConversation? chat,
   ) async {
     final l10n = context.l10n;
     final repository = ref.read(chatRepositoryProvider);
-    final mine = message.isMine(
-      ref.read(authControllerProvider).state.account?.id,
-    );
+    final accountId = ref.read(authControllerProvider).state.account?.id;
+    final mine = message.isMine(accountId);
+    final body = chatMessageBody(l10n, message);
+    final canCopy = message.type == 'text' && body != null && body.trim().isNotEmpty;
     final pinned =
         ref
             .read(pinnedMessagesProvider(message.conversationId))
             .valueOrNull
             ?.any((item) => item.id == message.id) ??
         false;
-    final action = await showMessageActionMenu<VoidCallback>(
+
+    // Private chat: show when the peer saw my message. Group: show who saw it.
+    // Reading lists are hidden from other people's messages, channels and very
+    // large groups (the server enforces the same rules).
+    final receiptsMode = !mine || AppConfig.demoMode
+        ? ReceiptsMode.none
+        : chat?.type == ConversationType.group &&
+              chat!.memberCount <= messageReceiptsGroupLimit
+        ? ReceiptsMode.group
+        : chat?.type == ConversationType.dm
+        ? ReceiptsMode.direct
+        : ReceiptsMode.none;
+    final showReactions =
+        chat?.type != ConversationType.channel && message.reactions.isNotEmpty;
+    final receipts = receiptsMode == ReceiptsMode.none
+        ? Future<MessageReceipts?>.value()
+        : fetchMessageReceipts(ref.read(apiClientProvider).dio, message.id);
+
+    await showMessageActionsMenu(
       context,
-      position: position,
+      anchor: anchor,
+      reactions: _quickReactions,
+      reactionLabel: l10n.chatReactWith,
+      receiptsMode: receiptsMode,
+      receipts: receipts,
+      showReactions: showReactions,
+      accountId: accountId,
+      knownMyReaction: message.myReaction,
+      onReact: (emoji) => _toggleReaction(message, emoji),
       actions: [
         if (_canReply(chat))
           MessageMenuAction(
-            () => _beginReply(message),
-            Icons.reply_rounded,
-            l10n.chatReply,
+            icon: Icons.reply_rounded,
+            label: l10n.chatReply,
+            onTap: () => _beginReply(message),
           ),
         MessageMenuAction(
-          () => _forwardMessages([message]),
-          Icons.forward_rounded,
-          l10n.chatForward,
+          icon: Icons.forward_rounded,
+          label: l10n.chatForward,
+          onTap: () => _forwardMessages([message]),
         ),
+        if (canCopy)
+          MessageMenuAction(
+            icon: Icons.content_copy_rounded,
+            label: l10n.copy,
+            onTap: () async {
+              await Clipboard.setData(ClipboardData(text: body));
+              if (mounted) _notice(context.l10n.chatMessageCopied);
+            },
+          ),
         if (chat?.type == ConversationType.dm ||
             chat?.myRole == null ||
             _canManage(chat))
           MessageMenuAction(
-            () =>
-                _runChatAction(() => repository.setPinned(message.id, !pinned)),
-            pinned ? Icons.push_pin : Icons.push_pin_outlined,
-            pinned ? l10n.chatUnpinMessage : l10n.chatPinMessage,
+            icon: pinned ? Icons.push_pin : Icons.push_pin_outlined,
+            label: pinned ? l10n.chatUnpinMessage : l10n.chatPinMessage,
+            onTap: () => _runChatAction(
+              () => repository.setPinned(message.id, !pinned),
+            ),
           ),
         if (mine && message.type == 'text' && _canReply(chat))
           MessageMenuAction(
-            () {
+            icon: Icons.edit_outlined,
+            label: l10n.edit,
+            onTap: () {
               setState(() {
                 _editing = message;
                 _replyingTo = null;
-                _messageController.text = chatMessageBody(l10n, message) ?? '';
+                _messageController.text = body ?? '';
               });
               _messageFocusNode.requestFocus();
             },
-            Icons.edit_outlined,
-            l10n.edit,
           ),
         if (message.attachmentIds.isNotEmpty)
           ...switch (message.type) {
             'sticker' => [
               MessageMenuAction(
-                () => _saveMessageMedia(message, sticker: true),
-                Icons.star_outline,
-                l10n.chatFavoriteSticker,
+                icon: Icons.star_outline,
+                label: l10n.chatFavoriteSticker,
+                onTap: () => _saveMessageMedia(message, sticker: true),
               ),
             ],
             'animation' => [
               MessageMenuAction(
-                () => _saveMessageMedia(message, sticker: false),
-                Icons.gif_box_outlined,
-                l10n.chatSaveGif,
+                icon: Icons.gif_box_outlined,
+                label: l10n.chatSaveGif,
+                onTap: () => _saveMessageMedia(message, sticker: false),
               ),
             ],
-            _ => const <MessageMenuAction<VoidCallback>>[],
+            _ => const <MessageMenuAction>[],
           },
         MessageMenuAction(
-          () => _toggleSelection(message),
-          Icons.check_circle_outline,
-          l10n.chatSelectMessage,
+          icon: Icons.check_circle_outline,
+          label: l10n.chatSelectMessage,
+          onTap: () => _toggleSelection(message),
         ),
         if (mine)
           MessageMenuAction(
-            () => _runChatAction(() => repository.deleteMessage(message.id)),
-            Icons.delete_outline_rounded,
-            l10n.delete,
+            icon: Icons.delete_outline_rounded,
+            label: l10n.delete,
             destructive: true,
+            onTap: () =>
+                _runChatAction(() => repository.deleteMessage(message.id)),
           )
         else
           MessageMenuAction(
-            () => Navigator.of(context).push(
+            icon: Icons.flag_outlined,
+            label: l10n.reportSubmitTitle,
+            onTap: () => Navigator.of(context).push(
               MaterialPageRoute<void>(
                 builder: (_) => SubmitReportScreen(
                   target: ReportTargetContext.message(
@@ -671,17 +715,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 ),
               ),
             ),
-            Icons.flag_outlined,
-            l10n.reportSubmitTitle,
           ),
       ],
     );
-    if (!mounted || widget.conversationId != message.conversationId) return;
-    final deleted = ref
-        .read(messagesProvider(message.conversationId))
-        .valueOrNull
-        ?.any((item) => item.id == message.id && item.deletedAt != null);
-    if (deleted != true) action?.call();
   }
 
   Future<void> _saveMessageMedia(
@@ -1504,7 +1540,7 @@ class _MessageList extends StatelessWidget {
   final Future<void> Function(String) onRetry;
   final Set<String> selectedMessageIds;
   final ValueChanged<ChatMessage> onSelect;
-  final void Function(ChatMessage, Offset) onActions;
+  final void Function(ChatMessage, Rect) onActions;
   final void Function(ChatMessage, String) onReaction;
   final ValueChanged<ChatMessage>? onReply;
   final Future<void> Function(String, int) onVote;
@@ -1556,8 +1592,7 @@ class _MessageList extends StatelessWidget {
               selecting: selectedMessageIds.isNotEmpty,
               selected: selectedMessageIds.contains(message.id),
               onSelect: () => onSelect(message),
-              onActions: (position) => onActions(message, position),
-              onReaction: (emoji) => onReaction(message, emoji),
+              onActions: (position) => onActions(message, position),              onReaction: (emoji) => onReaction(message, emoji),
               onReply: onReply == null ? null : () => onReply!(message),
               onJumpToMessage: onJumpToMessage,
               onVote: (index) => onVote(message.id, index),
@@ -1631,7 +1666,7 @@ class _MessageBubble extends StatelessWidget {
   final bool selecting;
   final bool selected;
   final VoidCallback onSelect;
-  final ValueChanged<Offset> onActions;
+  final ValueChanged<Rect> onActions;
   final ValueChanged<String> onReaction;
   final VoidCallback? onReply;
   final ValueChanged<String> onJumpToMessage;
@@ -1894,8 +1929,8 @@ class _MessageInteraction extends StatefulWidget {
   final BorderRadius borderRadius;
   final String? label;
   final bool? selected;
-  final ValueChanged<Offset>? onActivate;
-  final ValueChanged<Offset>? onSecondaryTap;
+  final ValueChanged<Rect>? onActivate;
+  final ValueChanged<Rect>? onSecondaryTap;
   final VoidCallback? onSelect;
   final VoidCallback? onSwipeReply;
 
@@ -1910,10 +1945,21 @@ class _MessageInteractionState extends State<_MessageInteraction> {
   var _dragging = false;
   var _showFocus = false;
 
-  void _activateAtCenter() {
-    final box = context.findRenderObject()! as RenderBox;
-    widget.onActivate?.call(box.localToGlobal(box.size.center(Offset.zero)));
+  Rect _bubbleRect() {
+    final box = context.findRenderObject() as RenderBox?;
+    if (box == null || !box.hasSize) return Rect.zero;
+    var rect = box.localToGlobal(Offset.zero) & box.size;
+    final viewport = Scrollable.maybeOf(context)?.context.findRenderObject();
+    if (viewport is RenderBox && viewport.hasSize) {
+      final visible = rect.intersect(
+        viewport.localToGlobal(Offset.zero) & viewport.size,
+      );
+      if (visible.width > 0 && visible.height > 0) rect = visible;
+    }
+    return rect;
   }
+
+  void _activateAtCenter() => widget.onActivate?.call(_bubbleRect());
 
   void _resetSwipe() => setState(() {
     _dragging = false;
@@ -1953,11 +1999,11 @@ class _MessageInteractionState extends State<_MessageInteraction> {
           behavior: HitTestBehavior.opaque,
           excludeFromSemantics: true,
           onTapUp: canActivate
-              ? (details) => widget.onActivate!(details.globalPosition)
+              ? (_) => widget.onActivate!(_bubbleRect())
               : null,
           onSecondaryTapUp: widget.onSecondaryTap == null
               ? null
-              : (details) => widget.onSecondaryTap!(details.globalPosition),
+              : (_) => widget.onSecondaryTap!(_bubbleRect()),
           onLongPress: widget.onSelect,
           onHorizontalDragStart: canSwipe
               ? (_) => setState(() => _dragging = true)
