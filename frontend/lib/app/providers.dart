@@ -99,7 +99,7 @@ class PresenceController extends StateNotifier<Map<String, PresenceStatus>> {
     } else if (event.type == 'presence.snapshot') {
       final users = data['users'];
       if (users is! List) return;
-      final updated = Map<String, PresenceStatus>.from(state);
+      final updated = <String, PresenceStatus>{};
       for (final item in users) {
         if (item is! Map) continue;
         final userId = item['id']?.toString();
@@ -169,15 +169,19 @@ final messagesProvider = StreamProvider.autoDispose
           ref.watch(chatRepositoryProvider).watchMessages(conversationId),
     );
 
+final pinnedMessagesProvider = StreamProvider.autoDispose
+    .family<List<ChatMessage>, String>(
+      (ref, conversationId) =>
+          ref.watch(chatRepositoryProvider).watchPinned(conversationId),
+    );
+
 final typingUsersProvider = StreamProvider.autoDispose
     .family<Set<String>, String>(
       (ref, conversationId) =>
           ref.watch(chatRepositoryProvider).watchTypingUsers(conversationId),
     );
 
-final peerReadSequenceProvider = StreamProvider.autoDispose
-    .family<int, String>(
-      (ref, conversationId) => ref
-          .watch(chatRepositoryProvider)
-          .watchPeerReadSequence(conversationId),
-    );
+final peerReadSequenceProvider = StreamProvider.autoDispose.family<int, String>(
+  (ref, conversationId) =>
+      ref.watch(chatRepositoryProvider).watchPeerReadSequence(conversationId),
+);

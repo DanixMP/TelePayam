@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/utils/validators.dart';
 import 'package:university_messenger/core/widgets/async_primary_button.dart';
@@ -84,10 +85,13 @@ class RegistrationReviewScreen extends ConsumerWidget {
                 : null,
           ),
           const SizedBox(height: 8),
-          TextButton.icon(
-            onPressed: state.isBusy ? null : () => context.go(editPath),
-            icon: const Icon(Icons.edit_outlined),
-            label: Text(l10n.edit),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: shadcn.GhostButton(
+              onPressed: state.isBusy ? null : () => context.go(editPath),
+              leading: const Icon(Icons.edit_outlined),
+              child: Text(l10n.edit),
+            ),
           ),
         ],
       ),

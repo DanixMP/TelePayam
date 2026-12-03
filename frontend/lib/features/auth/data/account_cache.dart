@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:drift/drift.dart';
 import 'package:university_messenger/core/storage/app_database.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
@@ -32,6 +34,9 @@ class DriftAccountCache implements AccountCache {
       avatarId: value.avatarId,
       bio: value.bio,
       correctionNote: value.correctionNote,
+      profile: ProfileDetails.fromJson(
+        jsonDecode(value.profileDetails) as Map<String, dynamic>,
+      ),
     );
   }
 
@@ -51,6 +56,7 @@ class DriftAccountCache implements AccountCache {
           avatarId: Value(account.avatarId),
           bio: Value(account.bio),
           correctionNote: Value(account.correctionNote),
+          profileDetails: Value(jsonEncode(account.profile.toJson())),
         ),
       );
 

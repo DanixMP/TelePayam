@@ -1,3 +1,5 @@
+from collections import Counter
+from dataclasses import dataclass
 from uuid import UUID
 
 from sqlalchemy import select, update
@@ -22,7 +24,69 @@ from app.modules.media.access import is_library_media
 from app.modules.messages.schemas import MessageCreate, MessageOut, PollCreate, PollOut
 
 
-async def serialize_message(db: AsyncSession, message: Message, settings: Settings) -> MessageOut:
+@dataclass(frozen=True)
+class ReactionState:
+    version: int
+    by_user: dict[UUID, str]
+
+
+async def reaction_state(db: AsyncSession, message_id: UUID) -> ReactionState:
+    rows = (
+        await db.execute(
+            select(Message.reaction_version, MessageReaction.user_id, MessageReaction.emoji)
+            .outerjoin(MessageReaction, MessageReaction.message_id == Message.id)
+            .where(Message.id == message_id)
+        )
+    ).all()
+    if not rows:
+        raise AppError(404, "message_not_found", "Message was not found")
+    return ReactionState(rows[0][0], {user: emoji for _, user, emoji in rows if user is not None})
+
+
+async def change_reaction(
+    db: AsyncSession, message: Message, user_id: UUID, emoji: str, *, remove: bool = False
+) -> bool:
+    # Serialize writes to this message, including when no reaction row exists yet.
+    version = await db.scalar(
+        update(Message)
+        .where(Message.id == message.id, Message.deleted_at.is_(None))
+        .values(reaction_version=Message.reaction_version)
+        .returning(Message.reaction_version),
+        execution_options={"synchronize_session": False},
+    )
+    if version is None:
+        raise AppError(404, "message_not_found", "Message was not found")
+
+    reaction = await db.get(MessageReaction, (message.id, user_id))
+    if remove:
+        changed = reaction is not None and reaction.emoji == emoji
+        if changed:
+            await db.delete(reaction)
+    else:
+        changed = reaction is None or reaction.emoji != emoji
+        if reaction is None:
+            db.add(
+                MessageReaction(
+                    message_id=message.id, user_id=user_id, emoji=emoji, created_at=utcnow()
+                )
+            )
+        elif changed:
+            reaction.emoji = emoji
+            reaction.created_at = utcnow()
+    if changed:
+        message.reaction_version = version + 1
+    await db.commit()
+    return changed
+
+
+async def serialize_message(
+    db: AsyncSession,
+    message: Message,
+    settings: Settings,
+    *,
+    viewer_id: UUID | None = None,
+    reactions: ReactionState | None = None,
+) -> MessageOut:
     attachments = list(
         await db.scalars(
             select(MessageAttachment.media_id)
@@ -30,18 +94,7 @@ async def serialize_message(db: AsyncSession, message: Message, settings: Settin
             .order_by(MessageAttachment.position)
         )
     )
-    reactions = (
-        (
-            await db.execute(
-                select(MessageReaction.emoji).where(MessageReaction.message_id == message.id)
-            )
-        )
-        .scalars()
-        .all()
-    )
-    reaction_counts: dict[str, int] = {}
-    for emoji in reactions:
-        reaction_counts[emoji] = reaction_counts.get(emoji, 0) + 1
+    reactions = reactions or await reaction_state(db, message.id)
     body = None
     if message.body_enc and not message.deleted_at:
         body = decrypt_text(message.body_enc, settings)
@@ -75,7 +128,9 @@ async def serialize_message(db: AsyncSession, message: Message, settings: Settin
         forward_from=message.forward_from,
         silent=message.silent,
         attachment_ids=[] if message.deleted_at else attachments,
-        reactions=reaction_counts,
+        reactions={} if message.deleted_at else Counter(reactions.by_user.values()),
+        my_reaction=None if message.deleted_at else reactions.by_user.get(viewer_id),
+        reaction_version=reactions.version,
         poll=None if message.deleted_at else poll_out,
         edited_at=message.edited_at,
         deleted_at=message.deleted_at,

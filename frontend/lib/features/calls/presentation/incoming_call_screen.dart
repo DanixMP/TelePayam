@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/features/calls/domain/call_models.dart';
 import 'package:university_messenger/features/calls/presentation/call_controller.dart';
 import 'package:university_messenger/features/calls/presentation/call_providers.dart';
@@ -78,8 +80,7 @@ class IncomingCallScreen extends ConsumerWidget {
                       _IncomingAction(
                         icon: Icons.call_end_rounded,
                         label: l10n.callDecline,
-                        color: Theme.of(context).colorScheme.error,
-                        foreground: Theme.of(context).colorScheme.onError,
+                        destructive: true,
                         enabled: !state.isBusy,
                         onPressed: () => controller.declineIncoming(call.id),
                       ),
@@ -88,8 +89,6 @@ class IncomingCallScreen extends ConsumerWidget {
                             ? Icons.videocam_rounded
                             : Icons.call_rounded,
                         label: l10n.callAnswer,
-                        color: Theme.of(context).colorScheme.primary,
-                        foreground: Theme.of(context).colorScheme.onPrimary,
                         enabled: !state.isBusy,
                         onPressed: () => controller.acceptIncoming(call.id),
                       ),
@@ -100,7 +99,7 @@ class IncomingCallScreen extends ConsumerWidget {
             else
               Padding(
                 padding: const EdgeInsets.all(24),
-                child: FilledButton(
+                child: shadcn.PrimaryButton(
                   onPressed: () => _close(context, controller),
                   child: Text(l10n.close),
                 ),
@@ -134,40 +133,42 @@ class _IncomingAction extends StatelessWidget {
   const _IncomingAction({
     required this.icon,
     required this.label,
-    required this.color,
-    required this.foreground,
     required this.enabled,
     required this.onPressed,
+    this.destructive = false,
   });
 
   final IconData icon;
   final String label;
-  final Color color;
-  final Color foreground;
   final bool enabled;
   final VoidCallback onPressed;
+  final bool destructive;
 
   @override
   Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      label: label,
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          IconButton.filled(
-            onPressed: enabled ? onPressed : null,
-            style: IconButton.styleFrom(
-              minimumSize: const Size(64, 64),
-              backgroundColor: color,
-              foregroundColor: foreground,
-            ),
-            icon: Icon(icon, size: 30),
-          ),
-          const SizedBox(height: 8),
-          Text(label, style: Theme.of(context).textTheme.labelLarge),
-        ],
-      ),
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        AppIconButton(
+          tooltip: label,
+          onPressed: enabled ? onPressed : null,
+          size: 64,
+          style: destructive
+              ? const shadcn.ButtonStyle.destructive(
+                  shape: shadcn.ButtonShape.circle,
+                  density: shadcn.ButtonDensity.icon,
+                )
+              : const shadcn.ButtonStyle.primary(
+                  shape: shadcn.ButtonShape.circle,
+                  density: shadcn.ButtonDensity.icon,
+                ),
+          icon: Icon(icon, size: 30),
+        ),
+        const SizedBox(height: 8),
+        ExcludeSemantics(
+          child: Text(label, style: Theme.of(context).textTheme.labelLarge),
+        ),
+      ],
     );
   }
 }

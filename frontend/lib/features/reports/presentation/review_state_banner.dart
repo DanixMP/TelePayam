@@ -66,9 +66,8 @@ class _ReviewStateBannerState extends ConsumerState<ReviewStateBanner> {
       _loadFailed = false;
     });
     try {
-      final state = await ReportsApi(
-        ref.read(apiClientProvider),
-      ).getReviewState(widget.conversationId);
+      final state = await ReportsApi(ref.read(apiClientProvider))
+          .getReviewState(widget.conversationId);
       if (!mounted || requestVersion != _requestVersion) return;
       setState(() {
         _state = state;
@@ -95,7 +94,7 @@ class _ReviewStateBannerState extends ConsumerState<ReviewStateBanner> {
     final l10n = context.l10n;
     return Semantics(
       liveRegion: true,
-      child: Material(
+      child: ColoredBox(
         color: scheme.tertiaryContainer,
         child: Padding(
           padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 8, 12),

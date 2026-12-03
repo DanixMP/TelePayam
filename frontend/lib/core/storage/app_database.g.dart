@@ -107,6 +107,18 @@ class $CachedUsersTable extends CachedUsers
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _profileDetailsMeta = const VerificationMeta(
+    'profileDetails',
+  );
+  @override
+  late final GeneratedColumn<String> profileDetails = GeneratedColumn<String>(
+    'profile_details',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('{}'),
+  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -130,6 +142,7 @@ class $CachedUsersTable extends CachedUsers
     avatarId,
     bio,
     correctionNote,
+    profileDetails,
     updatedAt,
   ];
   @override
@@ -212,6 +225,15 @@ class $CachedUsersTable extends CachedUsers
         ),
       );
     }
+    if (data.containsKey('profile_details')) {
+      context.handle(
+        _profileDetailsMeta,
+        profileDetails.isAcceptableOrUnknown(
+          data['profile_details']!,
+          _profileDetailsMeta,
+        ),
+      );
+    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -269,6 +291,10 @@ class $CachedUsersTable extends CachedUsers
         DriftSqlType.string,
         data['${effectivePrefix}correction_note'],
       ),
+      profileDetails: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}profile_details'],
+      )!,
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}updated_at'],
@@ -293,6 +319,7 @@ class CachedUser extends DataClass implements Insertable<CachedUser> {
   final String? avatarId;
   final String? bio;
   final String? correctionNote;
+  final String profileDetails;
   final int updatedAt;
   const CachedUser({
     required this.id,
@@ -305,6 +332,7 @@ class CachedUser extends DataClass implements Insertable<CachedUser> {
     this.avatarId,
     this.bio,
     this.correctionNote,
+    required this.profileDetails,
     required this.updatedAt,
   });
   @override
@@ -332,6 +360,7 @@ class CachedUser extends DataClass implements Insertable<CachedUser> {
     if (!nullToAbsent || correctionNote != null) {
       map['correction_note'] = Variable<String>(correctionNote);
     }
+    map['profile_details'] = Variable<String>(profileDetails);
     map['updated_at'] = Variable<int>(updatedAt);
     return map;
   }
@@ -358,6 +387,7 @@ class CachedUser extends DataClass implements Insertable<CachedUser> {
       correctionNote: correctionNote == null && nullToAbsent
           ? const Value.absent()
           : Value(correctionNote),
+      profileDetails: Value(profileDetails),
       updatedAt: Value(updatedAt),
     );
   }
@@ -378,6 +408,7 @@ class CachedUser extends DataClass implements Insertable<CachedUser> {
       avatarId: serializer.fromJson<String?>(json['avatarId']),
       bio: serializer.fromJson<String?>(json['bio']),
       correctionNote: serializer.fromJson<String?>(json['correctionNote']),
+      profileDetails: serializer.fromJson<String>(json['profileDetails']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
@@ -395,6 +426,7 @@ class CachedUser extends DataClass implements Insertable<CachedUser> {
       'avatarId': serializer.toJson<String?>(avatarId),
       'bio': serializer.toJson<String?>(bio),
       'correctionNote': serializer.toJson<String?>(correctionNote),
+      'profileDetails': serializer.toJson<String>(profileDetails),
       'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
@@ -410,6 +442,7 @@ class CachedUser extends DataClass implements Insertable<CachedUser> {
     Value<String?> avatarId = const Value.absent(),
     Value<String?> bio = const Value.absent(),
     Value<String?> correctionNote = const Value.absent(),
+    String? profileDetails,
     int? updatedAt,
   }) => CachedUser(
     id: id ?? this.id,
@@ -424,6 +457,7 @@ class CachedUser extends DataClass implements Insertable<CachedUser> {
     correctionNote: correctionNote.present
         ? correctionNote.value
         : this.correctionNote,
+    profileDetails: profileDetails ?? this.profileDetails,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   CachedUser copyWithCompanion(CachedUsersCompanion data) {
@@ -440,6 +474,9 @@ class CachedUser extends DataClass implements Insertable<CachedUser> {
       correctionNote: data.correctionNote.present
           ? data.correctionNote.value
           : this.correctionNote,
+      profileDetails: data.profileDetails.present
+          ? data.profileDetails.value
+          : this.profileDetails,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -457,6 +494,7 @@ class CachedUser extends DataClass implements Insertable<CachedUser> {
           ..write('avatarId: $avatarId, ')
           ..write('bio: $bio, ')
           ..write('correctionNote: $correctionNote, ')
+          ..write('profileDetails: $profileDetails, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -474,6 +512,7 @@ class CachedUser extends DataClass implements Insertable<CachedUser> {
     avatarId,
     bio,
     correctionNote,
+    profileDetails,
     updatedAt,
   );
   @override
@@ -490,6 +529,7 @@ class CachedUser extends DataClass implements Insertable<CachedUser> {
           other.avatarId == this.avatarId &&
           other.bio == this.bio &&
           other.correctionNote == this.correctionNote &&
+          other.profileDetails == this.profileDetails &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -504,6 +544,7 @@ class CachedUsersCompanion extends UpdateCompanion<CachedUser> {
   final Value<String?> avatarId;
   final Value<String?> bio;
   final Value<String?> correctionNote;
+  final Value<String> profileDetails;
   final Value<int> updatedAt;
   final Value<int> rowid;
   const CachedUsersCompanion({
@@ -517,6 +558,7 @@ class CachedUsersCompanion extends UpdateCompanion<CachedUser> {
     this.avatarId = const Value.absent(),
     this.bio = const Value.absent(),
     this.correctionNote = const Value.absent(),
+    this.profileDetails = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -531,6 +573,7 @@ class CachedUsersCompanion extends UpdateCompanion<CachedUser> {
     this.avatarId = const Value.absent(),
     this.bio = const Value.absent(),
     this.correctionNote = const Value.absent(),
+    this.profileDetails = const Value.absent(),
     required int updatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -549,6 +592,7 @@ class CachedUsersCompanion extends UpdateCompanion<CachedUser> {
     Expression<String>? avatarId,
     Expression<String>? bio,
     Expression<String>? correctionNote,
+    Expression<String>? profileDetails,
     Expression<int>? updatedAt,
     Expression<int>? rowid,
   }) {
@@ -563,6 +607,7 @@ class CachedUsersCompanion extends UpdateCompanion<CachedUser> {
       if (avatarId != null) 'avatar_id': avatarId,
       if (bio != null) 'bio': bio,
       if (correctionNote != null) 'correction_note': correctionNote,
+      if (profileDetails != null) 'profile_details': profileDetails,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -579,6 +624,7 @@ class CachedUsersCompanion extends UpdateCompanion<CachedUser> {
     Value<String?>? avatarId,
     Value<String?>? bio,
     Value<String?>? correctionNote,
+    Value<String>? profileDetails,
     Value<int>? updatedAt,
     Value<int>? rowid,
   }) {
@@ -593,6 +639,7 @@ class CachedUsersCompanion extends UpdateCompanion<CachedUser> {
       avatarId: avatarId ?? this.avatarId,
       bio: bio ?? this.bio,
       correctionNote: correctionNote ?? this.correctionNote,
+      profileDetails: profileDetails ?? this.profileDetails,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -631,6 +678,9 @@ class CachedUsersCompanion extends UpdateCompanion<CachedUser> {
     if (correctionNote.present) {
       map['correction_note'] = Variable<String>(correctionNote.value);
     }
+    if (profileDetails.present) {
+      map['profile_details'] = Variable<String>(profileDetails.value);
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<int>(updatedAt.value);
     }
@@ -653,6 +703,7 @@ class CachedUsersCompanion extends UpdateCompanion<CachedUser> {
           ..write('avatarId: $avatarId, ')
           ..write('bio: $bio, ')
           ..write('correctionNote: $correctionNote, ')
+          ..write('profileDetails: $profileDetails, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -807,6 +858,16 @@ class $ConversationsTable extends Conversations
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _lastMessageSequenceMeta =
+      const VerificationMeta('lastMessageSequence');
+  @override
+  late final GeneratedColumn<int> lastMessageSequence = GeneratedColumn<int>(
+    'last_message_sequence',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _lastMessageBodyMeta = const VerificationMeta(
     'lastMessageBody',
   );
@@ -905,6 +966,7 @@ class $ConversationsTable extends Conversations
     memberCount,
     lastSequence,
     lastReadSequence,
+    lastMessageSequence,
     lastMessageBody,
     lastMessageType,
     lastMessageAt,
@@ -1018,6 +1080,15 @@ class $ConversationsTable extends Conversations
         lastReadSequence.isAcceptableOrUnknown(
           data['last_read_sequence']!,
           _lastReadSequenceMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_message_sequence')) {
+      context.handle(
+        _lastMessageSequenceMeta,
+        lastMessageSequence.isAcceptableOrUnknown(
+          data['last_message_sequence']!,
+          _lastMessageSequenceMeta,
         ),
       );
     }
@@ -1144,6 +1215,10 @@ class $ConversationsTable extends Conversations
         DriftSqlType.int,
         data['${effectivePrefix}last_read_sequence'],
       )!,
+      lastMessageSequence: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_message_sequence'],
+      ),
       lastMessageBody: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}last_message_body'],
@@ -1195,6 +1270,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
   final int memberCount;
   final int lastSequence;
   final int lastReadSequence;
+  final int? lastMessageSequence;
   final String? lastMessageBody;
   final String? lastMessageType;
   final int? lastMessageAt;
@@ -1216,6 +1292,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     required this.memberCount,
     required this.lastSequence,
     required this.lastReadSequence,
+    this.lastMessageSequence,
     this.lastMessageBody,
     this.lastMessageType,
     this.lastMessageAt,
@@ -1250,6 +1327,9 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     map['member_count'] = Variable<int>(memberCount);
     map['last_sequence'] = Variable<int>(lastSequence);
     map['last_read_sequence'] = Variable<int>(lastReadSequence);
+    if (!nullToAbsent || lastMessageSequence != null) {
+      map['last_message_sequence'] = Variable<int>(lastMessageSequence);
+    }
     if (!nullToAbsent || lastMessageBody != null) {
       map['last_message_body'] = Variable<String>(lastMessageBody);
     }
@@ -1293,6 +1373,9 @@ class Conversation extends DataClass implements Insertable<Conversation> {
       memberCount: Value(memberCount),
       lastSequence: Value(lastSequence),
       lastReadSequence: Value(lastReadSequence),
+      lastMessageSequence: lastMessageSequence == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastMessageSequence),
       lastMessageBody: lastMessageBody == null && nullToAbsent
           ? const Value.absent()
           : Value(lastMessageBody),
@@ -1330,6 +1413,9 @@ class Conversation extends DataClass implements Insertable<Conversation> {
       memberCount: serializer.fromJson<int>(json['memberCount']),
       lastSequence: serializer.fromJson<int>(json['lastSequence']),
       lastReadSequence: serializer.fromJson<int>(json['lastReadSequence']),
+      lastMessageSequence: serializer.fromJson<int?>(
+        json['lastMessageSequence'],
+      ),
       lastMessageBody: serializer.fromJson<String?>(json['lastMessageBody']),
       lastMessageType: serializer.fromJson<String?>(json['lastMessageType']),
       lastMessageAt: serializer.fromJson<int?>(json['lastMessageAt']),
@@ -1358,6 +1444,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
       'memberCount': serializer.toJson<int>(memberCount),
       'lastSequence': serializer.toJson<int>(lastSequence),
       'lastReadSequence': serializer.toJson<int>(lastReadSequence),
+      'lastMessageSequence': serializer.toJson<int?>(lastMessageSequence),
       'lastMessageBody': serializer.toJson<String?>(lastMessageBody),
       'lastMessageType': serializer.toJson<String?>(lastMessageType),
       'lastMessageAt': serializer.toJson<int?>(lastMessageAt),
@@ -1382,6 +1469,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     int? memberCount,
     int? lastSequence,
     int? lastReadSequence,
+    Value<int?> lastMessageSequence = const Value.absent(),
     Value<String?> lastMessageBody = const Value.absent(),
     Value<String?> lastMessageType = const Value.absent(),
     Value<int?> lastMessageAt = const Value.absent(),
@@ -1403,6 +1491,9 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     memberCount: memberCount ?? this.memberCount,
     lastSequence: lastSequence ?? this.lastSequence,
     lastReadSequence: lastReadSequence ?? this.lastReadSequence,
+    lastMessageSequence: lastMessageSequence.present
+        ? lastMessageSequence.value
+        : this.lastMessageSequence,
     lastMessageBody: lastMessageBody.present
         ? lastMessageBody.value
         : this.lastMessageBody,
@@ -1446,6 +1537,9 @@ class Conversation extends DataClass implements Insertable<Conversation> {
       lastReadSequence: data.lastReadSequence.present
           ? data.lastReadSequence.value
           : this.lastReadSequence,
+      lastMessageSequence: data.lastMessageSequence.present
+          ? data.lastMessageSequence.value
+          : this.lastMessageSequence,
       lastMessageBody: data.lastMessageBody.present
           ? data.lastMessageBody.value
           : this.lastMessageBody,
@@ -1484,6 +1578,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
           ..write('memberCount: $memberCount, ')
           ..write('lastSequence: $lastSequence, ')
           ..write('lastReadSequence: $lastReadSequence, ')
+          ..write('lastMessageSequence: $lastMessageSequence, ')
           ..write('lastMessageBody: $lastMessageBody, ')
           ..write('lastMessageType: $lastMessageType, ')
           ..write('lastMessageAt: $lastMessageAt, ')
@@ -1496,7 +1591,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
   }
 
   @override
-  int get hashCode => Object.hash(
+  int get hashCode => Object.hashAll([
     id,
     avatarId,
     type,
@@ -1510,6 +1605,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     memberCount,
     lastSequence,
     lastReadSequence,
+    lastMessageSequence,
     lastMessageBody,
     lastMessageType,
     lastMessageAt,
@@ -1517,7 +1613,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     isProfessorChannel,
     underReview,
     updatedAt,
-  );
+  ]);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -1535,6 +1631,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
           other.memberCount == this.memberCount &&
           other.lastSequence == this.lastSequence &&
           other.lastReadSequence == this.lastReadSequence &&
+          other.lastMessageSequence == this.lastMessageSequence &&
           other.lastMessageBody == this.lastMessageBody &&
           other.lastMessageType == this.lastMessageType &&
           other.lastMessageAt == this.lastMessageAt &&
@@ -1558,6 +1655,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
   final Value<int> memberCount;
   final Value<int> lastSequence;
   final Value<int> lastReadSequence;
+  final Value<int?> lastMessageSequence;
   final Value<String?> lastMessageBody;
   final Value<String?> lastMessageType;
   final Value<int?> lastMessageAt;
@@ -1580,6 +1678,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     this.memberCount = const Value.absent(),
     this.lastSequence = const Value.absent(),
     this.lastReadSequence = const Value.absent(),
+    this.lastMessageSequence = const Value.absent(),
     this.lastMessageBody = const Value.absent(),
     this.lastMessageType = const Value.absent(),
     this.lastMessageAt = const Value.absent(),
@@ -1603,6 +1702,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     this.memberCount = const Value.absent(),
     this.lastSequence = const Value.absent(),
     this.lastReadSequence = const Value.absent(),
+    this.lastMessageSequence = const Value.absent(),
     this.lastMessageBody = const Value.absent(),
     this.lastMessageType = const Value.absent(),
     this.lastMessageAt = const Value.absent(),
@@ -1629,6 +1729,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     Expression<int>? memberCount,
     Expression<int>? lastSequence,
     Expression<int>? lastReadSequence,
+    Expression<int>? lastMessageSequence,
     Expression<String>? lastMessageBody,
     Expression<String>? lastMessageType,
     Expression<int>? lastMessageAt,
@@ -1652,6 +1753,8 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
       if (memberCount != null) 'member_count': memberCount,
       if (lastSequence != null) 'last_sequence': lastSequence,
       if (lastReadSequence != null) 'last_read_sequence': lastReadSequence,
+      if (lastMessageSequence != null)
+        'last_message_sequence': lastMessageSequence,
       if (lastMessageBody != null) 'last_message_body': lastMessageBody,
       if (lastMessageType != null) 'last_message_type': lastMessageType,
       if (lastMessageAt != null) 'last_message_at': lastMessageAt,
@@ -1679,6 +1782,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     Value<int>? memberCount,
     Value<int>? lastSequence,
     Value<int>? lastReadSequence,
+    Value<int?>? lastMessageSequence,
     Value<String?>? lastMessageBody,
     Value<String?>? lastMessageType,
     Value<int?>? lastMessageAt,
@@ -1702,6 +1806,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
       memberCount: memberCount ?? this.memberCount,
       lastSequence: lastSequence ?? this.lastSequence,
       lastReadSequence: lastReadSequence ?? this.lastReadSequence,
+      lastMessageSequence: lastMessageSequence ?? this.lastMessageSequence,
       lastMessageBody: lastMessageBody ?? this.lastMessageBody,
       lastMessageType: lastMessageType ?? this.lastMessageType,
       lastMessageAt: lastMessageAt ?? this.lastMessageAt,
@@ -1755,6 +1860,9 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     if (lastReadSequence.present) {
       map['last_read_sequence'] = Variable<int>(lastReadSequence.value);
     }
+    if (lastMessageSequence.present) {
+      map['last_message_sequence'] = Variable<int>(lastMessageSequence.value);
+    }
     if (lastMessageBody.present) {
       map['last_message_body'] = Variable<String>(lastMessageBody.value);
     }
@@ -1798,6 +1906,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
           ..write('memberCount: $memberCount, ')
           ..write('lastSequence: $lastSequence, ')
           ..write('lastReadSequence: $lastReadSequence, ')
+          ..write('lastMessageSequence: $lastMessageSequence, ')
           ..write('lastMessageBody: $lastMessageBody, ')
           ..write('lastMessageType: $lastMessageType, ')
           ..write('lastMessageAt: $lastMessageAt, ')
@@ -2221,6 +2330,28 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
     requiredDuringInsert: false,
     defaultValue: const Constant('{}'),
   );
+  static const VerificationMeta _myReactionMeta = const VerificationMeta(
+    'myReaction',
+  );
+  @override
+  late final GeneratedColumn<String> myReaction = GeneratedColumn<String>(
+    'my_reaction',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _reactionVersionMeta = const VerificationMeta(
+    'reactionVersion',
+  );
+  @override
+  late final GeneratedColumn<int> reactionVersion = GeneratedColumn<int>(
+    'reaction_version',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _pollMeta = const VerificationMeta('poll');
   @override
   late final GeneratedColumn<String> poll = GeneratedColumn<String>(
@@ -2291,6 +2422,8 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
     forwardFrom,
     attachmentIds,
     reactionCounts,
+    myReaction,
+    reactionVersion,
     poll,
     silent,
     editedAt,
@@ -2407,6 +2540,21 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
         ),
       );
     }
+    if (data.containsKey('my_reaction')) {
+      context.handle(
+        _myReactionMeta,
+        myReaction.isAcceptableOrUnknown(data['my_reaction']!, _myReactionMeta),
+      );
+    }
+    if (data.containsKey('reaction_version')) {
+      context.handle(
+        _reactionVersionMeta,
+        reactionVersion.isAcceptableOrUnknown(
+          data['reaction_version']!,
+          _reactionVersionMeta,
+        ),
+      );
+    }
     if (data.containsKey('poll')) {
       context.handle(
         _pollMeta,
@@ -2500,6 +2648,14 @@ class $MessagesTable extends Messages with TableInfo<$MessagesTable, Message> {
         DriftSqlType.string,
         data['${effectivePrefix}reaction_counts'],
       )!,
+      myReaction: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}my_reaction'],
+      ),
+      reactionVersion: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reaction_version'],
+      ),
       poll: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}poll'],
@@ -2543,6 +2699,8 @@ class Message extends DataClass implements Insertable<Message> {
   final String? forwardFrom;
   final String attachmentIds;
   final String reactionCounts;
+  final String? myReaction;
+  final int? reactionVersion;
   final String? poll;
   final bool silent;
   final int? editedAt;
@@ -2562,6 +2720,8 @@ class Message extends DataClass implements Insertable<Message> {
     this.forwardFrom,
     required this.attachmentIds,
     required this.reactionCounts,
+    this.myReaction,
+    this.reactionVersion,
     this.poll,
     required this.silent,
     this.editedAt,
@@ -2594,6 +2754,12 @@ class Message extends DataClass implements Insertable<Message> {
     }
     map['attachment_ids'] = Variable<String>(attachmentIds);
     map['reaction_counts'] = Variable<String>(reactionCounts);
+    if (!nullToAbsent || myReaction != null) {
+      map['my_reaction'] = Variable<String>(myReaction);
+    }
+    if (!nullToAbsent || reactionVersion != null) {
+      map['reaction_version'] = Variable<int>(reactionVersion);
+    }
     if (!nullToAbsent || poll != null) {
       map['poll'] = Variable<String>(poll);
     }
@@ -2631,6 +2797,12 @@ class Message extends DataClass implements Insertable<Message> {
           : Value(forwardFrom),
       attachmentIds: Value(attachmentIds),
       reactionCounts: Value(reactionCounts),
+      myReaction: myReaction == null && nullToAbsent
+          ? const Value.absent()
+          : Value(myReaction),
+      reactionVersion: reactionVersion == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reactionVersion),
       poll: poll == null && nullToAbsent ? const Value.absent() : Value(poll),
       silent: Value(silent),
       editedAt: editedAt == null && nullToAbsent
@@ -2662,6 +2834,8 @@ class Message extends DataClass implements Insertable<Message> {
       forwardFrom: serializer.fromJson<String?>(json['forwardFrom']),
       attachmentIds: serializer.fromJson<String>(json['attachmentIds']),
       reactionCounts: serializer.fromJson<String>(json['reactionCounts']),
+      myReaction: serializer.fromJson<String?>(json['myReaction']),
+      reactionVersion: serializer.fromJson<int?>(json['reactionVersion']),
       poll: serializer.fromJson<String?>(json['poll']),
       silent: serializer.fromJson<bool>(json['silent']),
       editedAt: serializer.fromJson<int?>(json['editedAt']),
@@ -2686,6 +2860,8 @@ class Message extends DataClass implements Insertable<Message> {
       'forwardFrom': serializer.toJson<String?>(forwardFrom),
       'attachmentIds': serializer.toJson<String>(attachmentIds),
       'reactionCounts': serializer.toJson<String>(reactionCounts),
+      'myReaction': serializer.toJson<String?>(myReaction),
+      'reactionVersion': serializer.toJson<int?>(reactionVersion),
       'poll': serializer.toJson<String?>(poll),
       'silent': serializer.toJson<bool>(silent),
       'editedAt': serializer.toJson<int?>(editedAt),
@@ -2708,6 +2884,8 @@ class Message extends DataClass implements Insertable<Message> {
     Value<String?> forwardFrom = const Value.absent(),
     String? attachmentIds,
     String? reactionCounts,
+    Value<String?> myReaction = const Value.absent(),
+    Value<int?> reactionVersion = const Value.absent(),
     Value<String?> poll = const Value.absent(),
     bool? silent,
     Value<int?> editedAt = const Value.absent(),
@@ -2729,6 +2907,10 @@ class Message extends DataClass implements Insertable<Message> {
     forwardFrom: forwardFrom.present ? forwardFrom.value : this.forwardFrom,
     attachmentIds: attachmentIds ?? this.attachmentIds,
     reactionCounts: reactionCounts ?? this.reactionCounts,
+    myReaction: myReaction.present ? myReaction.value : this.myReaction,
+    reactionVersion: reactionVersion.present
+        ? reactionVersion.value
+        : this.reactionVersion,
     poll: poll.present ? poll.value : this.poll,
     silent: silent ?? this.silent,
     editedAt: editedAt.present ? editedAt.value : this.editedAt,
@@ -2760,6 +2942,12 @@ class Message extends DataClass implements Insertable<Message> {
       reactionCounts: data.reactionCounts.present
           ? data.reactionCounts.value
           : this.reactionCounts,
+      myReaction: data.myReaction.present
+          ? data.myReaction.value
+          : this.myReaction,
+      reactionVersion: data.reactionVersion.present
+          ? data.reactionVersion.value
+          : this.reactionVersion,
       poll: data.poll.present ? data.poll.value : this.poll,
       silent: data.silent.present ? data.silent.value : this.silent,
       editedAt: data.editedAt.present ? data.editedAt.value : this.editedAt,
@@ -2784,6 +2972,8 @@ class Message extends DataClass implements Insertable<Message> {
           ..write('forwardFrom: $forwardFrom, ')
           ..write('attachmentIds: $attachmentIds, ')
           ..write('reactionCounts: $reactionCounts, ')
+          ..write('myReaction: $myReaction, ')
+          ..write('reactionVersion: $reactionVersion, ')
           ..write('poll: $poll, ')
           ..write('silent: $silent, ')
           ..write('editedAt: $editedAt, ')
@@ -2808,6 +2998,8 @@ class Message extends DataClass implements Insertable<Message> {
     forwardFrom,
     attachmentIds,
     reactionCounts,
+    myReaction,
+    reactionVersion,
     poll,
     silent,
     editedAt,
@@ -2831,6 +3023,8 @@ class Message extends DataClass implements Insertable<Message> {
           other.forwardFrom == this.forwardFrom &&
           other.attachmentIds == this.attachmentIds &&
           other.reactionCounts == this.reactionCounts &&
+          other.myReaction == this.myReaction &&
+          other.reactionVersion == this.reactionVersion &&
           other.poll == this.poll &&
           other.silent == this.silent &&
           other.editedAt == this.editedAt &&
@@ -2852,6 +3046,8 @@ class MessagesCompanion extends UpdateCompanion<Message> {
   final Value<String?> forwardFrom;
   final Value<String> attachmentIds;
   final Value<String> reactionCounts;
+  final Value<String?> myReaction;
+  final Value<int?> reactionVersion;
   final Value<String?> poll;
   final Value<bool> silent;
   final Value<int?> editedAt;
@@ -2872,6 +3068,8 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     this.forwardFrom = const Value.absent(),
     this.attachmentIds = const Value.absent(),
     this.reactionCounts = const Value.absent(),
+    this.myReaction = const Value.absent(),
+    this.reactionVersion = const Value.absent(),
     this.poll = const Value.absent(),
     this.silent = const Value.absent(),
     this.editedAt = const Value.absent(),
@@ -2893,6 +3091,8 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     this.forwardFrom = const Value.absent(),
     this.attachmentIds = const Value.absent(),
     this.reactionCounts = const Value.absent(),
+    this.myReaction = const Value.absent(),
+    this.reactionVersion = const Value.absent(),
     this.poll = const Value.absent(),
     this.silent = const Value.absent(),
     this.editedAt = const Value.absent(),
@@ -2918,6 +3118,8 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     Expression<String>? forwardFrom,
     Expression<String>? attachmentIds,
     Expression<String>? reactionCounts,
+    Expression<String>? myReaction,
+    Expression<int>? reactionVersion,
     Expression<String>? poll,
     Expression<bool>? silent,
     Expression<int>? editedAt,
@@ -2939,6 +3141,8 @@ class MessagesCompanion extends UpdateCompanion<Message> {
       if (forwardFrom != null) 'forward_from': forwardFrom,
       if (attachmentIds != null) 'attachment_ids': attachmentIds,
       if (reactionCounts != null) 'reaction_counts': reactionCounts,
+      if (myReaction != null) 'my_reaction': myReaction,
+      if (reactionVersion != null) 'reaction_version': reactionVersion,
       if (poll != null) 'poll': poll,
       if (silent != null) 'silent': silent,
       if (editedAt != null) 'edited_at': editedAt,
@@ -2962,6 +3166,8 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     Value<String?>? forwardFrom,
     Value<String>? attachmentIds,
     Value<String>? reactionCounts,
+    Value<String?>? myReaction,
+    Value<int?>? reactionVersion,
     Value<String?>? poll,
     Value<bool>? silent,
     Value<int?>? editedAt,
@@ -2983,6 +3189,8 @@ class MessagesCompanion extends UpdateCompanion<Message> {
       forwardFrom: forwardFrom ?? this.forwardFrom,
       attachmentIds: attachmentIds ?? this.attachmentIds,
       reactionCounts: reactionCounts ?? this.reactionCounts,
+      myReaction: myReaction ?? this.myReaction,
+      reactionVersion: reactionVersion ?? this.reactionVersion,
       poll: poll ?? this.poll,
       silent: silent ?? this.silent,
       editedAt: editedAt ?? this.editedAt,
@@ -3034,6 +3242,12 @@ class MessagesCompanion extends UpdateCompanion<Message> {
     if (reactionCounts.present) {
       map['reaction_counts'] = Variable<String>(reactionCounts.value);
     }
+    if (myReaction.present) {
+      map['my_reaction'] = Variable<String>(myReaction.value);
+    }
+    if (reactionVersion.present) {
+      map['reaction_version'] = Variable<int>(reactionVersion.value);
+    }
     if (poll.present) {
       map['poll'] = Variable<String>(poll.value);
     }
@@ -3071,6 +3285,8 @@ class MessagesCompanion extends UpdateCompanion<Message> {
           ..write('forwardFrom: $forwardFrom, ')
           ..write('attachmentIds: $attachmentIds, ')
           ..write('reactionCounts: $reactionCounts, ')
+          ..write('myReaction: $myReaction, ')
+          ..write('reactionVersion: $reactionVersion, ')
           ..write('poll: $poll, ')
           ..write('silent: $silent, ')
           ..write('editedAt: $editedAt, ')
@@ -6074,6 +6290,7 @@ typedef $$CachedUsersTableCreateCompanionBuilder =
       Value<String?> avatarId,
       Value<String?> bio,
       Value<String?> correctionNote,
+      Value<String> profileDetails,
       required int updatedAt,
       Value<int> rowid,
     });
@@ -6089,6 +6306,7 @@ typedef $$CachedUsersTableUpdateCompanionBuilder =
       Value<String?> avatarId,
       Value<String?> bio,
       Value<String?> correctionNote,
+      Value<String> profileDetails,
       Value<int> updatedAt,
       Value<int> rowid,
     });
@@ -6149,6 +6367,11 @@ class $$CachedUsersTableFilterComposer
 
   ColumnFilters<String> get correctionNote => $composableBuilder(
     column: $table.correctionNote,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get profileDetails => $composableBuilder(
+    column: $table.profileDetails,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6217,6 +6440,11 @@ class $$CachedUsersTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get profileDetails => $composableBuilder(
+    column: $table.profileDetails,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -6261,6 +6489,11 @@ class $$CachedUsersTableAnnotationComposer
 
   GeneratedColumn<String> get correctionNote => $composableBuilder(
     column: $table.correctionNote,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get profileDetails => $composableBuilder(
+    column: $table.profileDetails,
     builder: (column) => column,
   );
 
@@ -6309,6 +6542,7 @@ class $$CachedUsersTableTableManager
                 Value<String?> avatarId = const Value.absent(),
                 Value<String?> bio = const Value.absent(),
                 Value<String?> correctionNote = const Value.absent(),
+                Value<String> profileDetails = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => CachedUsersCompanion(
@@ -6322,6 +6556,7 @@ class $$CachedUsersTableTableManager
                 avatarId: avatarId,
                 bio: bio,
                 correctionNote: correctionNote,
+                profileDetails: profileDetails,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -6337,6 +6572,7 @@ class $$CachedUsersTableTableManager
                 Value<String?> avatarId = const Value.absent(),
                 Value<String?> bio = const Value.absent(),
                 Value<String?> correctionNote = const Value.absent(),
+                Value<String> profileDetails = const Value.absent(),
                 required int updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => CachedUsersCompanion.insert(
@@ -6350,6 +6586,7 @@ class $$CachedUsersTableTableManager
                 avatarId: avatarId,
                 bio: bio,
                 correctionNote: correctionNote,
+                profileDetails: profileDetails,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -6393,6 +6630,7 @@ typedef $$ConversationsTableCreateCompanionBuilder =
       Value<int> memberCount,
       Value<int> lastSequence,
       Value<int> lastReadSequence,
+      Value<int?> lastMessageSequence,
       Value<String?> lastMessageBody,
       Value<String?> lastMessageType,
       Value<int?> lastMessageAt,
@@ -6417,6 +6655,7 @@ typedef $$ConversationsTableUpdateCompanionBuilder =
       Value<int> memberCount,
       Value<int> lastSequence,
       Value<int> lastReadSequence,
+      Value<int?> lastMessageSequence,
       Value<String?> lastMessageBody,
       Value<String?> lastMessageType,
       Value<int?> lastMessageAt,
@@ -6498,6 +6737,11 @@ class $$ConversationsTableFilterComposer
 
   ColumnFilters<int> get lastReadSequence => $composableBuilder(
     column: $table.lastReadSequence,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastMessageSequence => $composableBuilder(
+    column: $table.lastMessageSequence,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6611,6 +6855,11 @@ class $$ConversationsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get lastMessageSequence => $composableBuilder(
+    column: $table.lastMessageSequence,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get lastMessageBody => $composableBuilder(
     column: $table.lastMessageBody,
     builder: (column) => ColumnOrderings(column),
@@ -6707,6 +6956,11 @@ class $$ConversationsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get lastMessageSequence => $composableBuilder(
+    column: $table.lastMessageSequence,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get lastMessageBody => $composableBuilder(
     column: $table.lastMessageBody,
     builder: (column) => column,
@@ -6785,6 +7039,7 @@ class $$ConversationsTableTableManager
                 Value<int> memberCount = const Value.absent(),
                 Value<int> lastSequence = const Value.absent(),
                 Value<int> lastReadSequence = const Value.absent(),
+                Value<int?> lastMessageSequence = const Value.absent(),
                 Value<String?> lastMessageBody = const Value.absent(),
                 Value<String?> lastMessageType = const Value.absent(),
                 Value<int?> lastMessageAt = const Value.absent(),
@@ -6807,6 +7062,7 @@ class $$ConversationsTableTableManager
                 memberCount: memberCount,
                 lastSequence: lastSequence,
                 lastReadSequence: lastReadSequence,
+                lastMessageSequence: lastMessageSequence,
                 lastMessageBody: lastMessageBody,
                 lastMessageType: lastMessageType,
                 lastMessageAt: lastMessageAt,
@@ -6831,6 +7087,7 @@ class $$ConversationsTableTableManager
                 Value<int> memberCount = const Value.absent(),
                 Value<int> lastSequence = const Value.absent(),
                 Value<int> lastReadSequence = const Value.absent(),
+                Value<int?> lastMessageSequence = const Value.absent(),
                 Value<String?> lastMessageBody = const Value.absent(),
                 Value<String?> lastMessageType = const Value.absent(),
                 Value<int?> lastMessageAt = const Value.absent(),
@@ -6853,6 +7110,7 @@ class $$ConversationsTableTableManager
                 memberCount: memberCount,
                 lastSequence: lastSequence,
                 lastReadSequence: lastReadSequence,
+                lastMessageSequence: lastMessageSequence,
                 lastMessageBody: lastMessageBody,
                 lastMessageType: lastMessageType,
                 lastMessageAt: lastMessageAt,
@@ -7060,6 +7318,8 @@ typedef $$MessagesTableCreateCompanionBuilder =
       Value<String?> forwardFrom,
       Value<String> attachmentIds,
       Value<String> reactionCounts,
+      Value<String?> myReaction,
+      Value<int?> reactionVersion,
       Value<String?> poll,
       Value<bool> silent,
       Value<int?> editedAt,
@@ -7082,6 +7342,8 @@ typedef $$MessagesTableUpdateCompanionBuilder =
       Value<String?> forwardFrom,
       Value<String> attachmentIds,
       Value<String> reactionCounts,
+      Value<String?> myReaction,
+      Value<int?> reactionVersion,
       Value<String?> poll,
       Value<bool> silent,
       Value<int?> editedAt,
@@ -7161,6 +7423,16 @@ class $$MessagesTableFilterComposer
 
   ColumnFilters<String> get reactionCounts => $composableBuilder(
     column: $table.reactionCounts,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get myReaction => $composableBuilder(
+    column: $table.myReaction,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reactionVersion => $composableBuilder(
+    column: $table.reactionVersion,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7264,6 +7536,16 @@ class $$MessagesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get myReaction => $composableBuilder(
+    column: $table.myReaction,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get reactionVersion => $composableBuilder(
+    column: $table.reactionVersion,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get poll => $composableBuilder(
     column: $table.poll,
     builder: (column) => ColumnOrderings(column),
@@ -7348,6 +7630,16 @@ class $$MessagesTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get myReaction => $composableBuilder(
+    column: $table.myReaction,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get reactionVersion => $composableBuilder(
+    column: $table.reactionVersion,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<String> get poll =>
       $composableBuilder(column: $table.poll, builder: (column) => column);
 
@@ -7405,6 +7697,8 @@ class $$MessagesTableTableManager
                 Value<String?> forwardFrom = const Value.absent(),
                 Value<String> attachmentIds = const Value.absent(),
                 Value<String> reactionCounts = const Value.absent(),
+                Value<String?> myReaction = const Value.absent(),
+                Value<int?> reactionVersion = const Value.absent(),
                 Value<String?> poll = const Value.absent(),
                 Value<bool> silent = const Value.absent(),
                 Value<int?> editedAt = const Value.absent(),
@@ -7425,6 +7719,8 @@ class $$MessagesTableTableManager
                 forwardFrom: forwardFrom,
                 attachmentIds: attachmentIds,
                 reactionCounts: reactionCounts,
+                myReaction: myReaction,
+                reactionVersion: reactionVersion,
                 poll: poll,
                 silent: silent,
                 editedAt: editedAt,
@@ -7447,6 +7743,8 @@ class $$MessagesTableTableManager
                 Value<String?> forwardFrom = const Value.absent(),
                 Value<String> attachmentIds = const Value.absent(),
                 Value<String> reactionCounts = const Value.absent(),
+                Value<String?> myReaction = const Value.absent(),
+                Value<int?> reactionVersion = const Value.absent(),
                 Value<String?> poll = const Value.absent(),
                 Value<bool> silent = const Value.absent(),
                 Value<int?> editedAt = const Value.absent(),
@@ -7467,6 +7765,8 @@ class $$MessagesTableTableManager
                 forwardFrom: forwardFrom,
                 attachmentIds: attachmentIds,
                 reactionCounts: reactionCounts,
+                myReaction: myReaction,
+                reactionVersion: reactionVersion,
                 poll: poll,
                 silent: silent,
                 editedAt: editedAt,

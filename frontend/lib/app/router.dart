@@ -1,14 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/main_shell.dart';
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/admin/admin_screen.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/auth/presentation/auth_controller.dart';
 import 'package:university_messenger/features/calls/calls_feature.dart';
-import 'package:university_messenger/features/chats/presentation/home_screen.dart';
 import 'package:university_messenger/features/chats/presentation/chat_search_screen.dart';
+import 'package:university_messenger/features/chats/presentation/home_screen.dart';
 import 'package:university_messenger/features/communities/communities.dart';
 import 'package:university_messenger/features/onboarding/presentation/otp_screen.dart';
 import 'package:university_messenger/features/onboarding/presentation/phone_screen.dart';
@@ -24,6 +26,8 @@ import 'package:university_messenger/features/registration/presentation/rejected
 import 'package:university_messenger/features/registration/presentation/student_profile_screen.dart';
 import 'package:university_messenger/features/reports/reports.dart';
 import 'package:university_messenger/features/services/services.dart';
+import 'package:university_messenger/features/settings/appearance_screen.dart';
+import 'package:university_messenger/features/settings/privacy_screen.dart';
 import 'package:university_messenger/features/settings/settings_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
@@ -34,9 +38,9 @@ final routerProvider = Provider<GoRouter>((ref) {
     refreshListenable: auth,
     redirect: (context, state) => _redirect(auth.state, state.uri.path),
     errorBuilder: (context, _) => Scaffold(
-      appBar: AppBar(title: Text(context.l10n.pageNotFound)),
+      appBar: IslandAppBar(title: Text(context.l10n.pageNotFound)),
       body: Center(
-        child: TextButton(
+        child: shadcn.GhostButton(
           onPressed: () => context.go('/welcome'),
           child: Text(context.l10n.continueLabel),
         ),
@@ -72,11 +76,19 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/rejected', builder: (_, _) => const RejectedScreen()),
       GoRoute(path: '/blocked', builder: (_, _) => const BlockedScreen()),
       ShellRoute(
-        builder: (context, _, child) => MainShell(
-          key: const ValueKey('main-shell'),
-          initialIndex: 0,
-          child: child,
-        ),
+        builder: (context, state, child) {
+          // Settings and Contacts can also be pushed from the navigation menu.
+          final topMatch = GoRouter.of(context)
+              .routerDelegate
+              .currentConfiguration
+              .last;
+          return MainShell(
+            navigationPath: topMatch is ImperativeRouteMatch
+                ? null
+                : state.uri.path,
+            child: child,
+          );
+        },
         routes: [
           GoRoute(
             path: '/home',
@@ -88,15 +100,34 @@ final routerProvider = Provider<GoRouter>((ref) {
                   selectedConversationId:
                       state.pathParameters['conversationId'],
                 ),
+                routes: [
+                  GoRoute(
+                    path: 'profile',
+                    name: PeerProfileScreen.routeName,
+                    builder: (_, state) => PeerProfileScreen(
+                      conversationId: state.pathParameters['conversationId']!,
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
           GoRoute(
             path: SettingsScreen.path,
             builder: (_, _) => const SettingsScreen(),
+            routes: [
+              GoRoute(
+                path: AppearanceScreen.segment,
+                builder: (_, _) => const AppearanceScreen(),
+              ),
+              GoRoute(
+                path: PrivacyScreen.segment,
+                builder: (_, _) => const PrivacyScreen(),
+              ),
+            ],
           ),
           GoRoute(
-            path: '/home/profile',
+            path: ProfileScreen.path,
             builder: (_, _) => const ProfileScreen(),
           ),
           GoRoute(
@@ -105,8 +136,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           ),
           GoRoute(
             path: '/home/find',
-            builder: (context, state) =>
-                DirectoryScreen(initialQuery: state.uri.queryParameters['q'] ?? ''),
+            builder: (context, state) => DirectoryScreen(
+              initialQuery: state.uri.queryParameters['q'] ?? '',
+            ),
           ),
           GoRoute(
             path: '/home/communities',
@@ -130,11 +162,11 @@ final routerProvider = Provider<GoRouter>((ref) {
             ),
           ),
           GoRoute(
-            path: '/home/reports',
+            path: MyReportsScreen.path,
             builder: (_, _) => const MyReportsScreen(),
           ),
           GoRoute(
-            path: '/home/moderation',
+            path: ModeratorQueueScreen.path,
             builder: (_, _) => const ModeratorQueueScreen(),
           ),
           ...ServiceRoutes.routes,
@@ -163,8 +195,9 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: CallRoutes.active,
             name: CallRoutes.activeName,
-            builder: (_, state) =>
-                ActiveCallScreen(peerName: state.uri.queryParameters['peerName']),
+            builder: (_, state) => ActiveCallScreen(
+              peerName: state.uri.queryParameters['peerName'],
+            ),
           ),
         ],
       ),
@@ -175,7 +208,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 });
 
 String? _redirect(AuthState auth, String path) {
-  if (path == SettingsScreen.path) return null;
+  if (path == SettingsScreen.path || path == AppearanceScreen.path) return null;
   switch (auth.stage) {
     case AuthFlowStage.booting:
       return path == '/splash' ? null : '/splash';
@@ -214,15 +247,16 @@ String? _redirect(AuthState auth, String path) {
     case AccountStatus.banned:
       return path == '/blocked' ? null : '/blocked';
     case AccountStatus.active:
+      if (path == PrivacyScreen.path) return null;
       if (path == AdminScreen.path && !account.role.isAdmin) return '/home';
       if (path == '/home/find' && !account.role.canChat) return '/home';
-      if (path.startsWith('/home/moderation') &&
+      if (path.startsWith(ModeratorQueueScreen.path) &&
           account.role != UserRole.moderator) {
         return '/home';
       }
-      if (path.startsWith('/home/services') &&
-          account.role != UserRole.student &&
-          account.role != UserRole.staff) {
+      if ((path == ServiceRoutes.root ||
+              path.startsWith('${ServiceRoutes.root}/')) &&
+          !account.role.canUseUniversityServices) {
         return '/home';
       }
       if (path.startsWith('/home')) return null;

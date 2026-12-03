@@ -12,6 +12,8 @@ import 'package:university_messenger/features/chats/domain/chat_repository.dart'
 
 const _searchLetterVariants = {'ي': 'ی', 'ك': 'ک'};
 
+typedef _DeletedRange = ({int first, int last});
+
 class LocalFirstChatRepository implements ChatRepository {
   LocalFirstChatRepository({
     required AppDatabase database,
@@ -33,6 +35,15 @@ class LocalFirstChatRepository implements ChatRepository {
   final _typing = StreamController<Map<String, Set<String>>>.broadcast();
   final Map<String, Set<String>> _typingUsers = {};
   final _peerRead = StreamController<Map<String, int>>.broadcast();
+  final _pinChanges =
+      StreamController<
+        ({String? conversationId, String? removedId, bool deleted})
+      >.broadcast(sync: true);
+  final Map<String, List<String>> _demoPins = {};
+  final _uncachedDeletions = <String, DateTime>{};
+  final _deletedSequences = <String, List<_DeletedRange>>{};
+  late final Future<void> _cachedPreviewDeletions =
+      _loadCachedPreviewDeletions();
   final Map<String, int> _peerReadSequences = {};
   final Map<String, ChatConversation> _peerMetadata = {};
   final Map<String, Timer> _typingExpiry = {};
@@ -125,12 +136,14 @@ class LocalFirstChatRepository implements ChatRepository {
     final conversations = _database.conversations;
     final messages = _database.messages;
     final pending = _database.alias(messages, 'pending');
+    final latest = _database.alias(messages, 'latest');
     // The outbox supplies a preview until acknowledgement. The confirmed
     // preview can still advance when another message arrives or the list refreshes.
     final latestPending = _database.selectOnly(messages)
       ..addColumns([messages.id])
       ..where(
         messages.conversationId.equalsExp(conversations.id) &
+            messages.deletedAt.isNull() &
             messages.sequence.isNull() &
             messages.clientMessageId.isNotNull(),
       )
@@ -139,11 +152,26 @@ class LocalFirstChatRepository implements ChatRepository {
         OrderingTerm.desc(messages.id),
       ])
       ..limit(1);
+    // Keep the latest sequence for sync and read markers, even when the
+    // preview needs to fall back to the most recent live message in the cache.
+    final latestVisible = _database.selectOnly(messages)
+      ..addColumns([messages.id])
+      ..where(
+        messages.conversationId.equalsExp(conversations.id) &
+            messages.sequence.isNotNull() &
+            messages.deletedAt.isNull(),
+      )
+      ..orderBy([OrderingTerm.desc(messages.sequence)])
+      ..limit(1);
     final previews =
         _database.select(conversations).join([
           leftOuterJoin(
             pending,
             pending.id.equalsExp(subqueryExpression(latestPending)),
+          ),
+          leftOuterJoin(
+            latest,
+            latest.id.equalsExp(subqueryExpression(latestVisible)),
           ),
         ])..orderBy([
           OrderingTerm.desc(
@@ -156,6 +184,7 @@ class LocalFirstChatRepository implements ChatRepository {
           _conversationFromRow(
             row.readTable(conversations),
             row.readTableOrNull(pending),
+            row.readTableOrNull(latest),
           ),
       ],
     );
@@ -215,68 +244,174 @@ class LocalFirstChatRepository implements ChatRepository {
     await _storeConversations(await api.listConversations());
   }
 
-  Future<void> _storeConversations(
-    List<ChatConversation> conversations,
-  ) {
+  Future<void> _storeConversations(List<ChatConversation> conversations) async {
+    await _cachedPreviewDeletions;
     for (final conversation in conversations) {
       if (conversation.peerId != null) {
         _peerMetadata[conversation.id] = conversation;
       }
     }
-    return _database.batch((batch) {
     _rememberPeerRead(conversations);
-    for (final conversation in conversations) {
-      final values = _conversationCompanion(conversation);
-      batch.insert(
-        _database.conversations,
-        values,
-        onConflict: DoUpdate<$ConversationsTable, Conversation>.withExcluded(
-          (row, incoming) {
-            // Edits and deletions change the preview without changing its sequence.
-            final usePreview = _canUpdatePreview(
-              row,
-              conversation.lastSequence,
-              conversation.lastMessageEditedAt?.millisecondsSinceEpoch,
-              conversation.lastMessageType == 'deleted',
-            );
-            Expression<T> preview<T extends Object>(
-              Expression<T> cached,
-              Expression<T> next,
-            ) => CaseWhenExpression(
-              cases: [CaseWhen(usePreview, then: next)],
-              orElse: cached,
-            );
+    final deletedTails = <String>{};
+    await _database.batch((batch) {
+      for (final conversation in conversations) {
+        final summary = _conversationCompanion(conversation);
+        final sequence = summary.lastMessageSequence.value;
+        final deleted = conversation.lastMessageType == 'deleted';
+        final firstDeleted = sequence == null
+            ? null
+            : (deleted ? sequence : sequence + 1);
+        final last = conversation.lastSequence;
+        final id = conversation.id;
+        final values = !deleted && _isDeletedSequence(id, sequence)
+            ? summary.copyWith(
+                lastMessageBody: _deletedPreview.lastMessageBody,
+                lastMessageType: _deletedPreview.lastMessageType,
+              )
+            : summary;
+        batch.insert(
+          _database.conversations,
+          values,
+          onConflict: DoUpdate<$ConversationsTable, Conversation>.withExcluded(
+            (row, incoming) {
+              final usePreview = _canUseInboxPreview(
+                row,
+                conversation,
+                sequence,
+              );
+              Expression<T> preview<T extends Object>(
+                Expression<T> cached,
+                Expression<T> next,
+              ) => CaseWhenExpression(
+                cases: [CaseWhen(usePreview, then: next)],
+                orElse: cached,
+              );
 
-            return RawValuesInsertable({
-              ...values.toColumns(true),
-              row.lastMessageBody.name: preview(
-                row.lastMessageBody,
-                incoming.lastMessageBody,
-              ),
-              row.lastMessageType.name: preview(
-                row.lastMessageType,
-                incoming.lastMessageType,
-              ),
-              row.lastMessageAt.name: preview(
-                row.lastMessageAt,
-                incoming.lastMessageAt,
-              ),
-              row.lastMessageEditedAt.name: preview(
-                row.lastMessageEditedAt,
-                incoming.lastMessageEditedAt,
-              ),
-              row.lastReadSequence.name: FunctionCallExpression('max', [
-                row.lastReadSequence,
-                incoming.lastReadSequence,
-              ]),
-            });
-          },
-          where: (row, incoming) =>
-              row.lastSequence.isSmallerOrEqual(incoming.lastSequence),
-        ),
-      );
-    }
+              return RawValuesInsertable({
+                ...values.toColumns(true),
+                row.lastMessageSequence.name: preview(
+                  row.lastMessageSequence,
+                  incoming.lastMessageSequence,
+                ),
+                row.lastMessageBody.name: preview(
+                  row.lastMessageBody,
+                  incoming.lastMessageBody,
+                ),
+                row.lastMessageType.name: preview(
+                  row.lastMessageType,
+                  incoming.lastMessageType,
+                ),
+                row.lastMessageAt.name: preview(
+                  row.lastMessageAt,
+                  incoming.lastMessageAt,
+                ),
+                row.lastMessageEditedAt.name: preview(
+                  row.lastMessageEditedAt,
+                  incoming.lastMessageEditedAt,
+                ),
+                row.lastReadSequence.name: FunctionCallExpression('max', [
+                  row.lastReadSequence,
+                  incoming.lastReadSequence,
+                ]),
+              });
+            },
+            where: (row, incoming) =>
+                row.lastSequence.isSmallerOrEqual(incoming.lastSequence),
+          ),
+        );
+        if (firstDeleted != null && firstDeleted <= last) {
+          // Keep proof of the deleted tail even when a newer preview arrives
+          // before an older history request completes.
+          _rememberDeletedRange(id, firstDeleted, last);
+          deletedTails.add(id);
+          batch.update(
+            _database.messages,
+            _tombstone(DateTime.now()),
+            where: (row) =>
+                row.conversationId.equals(id) &
+                row.deletedAt.isNull() &
+                row.sequence.isBetweenValues(firstDeleted, last),
+          );
+          batch.update(
+            _database.conversations,
+            _deletedPreview,
+            where: (row) =>
+                row.id.equals(id) &
+                row.lastMessageSequence.isBetweenValues(firstDeleted, last),
+          );
+        }
+      }
     });
+    for (final chat in deletedTails) {
+      _notifyPinChange(chat);
+    }
+  }
+
+  Future<void> _loadCachedPreviewDeletions() async {
+    final chats = _database.conversations;
+    final rows =
+        await (_database.selectOnly(chats)
+              ..addColumns([chats.id, chats.lastMessageSequence])
+              ..where(chats.lastMessageType.equals('deleted')))
+            .get();
+    for (final row in rows) {
+      // Earlier caches could record a deleted preview without its message row.
+      if (row.read(chats.lastMessageSequence) case final sequence?) {
+        _rememberDeletedRange(row.read(chats.id)!, sequence, sequence);
+      }
+    }
+  }
+
+  void _rememberDeletedRange(String conversationId, int first, int last) {
+    final ranges = _deletedSequences.putIfAbsent(conversationId, () => []);
+    ranges.removeWhere((range) {
+      if (range.last + 1 < first || range.first - 1 > last) return false;
+      first = min(first, range.first);
+      last = max(last, range.last);
+      return true;
+    });
+    ranges.add((first: first, last: last));
+  }
+
+  bool _isDeletedSequence(String conversationId, int? sequence) =>
+      sequence != null &&
+      (_deletedSequences[conversationId]?.any(
+            (range) => range.first <= sequence && sequence <= range.last,
+          ) ??
+          false);
+
+  Expression<bool> _canUseInboxPreview(
+    $ConversationsTable row,
+    ChatConversation incoming,
+    int? sequence,
+  ) {
+    if (sequence == null) return const Constant(false);
+    final cached = row.lastMessageSequence;
+    if (incoming.lastMessageType == 'deleted') {
+      return cached.isNull() | cached.equals(sequence);
+    }
+    if (sequence == 0) return const Constant(true);
+    if (_isDeletedSequence(incoming.id, sequence)) {
+      return const Constant(false);
+    }
+    final usePreview =
+        cached.isNotValue(sequence) |
+        _canUpdateMessage(
+          row.lastMessageType.isNotValue('deleted'),
+          row.lastMessageEditedAt,
+          incoming.lastMessageEditedAt?.millisecondsSinceEpoch,
+          false,
+        );
+    // An older response may still describe a preview already deleted locally.
+    final messages = _database.messages;
+    final tombstone = _database.selectOnly(messages)
+      ..addColumns([messages.id])
+      ..where(
+        messages.conversationId.equals(incoming.id) &
+            messages.sequence.equals(sequence) &
+            messages.deletedAt.isNotNull(),
+      );
+    return usePreview & notExistsQuery(tombstone);
   }
 
   void _rememberPeerRead(List<ChatConversation> conversations) {
@@ -322,28 +457,26 @@ class LocalFirstChatRepository implements ChatRepository {
 
   @override
   Future<void> loadOlderMessages(String conversationId) async {
+    _expandMessageWindow(conversationId);
     final api = _api;
-    if (api == null) {
-      _expandMessageWindow(conversationId);
-      return;
+    if (api != null) {
+      final oldest =
+          await (_database.select(_database.messages)
+                ..where(
+                  (row) =>
+                      row.conversationId.equals(conversationId) &
+                      row.sequence.isNotNull(),
+                )
+                ..orderBy([(row) => OrderingTerm.asc(row.sequence)])
+                ..limit(1))
+              .getSingleOrNull();
+      final sequence = oldest?.sequence;
+      if (sequence != null && sequence > 1) {
+        await _storeMessages(
+          await api.listMessages(conversationId, beforeSequence: sequence),
+        );
+      }
     }
-    final oldest =
-        await (_database.select(_database.messages)
-              ..where(
-                (row) =>
-                    row.conversationId.equals(conversationId) &
-                    row.sequence.isNotNull(),
-              )
-              ..orderBy([(row) => OrderingTerm.asc(row.sequence)])
-              ..limit(1))
-            .getSingleOrNull();
-    if (oldest?.sequence == null || oldest!.sequence! <= 1) return;
-    final messages = await api.listMessages(
-      conversationId,
-      beforeSequence: oldest.sequence,
-    );
-    await _storeMessages(messages);
-    if (messages.isNotEmpty) _expandMessageWindow(conversationId);
   }
 
   void _expandMessageWindow(String conversationId) {
@@ -464,9 +597,8 @@ class LocalFirstChatRepository implements ChatRepository {
       )..where((row) => row.id.equals(messageId))).getSingleOrNull();
       if (row != null) {
         await _storeMessages([
-          _messageFromRow(
-            row,
-          ).copyWith(body: trimmed, editedAt: DateTime.now()),
+          _messageFromRow(row)
+              .copyWith(body: trimmed, editedAt: DateTime.now()),
         ]);
       }
       return;
@@ -484,18 +616,7 @@ class LocalFirstChatRepository implements ChatRepository {
   @override
   Future<void> addReaction(String messageId, String emoji) async {
     if (_demoMode) {
-      final message = await (_database.select(
-        _database.messages,
-      )..where((row) => row.id.equals(messageId))).getSingle();
-      final reactions = Map<String, int>.from(
-        jsonDecode(message.reactionCounts) as Map,
-      );
-      reactions.update(emoji, (count) => count + 1, ifAbsent: () => 1);
-      await (_database.update(
-        _database.messages,
-      )..where((row) => row.id.equals(messageId))).write(
-        MessagesCompanion(reactionCounts: Value(jsonEncode(reactions))),
-      );
+      await _changeDemoReaction(messageId, emoji);
       return;
     }
     await _storeMessages([await _api!.addReaction(messageId, emoji)]);
@@ -503,9 +624,45 @@ class LocalFirstChatRepository implements ChatRepository {
 
   @override
   Future<void> removeReaction(String messageId, String emoji) async {
-    if (_demoMode) return;
+    if (_demoMode) {
+      await _changeDemoReaction(messageId, emoji, remove: true);
+      return;
+    }
     await _storeMessages([await _api!.removeReaction(messageId, emoji)]);
   }
+
+  Future<void> _changeDemoReaction(
+    String messageId,
+    String emoji, {
+    bool remove = false,
+  }) => _database.transaction(() async {
+    final message = await (_database.select(
+      _database.messages,
+    )..where((row) => row.id.equals(messageId))).getSingle();
+    final previous = message.myReaction;
+    if (message.deletedAt != null || (remove != (previous == emoji))) return;
+    final counts = Map<String, int>.from(
+      jsonDecode(message.reactionCounts) as Map,
+    );
+    if (previous != null) {
+      final count = counts[previous] ?? 0;
+      if (count <= 1) {
+        counts.remove(previous);
+      } else {
+        counts[previous] = count - 1;
+      }
+    }
+    if (!remove) counts[emoji] = (counts[emoji] ?? 0) + 1;
+    await (_database.update(
+      _database.messages,
+    )..where((row) => row.id.equals(messageId))).write(
+      MessagesCompanion(
+        reactionCounts: Value(jsonEncode(counts)),
+        myReaction: Value(remove ? null : emoji),
+        reactionVersion: Value((message.reactionVersion ?? 0) + 1),
+      ),
+    );
+  });
 
   @override
   Future<void> votePoll(String messageId, List<int> optionIndexes) async {
@@ -515,13 +672,123 @@ class LocalFirstChatRepository implements ChatRepository {
 
   @override
   Future<void> setPinned(String messageId, bool pinned) async {
+    final row = await (_database.select(
+      _database.messages,
+    )..where((row) => row.id.equals(messageId))).getSingleOrNull();
     if (!_demoMode) await _api!.setPinned(messageId, pinned);
+    if (_demoMode) {
+      if (row == null || row.deletedAt != null) return;
+      final ids = _demoPins.putIfAbsent(row.conversationId, () => []);
+      if (!pinned) {
+        ids.remove(messageId);
+      } else if (!ids.contains(messageId)) {
+        ids.insert(0, messageId);
+      }
+    }
+    _notifyPinChange(row?.conversationId, removedId: pinned ? null : messageId);
   }
 
   @override
   Future<List<ChatMessage>> listPinned(String conversationId) async {
-    if (_demoMode) return const [];
-    return _api!.listPinned(conversationId);
+    if (_demoMode) {
+      final ids = List.of(_demoPins[conversationId] ?? const <String>[]);
+      if (ids.isEmpty) return const [];
+      final rows = await (_database.select(
+        _database.messages,
+      )..where((row) => row.id.isIn(ids) & row.deletedAt.isNull())).get();
+      final byId = {for (final row in rows) row.id: _messageFromRow(row)};
+      return [for (final id in ids) ?byId[id]];
+    }
+    final pins = await _api!.listPinned(conversationId);
+    if (pins.isEmpty) return pins;
+    await _cachedPreviewDeletions;
+    final messages = _database.messages;
+    final deleted =
+        await (_database.selectOnly(messages)
+              ..addColumns([messages.id])
+              ..where(
+                messages.id.isIn(pins.map((pin) => pin.id)) &
+                    messages.deletedAt.isNotNull(),
+              ))
+            .map((row) => row.read(messages.id)!)
+            .get();
+    final deletedIds = deleted.toSet();
+    return [
+      for (final pin in pins)
+        if (!deletedIds.contains(pin.id) && !_pinIsDeleted(pin)) pin,
+    ];
+  }
+
+  @override
+  Stream<List<ChatMessage>> watchPinned(String conversationId) =>
+      Stream.multi((controller) {
+        List<ChatMessage>? latest;
+        final deletedIds = <String>{};
+        var request = 0;
+
+        void publish(List<ChatMessage> pins) {
+          latest = pins;
+          controller.add(pins);
+        }
+
+        Future<void> refresh() async {
+          final run = ++request;
+          try {
+            final pins = await listPinned(conversationId);
+            if (run != request) return;
+            publish(
+              pins
+                  .where(
+                    (pin) =>
+                        !deletedIds.contains(pin.id) && !_pinIsDeleted(pin),
+                  )
+                  .toList(),
+            );
+          } catch (error, stackTrace) {
+            if (run == request && latest == null) {
+              controller.addError(error, stackTrace);
+            }
+          }
+        }
+
+        final subscription = _pinChanges.stream.listen((change) {
+          if (change.conversationId != null &&
+              change.conversationId != conversationId) {
+            return;
+          }
+          final id = change.removedId;
+          if (change.deleted && id != null) deletedIds.add(id);
+          if (latest case final pins?) {
+            final remaining = pins
+                .where((pin) => pin.id != id && !_pinIsDeleted(pin))
+                .toList();
+            if (remaining.length != pins.length) publish(remaining);
+          }
+          if (!change.deleted) unawaited(refresh());
+        }, onDone: controller.close);
+        controller.onCancel = () {
+          request++;
+          return subscription.cancel();
+        };
+        unawaited(refresh());
+      });
+
+  bool _pinIsDeleted(ChatMessage pin) =>
+      pin.deletedAt != null ||
+      _uncachedDeletions.containsKey(pin.id) ||
+      _isDeletedSequence(pin.conversationId, pin.sequence);
+
+  void _notifyPinChange(
+    String? conversationId, {
+    String? removedId,
+    bool deleted = false,
+  }) {
+    if (_pinChanges.isClosed) return;
+    _pinChanges.add((
+      conversationId: conversationId,
+      removedId: removedId,
+      deleted: deleted,
+    ));
   }
 
   @override
@@ -548,9 +815,19 @@ class LocalFirstChatRepository implements ChatRepository {
   }
 
   @override
-  Future<List<String>> listSavedGifs() async {
-    if (_demoMode) return const [];
-    return _api!.listSavedGifs();
+  Future<void> addSticker(String mediaId) async {
+    if (!_demoMode) await _api!.addSticker(mediaId);
+  }
+
+  @override
+  Future<GifLibrary> listGifs() async {
+    if (_demoMode) return (saved: const <String>[], featured: const <String>[]);
+    return _api!.listGifs();
+  }
+
+  @override
+  Future<void> setGifSaved(String mediaId, bool saved) async {
+    if (!_demoMode) await _api!.setGifSaved(mediaId, saved);
   }
 
   @override
@@ -643,6 +920,7 @@ class LocalFirstChatRepository implements ChatRepository {
         for (final item in conversations) item.id: item.lastSequence,
       });
       await refreshConversations();
+      _notifyPinChange(null);
       await _flushOutbox();
       return;
     }
@@ -683,6 +961,20 @@ class LocalFirstChatRepository implements ChatRepository {
             sequence: (data['seq'] as num?)?.toInt(),
           );
         }
+      }
+      return;
+    }
+    if ((event.type == 'msg.pinned' || event.type == 'msg.unpinned') &&
+        event.data is Map) {
+      final data = event.data! as Map;
+      final conversationId = data['conv']?.toString();
+      if (conversationId != null) {
+        _notifyPinChange(
+          conversationId,
+          removedId: event.type == 'msg.unpinned'
+              ? data['id']?.toString()
+              : null,
+        );
       }
       return;
     }
@@ -737,20 +1029,45 @@ class LocalFirstChatRepository implements ChatRepository {
     }
   }
 
-  Future<void> _storeMessages(List<ChatMessage> messages) =>
-      _database.batch((batch) {
-        for (final message in messages) {
-          _storeMessage(batch, message);
-        }
-      });
+  Future<void> _storeMessages(List<ChatMessage> messages) async {
+    if (messages.isEmpty) return;
+    await _cachedPreviewDeletions;
+    await _database.batch((batch) {
+      for (final message in messages) {
+        _storeMessage(batch, message);
+      }
+    });
+    for (final message in messages) {
+      _uncachedDeletions.remove(message.id);
+      if (message.deletedAt != null) {
+        _notifyPinChange(
+          message.conversationId,
+          removedId: message.id,
+          deleted: true,
+        );
+      }
+    }
+  }
 
-  void _storeMessage(Batch batch, ChatMessage message) {
+  void _storeMessage(Batch batch, ChatMessage incoming) {
+    final deletedAt =
+        _uncachedDeletions[incoming.id] ??
+        (_isDeletedSequence(incoming.conversationId, incoming.sequence)
+            ? DateTime.now()
+            : null);
+    final message = deletedAt != null && incoming.deletedAt == null
+        ? incoming.copyWith(deletedAt: deletedAt)
+        : incoming;
     final values = _messageCompanion(message);
     batch.insert(
       _database.messages,
       values,
       onConflict: DoUpdate<$MessagesTable, Message>(
-        (_) => values,
+        (_) => values.copyWith(
+          reactionCounts: const Value.absent(),
+          myReaction: const Value.absent(),
+          reactionVersion: const Value.absent(),
+        ),
         where: (row) => _canUpdateMessage(
           row.deletedAt.isNull(),
           row.editedAt,
@@ -758,6 +1075,23 @@ class LocalFirstChatRepository implements ChatRepository {
           message.deletedAt != null,
         ),
       ),
+    );
+    // Reactions have their own ordering, independent of edits and delivery.
+    final version = message.reactionVersion;
+    batch.update(
+      _database.messages,
+      MessagesCompanion(
+        reactionCounts: values.reactionCounts,
+        myReaction: values.myReaction,
+        reactionVersion: values.reactionVersion,
+      ),
+      where: (row) =>
+          row.id.equals(message.id) &
+          row.deletedAt.isNull() &
+          (version == null
+              ? row.reactionVersion.isNull()
+              : row.reactionVersion.isNull() |
+                    row.reactionVersion.isSmallerThanValue(version)),
     );
     _storeMessagePreview(batch, message);
   }
@@ -767,36 +1101,56 @@ class LocalFirstChatRepository implements ChatRepository {
     if (sequence == null) return;
     final timestamp = message.createdAt.millisecondsSinceEpoch;
     final editedAt = message.editedAt?.millisecondsSinceEpoch;
+    final deleted = message.deletedAt != null;
+    final messages = _database.messages;
+    final live = _database.selectOnly(messages)
+      ..addColumns([messages.id])
+      ..where(messages.id.equals(message.id) & messages.deletedAt.isNull());
     batch.update(
       _database.conversations,
       ConversationsCompanion(
-        lastMessageBody: Value(message.deletedAt == null ? message.body : null),
+        lastMessageSequence: Value(sequence),
+        lastMessageBody: Value(deleted ? null : message.body),
         lastMessageType: Value(message.generatedPreviewType),
         lastMessageAt: Value(timestamp),
         lastMessageEditedAt: Value(editedAt),
+      ),
+      where: (row) =>
+          row.id.equals(message.conversationId) &
+          (deleted
+              ? row.lastMessageSequence.equals(sequence)
+              : existsQuery(live) &
+                    (row.lastMessageSequence.isNull() |
+                        row.lastMessageSequence.isSmallerThanValue(sequence) |
+                        (row.lastMessageSequence.equals(sequence) &
+                            _canUpdateMessage(
+                              row.lastMessageType.isNotValue('deleted'),
+                              row.lastMessageEditedAt,
+                              editedAt,
+                              false,
+                            )))),
+    );
+    batch.update(
+      _database.conversations,
+      ConversationsCompanion(
         updatedAt: Value(timestamp),
         lastSequence: Value(sequence),
       ),
       where: (row) =>
           row.id.equals(message.conversationId) &
-          _canUpdatePreview(row, sequence, editedAt, message.deletedAt != null),
+          row.lastSequence.isSmallerThanValue(sequence),
     );
   }
 
-  Expression<bool> _canUpdatePreview(
-    $ConversationsTable row,
-    int sequence,
-    int? editedAt,
-    bool deleted,
-  ) =>
-      row.lastSequence.isSmallerThanValue(sequence) |
-      (row.lastSequence.equals(sequence) &
-          _canUpdateMessage(
-            row.lastMessageType.isNotValue('deleted'),
-            row.lastMessageEditedAt,
-            editedAt,
-            deleted,
-          ));
+  MessagesCompanion _tombstone(DateTime at) => MessagesCompanion(
+    body: const Value(null),
+    deletedAt: Value(at.millisecondsSinceEpoch),
+  );
+
+  static const _deletedPreview = ConversationsCompanion(
+    lastMessageBody: Value(null),
+    lastMessageType: Value('deleted'),
+  );
 
   Expression<bool> _canUpdateMessage(
     Expression<bool> cachedIsLive,
@@ -816,59 +1170,62 @@ class LocalFirstChatRepository implements ChatRepository {
     String id, {
     String? conversationId,
     int? sequence,
-  }) => _database.transaction(() async {
-    final row = await (_database.select(
-      _database.messages,
-    )..where((row) => row.id.equals(id))).getSingleOrNull();
-    if (row == null) {
-      // The inbox may have a preview for a conversation whose history was never opened.
-      if (conversationId != null && sequence != null) {
-        await (_database.update(_database.conversations)..where(
-              (chat) =>
-                  chat.id.equals(conversationId) &
-                  chat.lastSequence.equals(sequence),
-            ))
-            .write(
-              const ConversationsCompanion(
-                lastMessageBody: Value(null),
-                lastMessageType: Value('deleted'),
-              ),
-            );
-      }
-      return;
-    }
-    if (row.deletedAt != null) return;
+  }) async {
     final deletedAt = DateTime.now();
-    await (_database.update(
-      _database.messages,
-    )..where((row) => row.id.equals(id))).write(
-      MessagesCompanion(
-        body: const Value(null),
-        deletedAt: Value(deletedAt.millisecondsSinceEpoch),
-      ),
-    );
-    await _database.batch(
-      (batch) => _storeMessagePreview(
-        batch,
-        _messageFromRow(row).copyWith(deletedAt: deletedAt),
-      ),
-    );
-  });
+    // A deletion can outrun an in-flight history page for an uncached message.
+    _uncachedDeletions[id] = deletedAt;
+    if (conversationId != null && sequence != null) {
+      _rememberDeletedRange(conversationId, sequence, sequence);
+    }
+    final cached = await _database.transaction(() async {
+      final row = await (_database.select(
+        _database.messages,
+      )..where((row) => row.id.equals(id))).getSingleOrNull();
+      if (row == null) {
+        if (conversationId != null && sequence != null) {
+          await (_database.update(_database.conversations)..where(
+                (chat) =>
+                    chat.id.equals(conversationId) &
+                    chat.lastMessageSequence.equals(sequence),
+              ))
+              .write(_deletedPreview);
+        }
+      } else if (row.deletedAt == null) {
+        await (_database.update(
+          _database.messages,
+        )..where((row) => row.id.equals(id))).write(_tombstone(deletedAt));
+        await _database.batch(
+          (batch) => _storeMessagePreview(
+            batch,
+            _messageFromRow(row).copyWith(deletedAt: deletedAt),
+          ),
+        );
+      }
+      return row;
+    });
+    final chat = cached?.conversationId ?? conversationId;
+    if (cached != null) _uncachedDeletions.remove(id);
+    if (chat != null) _demoPins[chat]?.remove(id);
+    _notifyPinChange(chat, removedId: id, deleted: true);
+  }
 
   Future<void> _replaceOptimisticMessage(
     String clientMessageId,
     ChatMessage message,
-  ) => _database.batch((batch) {
-    batch.deleteWhere(
-      _database.messages,
-      (row) => row.id.equals('local:$clientMessageId'),
-    );
-    _storeMessage(batch, message);
-    batch.deleteWhere(
-      _database.outbox,
-      (row) => row.clientMessageId.equals(clientMessageId),
-    );
-  });
+  ) async {
+    await _cachedPreviewDeletions;
+    await _database.batch((batch) {
+      batch.deleteWhere(
+        _database.messages,
+        (row) => row.id.equals('local:$clientMessageId'),
+      );
+      _storeMessage(batch, message);
+      batch.deleteWhere(
+        _database.outbox,
+        (row) => row.clientMessageId.equals(clientMessageId),
+      );
+    });
+  }
 
   Future<void> _markDemoSent(
     String clientMessageId,
@@ -904,7 +1261,17 @@ class LocalFirstChatRepository implements ChatRepository {
         isSavedMessages: Value(item.isSavedMessages),
         handle: Value(item.handle),
         avatarId: Value(item.avatarId),
-        lastMessageBody: Value(item.lastMessageBody),
+        lastMessageSequence: Value(
+          item.lastMessageSequence ??
+              (item.lastMessageAt != null ||
+                      item.lastMessageBody != null ||
+                      item.lastMessageType != null
+                  ? item.lastSequence
+                  : null),
+        ),
+        lastMessageBody: Value(
+          item.lastMessageType == 'deleted' ? null : item.lastMessageBody,
+        ),
         lastMessageType: Value(item.lastMessageType),
         lastMessageAt: Value(item.lastMessageAt?.millisecondsSinceEpoch),
         lastMessageEditedAt: Value(
@@ -922,8 +1289,24 @@ class LocalFirstChatRepository implements ChatRepository {
         updatedAt: item.updatedAt.millisecondsSinceEpoch,
       );
 
-  ChatConversation _conversationFromRow(Conversation row, Message? pendingRow) {
-    final pending = pendingRow == null ? null : _messageFromRow(pendingRow);
+  ChatConversation _conversationFromRow(
+    Conversation row,
+    Message? pendingRow,
+    Message? latestRow,
+  ) {
+    final storedSequence = row.lastMessageSequence ?? 0;
+    final hasLivePreview =
+        storedSequence > 0 && row.lastMessageType != 'deleted';
+    final useLatest =
+        latestRow != null &&
+        (!hasLivePreview ||
+            latestRow.sequence! > storedSequence ||
+            (latestRow.sequence == storedSequence &&
+                latestRow.editedAt != null &&
+                latestRow.editedAt! > (row.lastMessageEditedAt ?? 0)));
+    final local = pendingRow ?? (useLatest ? latestRow : null);
+    final preview = local == null ? null : _messageFromRow(local);
+    final useServerPreview = preview == null && hasLivePreview;
     return ChatConversation(
       id: row.id,
       type: ConversationType.values.firstWhere(
@@ -944,22 +1327,23 @@ class LocalFirstChatRepository implements ChatRepository {
       memberCount: row.memberCount,
       lastSequence: row.lastSequence,
       lastReadSequence: row.lastReadSequence,
-      lastMessageBody: pending == null ? row.lastMessageBody : pending.body,
-      lastMessageType: pending == null
+      lastMessageSequence: useServerPreview
+          ? row.lastMessageSequence
+          : preview?.sequence,
+      lastMessageBody: useServerPreview ? row.lastMessageBody : preview?.body,
+      lastMessageType: useServerPreview
           ? row.lastMessageType
-          : pending.generatedPreviewType,
-      lastMessageAt:
-          pending?.createdAt ??
-          (row.lastMessageAt == null
-              ? null
-              : DateTime.fromMillisecondsSinceEpoch(row.lastMessageAt!)),
-      lastMessageEditedAt: pending != null || row.lastMessageEditedAt == null
-          ? pending?.editedAt
-          : DateTime.fromMillisecondsSinceEpoch(row.lastMessageEditedAt!),
+          : preview?.generatedPreviewType,
+      lastMessageAt: useServerPreview && row.lastMessageAt != null
+          ? DateTime.fromMillisecondsSinceEpoch(row.lastMessageAt!)
+          : preview?.createdAt,
+      lastMessageEditedAt: useServerPreview && row.lastMessageEditedAt != null
+          ? DateTime.fromMillisecondsSinceEpoch(row.lastMessageEditedAt!)
+          : preview?.editedAt,
       isProfessorChannel: row.isProfessorChannel,
       underReview: row.underReview,
       updatedAt:
-          pending?.createdAt ??
+          (pendingRow == null ? null : preview?.createdAt) ??
           DateTime.fromMillisecondsSinceEpoch(row.updatedAt),
     );
   }
@@ -972,7 +1356,7 @@ class LocalFirstChatRepository implements ChatRepository {
         sequence: Value(item.sequence),
         clientMessageId: Value(item.clientMessageId),
         type: Value(item.type),
-        body: Value(item.body),
+        body: Value(item.deletedAt == null ? item.body : null),
         status: item.delivery.name,
         replyToId: Value(item.replyToId),
         entities: Value(jsonEncode(item.entities)),
@@ -981,6 +1365,8 @@ class LocalFirstChatRepository implements ChatRepository {
         ),
         attachmentIds: Value(jsonEncode(item.attachmentIds)),
         reactionCounts: Value(jsonEncode(item.reactions)),
+        myReaction: Value(item.myReaction),
+        reactionVersion: Value(item.reactionVersion),
         poll: Value(item.poll == null ? null : jsonEncode(item.poll!.toJson())),
         silent: Value(item.silent),
         editedAt: Value(item.editedAt?.millisecondsSinceEpoch),
@@ -1007,9 +1393,10 @@ class LocalFirstChatRepository implements ChatRepository {
     attachmentIds: (jsonDecode(row.attachmentIds) as List)
         .map((item) => item.toString())
         .toList(),
-    reactions: Map<String, dynamic>.from(
-      jsonDecode(row.reactionCounts) as Map,
-    ).map((key, value) => MapEntry(key, (value as num).toInt())),
+    reactions: Map<String, dynamic>.from(jsonDecode(row.reactionCounts) as Map)
+        .map((key, value) => MapEntry(key, (value as num).toInt())),
+    myReaction: row.myReaction,
+    reactionVersion: row.reactionVersion,
     poll: row.poll == null
         ? null
         : ChatPoll.fromJson(
@@ -1157,6 +1544,7 @@ class LocalFirstChatRepository implements ChatRepository {
     }
     await _typing.close();
     await _peerRead.close();
+    await _pinChanges.close();
   }
 }
 

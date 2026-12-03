@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_icon_button.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/reports/data/reports_api.dart';
 import 'package:university_messenger/features/reports/domain/report_models.dart';
@@ -13,6 +17,8 @@ typedef OpenModeratorReport = Future<void> Function(ReportRecord report);
 
 class ModeratorQueueScreen extends ConsumerStatefulWidget {
   const ModeratorQueueScreen({this.onOpenReport, super.key});
+
+  static const path = '/home/moderation';
 
   final OpenModeratorReport? onOpenReport;
 
@@ -35,9 +41,8 @@ class _ModeratorQueueScreenState extends ConsumerState<ModeratorQueueScreen> {
       _error = null;
     });
     try {
-      final reports = await ReportsApi(
-        ref.read(apiClientProvider),
-      ).listModerationQueue();
+      final reports = await ReportsApi(ref.read(apiClientProvider))
+          .listModerationQueue();
       if (!mounted) return;
       setState(() {
         _reports = reports;
@@ -75,11 +80,11 @@ class _ModeratorQueueScreenState extends ConsumerState<ModeratorQueueScreen> {
       WidgetsBinding.instance.addPostFrameCallback((_) => _load());
     }
     return Scaffold(
-      appBar: AppBar(
+      appBar: IslandAppBar(
         title: Text(l10n.reportModerationTitle),
         actions: [
           if (isModerator)
-            IconButton(
+            AppIconButton(
               onPressed: _loading ? null : _load,
               tooltip: l10n.refresh,
               icon: const Icon(Icons.refresh_rounded),
@@ -104,7 +109,7 @@ class _ModeratorQueueScreenState extends ConsumerState<ModeratorQueueScreen> {
       return Center(
         child: Semantics(
           label: l10n.reportLoadingQueue,
-          child: const CircularProgressIndicator(),
+          child: const shadcn.CircularProgressIndicator(),
         ),
       );
     }
@@ -176,59 +181,35 @@ class _QueueReportTile extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final l10n = context.l10n;
     final mine = report.assignedTo == currentAccountId;
-    return Material(
-      color: scheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(14),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
+    return shadcn.Card(
+      padding: const EdgeInsets.all(4),
+      child: Tooltip(
+        message: l10n.reportOpenReport,
+        child: AppActionRow(
+          onPressed: onTap,
           padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 8, 16),
-          child: Row(
+          leading: Icon(
+            mine ? Icons.assignment_ind_rounded : Icons.outlined_flag_rounded,
+            color: scheme.primary,
+          ),
+          title: Text(
+            reportReasonLabel(l10n, report.reason),
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.titleMedium
+                ?.copyWith(fontWeight: FontWeight.w700),
+          ),
+          subtitle: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            spacing: 4,
             children: [
-              Icon(
-                mine
-                    ? Icons.assignment_ind_rounded
-                    : Icons.outlined_flag_rounded,
-                color: scheme.primary,
+              Text(
+                '${reportTargetLabel(l10n, report.targetType)} · ${mine ? l10n.reportAssignedToYou : l10n.unassigned}',
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      reportReasonLabel(l10n, report.reason),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      '${reportTargetLabel(l10n, report.targetType)} · ${mine ? l10n.reportAssignedToYou : l10n.unassigned}',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      reportDateTime(context, report.createdAt),
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              IconButton(
-                onPressed: onTap,
-                tooltip: l10n.reportOpenReport,
-                icon: const Icon(Icons.chevron_right_rounded),
-              ),
+              Text(reportDateTime(context, report.createdAt)),
             ],
           ),
+          trailing: const Icon(Icons.navigate_next_rounded),
         ),
       ),
     );

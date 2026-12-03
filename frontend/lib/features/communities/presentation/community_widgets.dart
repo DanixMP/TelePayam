@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+import 'package:university_messenger/core/widgets/app_dialog.dart';
 import 'package:university_messenger/features/communities/data/community_api.dart';
 import 'package:university_messenger/features/communities/domain/community_models.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
@@ -60,10 +62,10 @@ class CommunityStateMessage extends StatelessWidget {
             ),
             if (actionLabel != null && onAction != null) ...[
               const SizedBox(height: 20),
-              FilledButton.tonalIcon(
+              shadcn.SecondaryButton(
                 onPressed: onAction,
-                icon: const Icon(Icons.refresh_rounded),
-                label: Text(actionLabel!),
+                leading: const Icon(Icons.refresh_rounded),
+                child: Text(actionLabel!),
               ),
             ],
           ],
@@ -157,24 +159,20 @@ Future<bool> confirmCommunityAction(
 }) async =>
     await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(title),
         content: Text(body),
         actions: [
-          TextButton(
+          shadcn.GhostButton(
             onPressed: () => Navigator.pop(context, false),
             child: Text(context.l10n.cancel),
           ),
           destructive
-              ? FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.error,
-                    foregroundColor: Theme.of(context).colorScheme.onError,
-                  ),
+              ? shadcn.DestructiveButton(
                   onPressed: () => Navigator.pop(context, true),
                   child: Text(confirmLabel),
                 )
-              : FilledButton(
+              : shadcn.PrimaryButton(
                   onPressed: () => Navigator.pop(context, true),
                   child: Text(confirmLabel),
                 ),

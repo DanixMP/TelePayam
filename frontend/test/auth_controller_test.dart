@@ -1,9 +1,13 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:university_messenger/core/storage/token_store.dart';
 import 'package:university_messenger/features/auth/data/account_cache.dart';
 import 'package:university_messenger/features/auth/data/demo_auth_repository.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/auth/presentation/auth_controller.dart';
+
+import 'support/active_account_repository.dart';
 
 void main() {
   test('student moves from OTP through approval to active', () async {
@@ -82,6 +86,47 @@ void main() {
     expect(controller.state.account?.status, AccountStatus.pendingProfile);
     expect(await tokens.read(), isNotNull);
   });
+
+  test('a stale status response cannot undo a saved profile', () async {
+    final repository = _DelayedStatusRepository();
+    final cache = MemoryAccountCache();
+    final tokens = MemoryTokenStore()
+      ..value = const StoredTokens(accessToken: 'access', refreshToken: 'refresh');
+    final controller = AuthController(
+      repository: repository,
+      tokenStore: tokens,
+      accountCache: cache,
+    );
+    addTearDown(controller.dispose);
+    await Future<void>.delayed(Duration.zero);
+    final previous = controller.state.account!;
+    final saved = Account(
+      id: previous.id,
+      phone: previous.phone,
+      role: previous.role,
+      status: previous.status,
+      createdAt: previous.createdAt,
+      profile: const ProfileDetails(bannerPreset: 'garden'),
+    );
+    final response = repository.pending = Completer<Account>();
+    final refreshing = controller.refreshStatus();
+    expect(controller.state.isBusy, isTrue);
+    await controller.applyProfile(saved);
+    response.complete(previous);
+    expect(await refreshing, isTrue);
+    expect(controller.state.account?.profile.bannerPreset, 'garden');
+    expect((await cache.read())?.profile.bannerPreset, 'garden');
+  });
+}
+
+class _DelayedStatusRepository extends ActiveAccountRepository {
+  _DelayedStatusRepository() : super(UserRole.student);
+
+  Completer<Account>? pending;
+
+  @override
+  Future<Account> getMe(String accessToken) =>
+      pending?.future ?? super.getMe(accessToken);
 }
 
 class _FailingAccountCache implements AccountCache {

@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/widgets/app_form_fields.dart';
+import 'package:university_messenger/core/widgets/async_primary_button.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/reports/data/reports_api.dart';
 import 'package:university_messenger/features/reports/domain/report_models.dart';
 import 'package:university_messenger/features/reports/presentation/report_ui.dart';
@@ -74,10 +78,7 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen> {
   Widget build(BuildContext context) {
     final submittedReport = _submittedReport;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(context.l10n.reportSubmitTitle),
-        leading: Navigator.of(context).canPop() ? const BackButton() : null,
-      ),
+      appBar: IslandAppBar(title: Text(context.l10n.reportSubmitTitle)),
       body: SafeArea(
         child: submittedReport == null
             ? _buildForm(context)
@@ -114,21 +115,12 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen> {
                 const SizedBox(height: 24),
                 _TargetSummary(target: widget.target),
                 const SizedBox(height: 24),
-                DropdownButtonFormField<ReportReason>(
-                  initialValue: _selectedReason,
-                  decoration: InputDecoration(
-                    labelText: l10n.reportReason,
-                    hintText: l10n.reportChooseReason,
-                    prefixIcon: const Icon(Icons.flag_outlined),
-                  ),
-                  items: ReportReason.values
-                      .map(
-                        (reason) => DropdownMenuItem(
-                          value: reason,
-                          child: Text(reason.label(l10n)),
-                        ),
-                      )
-                      .toList(growable: false),
+                AppSelect<ReportReason>(
+                  value: _selectedReason,
+                  label: l10n.reportReason,
+                  placeholder: l10n.reportChooseReason,
+                  options: ReportReason.values,
+                  optionLabel: (reason) => reason.label(l10n),
                   onChanged: _submitting
                       ? null
                       : (value) => setState(() => _selectedReason = value),
@@ -137,14 +129,12 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen> {
                 ),
                 if (_selectedReason == ReportReason.other) ...[
                   const SizedBox(height: 14),
-                  TextFormField(
+                  AppTextFormField(
                     controller: _customReasonController,
                     enabled: !_submitting,
                     maxLength: 80,
                     textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(
-                      labelText: l10n.reportDescribeReason,
-                    ),
+                    label: l10n.reportDescribeReason,
                     validator: (value) {
                       final reason = value?.trim() ?? '';
                       if (reason.length < 2) return l10n.reportReasonTooShort;
@@ -154,18 +144,15 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen> {
                   ),
                 ],
                 const SizedBox(height: 14),
-                TextFormField(
+                AppTextFormField(
                   controller: _noteController,
                   enabled: !_submitting,
                   minLines: 3,
                   maxLines: 7,
                   maxLength: 1000,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: InputDecoration(
-                    labelText: l10n.reportNote,
-                    hintText: l10n.reportNoteHint,
-                    alignLabelWithHint: true,
-                  ),
+                  label: l10n.reportNote,
+                  placeholder: l10n.reportNoteHint,
                   validator: (value) => (value?.length ?? 0) > 1000
                       ? l10n.reportNoteTooLong
                       : null,
@@ -177,22 +164,16 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen> {
                   ReportErrorPanel(message: reportErrorText(l10n, _error!)),
                 ],
                 const SizedBox(height: 24),
-                FilledButton.icon(
-                  onPressed: _submitting ? null : _submit,
-                  icon: _submitting
-                      ? const SizedBox.square(
-                          dimension: 20,
-                          child: CircularProgressIndicator(strokeWidth: 2),
-                        )
-                      : const Icon(Icons.outlined_flag_rounded),
-                  label: Text(
-                    _submitting
-                        ? l10n.reportSubmitting
-                        : l10n.reportSubmitAction,
-                  ),
+                AsyncPrimaryButton(
+                  onPressed: _submit,
+                  isLoading: _submitting,
+                  icon: Icons.outlined_flag_rounded,
+                  label: _submitting
+                      ? l10n.reportSubmitting
+                      : l10n.reportSubmitAction,
                 ),
                 const SizedBox(height: 8),
-                TextButton(
+                shadcn.GhostButton(
                   onPressed: _submitting ? null : _close,
                   child: Text(l10n.cancel),
                 ),
@@ -221,9 +202,8 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen> {
             Text(
               context.l10n.reportSubmitted,
               textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             Text(context.l10n.reportSubmittedBody, textAlign: TextAlign.center),
@@ -234,7 +214,10 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen> {
             ),
             if (Navigator.of(context).canPop()) ...[
               const SizedBox(height: 24),
-              FilledButton(onPressed: _close, child: Text(context.l10n.close)),
+              shadcn.PrimaryButton(
+                onPressed: _close,
+                child: Text(context.l10n.close),
+              ),
             ],
           ],
         ),
@@ -268,27 +251,24 @@ class _TargetSummary extends StatelessWidget {
               children: [
                 Text(
                   context.l10n.reportTarget,
-                  style: Theme.of(context).textTheme.labelMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
+                  style: Theme.of(context).textTheme.labelMedium
+                      ?.copyWith(color: scheme.onSurfaceVariant),
                 ),
                 const SizedBox(height: 3),
                 Text(
                   label?.isNotEmpty == true
                       ? label!
                       : reportTargetLabel(context.l10n, target.type),
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 const SizedBox(height: 2),
                 Directionality(
                   textDirection: TextDirection.ltr,
                   child: Text(
                     shortIdentifier(target.targetId),
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                    ),
+                    style: Theme.of(context).textTheme.bodySmall
+                        ?.copyWith(color: scheme.onSurfaceVariant),
                   ),
                 ),
               ],

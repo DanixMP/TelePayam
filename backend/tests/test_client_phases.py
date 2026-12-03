@@ -1,3 +1,4 @@
+import asyncio
 from uuid import UUID
 
 import jwt
@@ -175,17 +176,44 @@ async def test_polls_pins_and_reactions_are_idempotent(client, db):
     )
     assert [item["id"] for item in pinned.json()] == [message_id]
 
+    reaction_url = f"/api/v1/messages/{message_id}/reactions"
+    message_url = f"/api/v1/messages/{message_id}"
+
+    async def react(user, emoji):
+        response = await client.put(reaction_url, headers=auth(user), json={"emoji": emoji})
+        assert response.status_code == 200, response.text
+        return response.json()
+
     for _ in range(2):
-        reaction = await client.put(
-            f"/api/v1/messages/{message_id}/reactions",
-            headers=auth(recipient),
-            json={"emoji": "ok"},
-        )
-        assert reaction.json()["reactions"] == {"ok": 1}
-    removed = await client.delete(
-        f"/api/v1/messages/{message_id}/reactions/ok", headers=auth(recipient)
+        reaction = await react(recipient, "ok")
+        assert reaction["reactions"] == {"ok": 1}
+        assert reaction["my_reaction"] == "ok"
+        assert reaction["reaction_version"] == 1
+
+    assert (await react(sender, "ok"))["reactions"] == {"ok": 2}
+    switched = await react(recipient, "🎉")
+    assert switched["reactions"] == {"ok": 1, "🎉": 1}
+    assert switched["my_reaction"] == "🎉"
+    stale = await client.delete(f"{reaction_url}/ok", headers=auth(recipient))
+    assert stale.json()["my_reaction"] == "🎉"
+    assert stale.json()["reaction_version"] == switched["reaction_version"]
+    removed = await client.delete(f"{reaction_url}/%F0%9F%8E%89", headers=auth(recipient))
+    assert removed.json()["reactions"] == {"ok": 1}
+    assert removed.json()["my_reaction"] is None
+
+    await asyncio.gather(react(recipient, "❤️"), react(recipient, "👍"))
+    current = (await client.get(message_url, headers=auth(recipient))).json()
+    assert current["my_reaction"] in {"❤️", "👍"}
+    assert current["reactions"] == {"ok": 1, current["my_reaction"]: 1}
+    sender_history = await client.get(
+        f"/api/v1/conversations/{conversation_id}/messages", headers=auth(sender)
     )
-    assert removed.json()["reactions"] == {}
+    assert sender_history.json()[0]["my_reaction"] == "ok"
+    assert sender_history.json()[0]["reaction_version"] == current["reaction_version"]
+    assert (await client.delete(message_url, headers=auth(sender))).status_code == 204
+    assert (
+        await client.put(reaction_url, headers=auth(recipient), json={"emoji": "ok"})
+    ).status_code == 404
 
 
 async def test_rest_message_mutations_broadcast_realtime(client, db, monkeypatch):
@@ -194,8 +222,8 @@ async def test_rest_message_mutations_broadcast_realtime(client, db, monkeypatch
     conversation_id = await create_dm(client, sender, recipient)
     events = []
 
-    async def capture(_users, event, _store):
-        events.append(event)
+    async def capture(users, event, _store):
+        events.append((users, event))
 
     monkeypatch.setattr(manager, "fanout", capture)
     sent = await client.post(
@@ -215,12 +243,18 @@ async def test_rest_message_mutations_broadcast_realtime(client, db, monkeypatch
         json={"emoji": "ok"},
     )
     await client.delete(f"/api/v1/messages/{message_id}", headers=auth(sender))
-    assert [event["type"] for event in events] == [
+    assert [event["type"] for _, event in events] == [
         "msg.new",
         "msg.edited",
         "msg.reactions",
+        "msg.reactions",
         "msg.deleted",
     ]
+    assert "my_reaction" not in events[1][1]["data"]
+    snapshots = {users[0]: event["data"] for users, event in events[2:4]}
+    assert snapshots[sender.id]["my_reaction"] is None
+    assert snapshots[recipient.id]["my_reaction"] == "ok"
+    assert snapshots[sender.id]["reactions"] == snapshots[recipient.id]["reactions"] == {"ok": 1}
 
 
 async def test_report_review_state_and_content_removal(client, db):

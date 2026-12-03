@@ -1,16 +1,18 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Depends
 
 from app.core.config import Settings, get_settings
-from app.core.deps import CurrentUser, Db
+from app.core.deps import ActiveUser, CurrentUser, Db
 from app.core.enums import UserRole
 from app.core.errors import AppError
-from app.db.models import Media, StudentProfile
+from app.db.models import StudentProfile
 from app.modules.common import UserSelf
-from app.modules.users import service
+from app.modules.users import profile, service
 from app.modules.users.schemas import (
     ProfessorCompletion,
+    ProfileSelf,
     ProfileUpdate,
     StudentRegistration,
     StudentSelf,
@@ -19,29 +21,50 @@ from app.modules.users.schemas import (
 router = APIRouter(prefix="/users", tags=["users"])
 
 
-@router.get("/me", response_model=UserSelf)
+@router.get("/me", response_model=ProfileSelf)
 async def me(user: CurrentUser):
     return user
 
 
-@router.patch("/me", response_model=UserSelf)
+@router.patch("/me", response_model=ProfileSelf)
 async def update_me(payload: ProfileUpdate, db: Db, user: CurrentUser):
-    if "avatar_id" in payload.model_fields_set:
-        if payload.avatar_id is not None:
-            media = await db.get(Media, payload.avatar_id)
-            if (
-                not media
-                or media.owner_id != user.id
-                or media.kind != "image"
-                or media.status != "ready"
-            ):
-                raise AppError(422, "invalid_avatar", "Choose one of your uploaded photos")
-        user.avatar_id = payload.avatar_id
-    if "bio" in payload.model_fields_set:
-        user.bio = payload.bio
+    await profile.lock_profile(db, user)
+    changes = payload.model_dump(exclude_unset=True)
+    was_hidden = user.hide_presence
+    if "avatar_id" in changes:
+        avatar = changes.pop("avatar_id")
+        others = user.profile_photo_ids[1:]
+        if avatar is not None:
+            await profile.require_profile_image(db, user, avatar, "invalid_avatar")
+        profile.set_profile_photos(user, ([avatar] if avatar else []) + [
+            photo for photo in others if photo != avatar
+        ])
+    if "banner_media_id" in changes or "banner_preset" in changes:
+        if payload.banner_media_id is not None:
+            await profile.require_profile_image(db, user, payload.banner_media_id, "invalid_banner")
+        user.banner_media_id = changes.pop("banner_media_id", None)
+        user.banner_preset = changes.pop("banner_preset", None)
+    for field, value in changes.items():
+        setattr(user, field, value)
     await db.commit()
-    await db.refresh(user)
+    if was_hidden != user.hide_presence:
+        await profile.broadcast_presence(db, user)
     return user
+
+
+@router.put("/me/photos/{media_id}", response_model=ProfileSelf)
+async def add_photo(media_id: UUID, db: Db, user: ActiveUser):
+    return await profile.change_profile_photo(db, user, media_id, "add")
+
+
+@router.put("/me/photos/{media_id}/primary", response_model=ProfileSelf)
+async def make_photo_primary(media_id: UUID, db: Db, user: ActiveUser):
+    return await profile.change_profile_photo(db, user, media_id, "primary")
+
+
+@router.delete("/me/photos/{media_id}", response_model=ProfileSelf)
+async def remove_photo(media_id: UUID, db: Db, user: ActiveUser):
+    return await profile.change_profile_photo(db, user, media_id, "remove")
 
 
 @router.post("/me/student-profile", response_model=UserSelf)

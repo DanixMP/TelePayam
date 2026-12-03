@@ -4,7 +4,9 @@ import 'dart:io';
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:university_messenger/core/network/realtime_client.dart';
 import 'package:university_messenger/core/storage/app_database.dart';
+import 'package:university_messenger/core/storage/token_store.dart';
 import 'package:university_messenger/features/auth/data/account_cache.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/chats/chat_strings.dart';
@@ -126,6 +128,12 @@ void main() {
         await legacy.customStatement(
           'ALTER TABLE conversations DROP COLUMN is_saved_messages',
         );
+        await legacy.customStatement(
+          'ALTER TABLE conversations DROP COLUMN last_message_sequence',
+        );
+        await legacy.customStatement(
+          'ALTER TABLE cached_users DROP COLUMN profile_details',
+        );
         await legacy.customStatement('PRAGMA user_version = 4');
       } finally {
         await legacy.close();
@@ -156,7 +164,73 @@ void main() {
       final pending = rows.singleWhere((row) => row.id == 'pending');
       expect(pending.lastMessageBody, 'Previous message');
       expect(pending.lastMessageAt, 100);
+      expect(pending.lastMessageSequence, 1);
+      final migrated = LocalFirstChatRepository(
+        database: upgraded,
+        accountId: () => 'demo-user',
+      );
+      addTearDown(migrated.dispose);
+      final deleted = (await migrated.watchConversations().first).singleWhere(
+        (chat) => chat.id == 'deleted',
+      );
+      expect(chatPreview(AppLocalizationsEn(), deleted), isNull);
       expect(await upgraded.select(upgraded.messages).get(), hasLength(5));
+    },
+  );
+
+  test(
+    'v6 account cache retains its avatar and stores profile details',
+    () async {
+      final dir = await Directory.systemTemp.createTemp(
+        'messenger-profile-test',
+      );
+      addTearDown(() => dir.delete(recursive: true));
+      final file = File('${dir.path}/cache.sqlite');
+      const accountJson = {
+        'id': 'demo-user',
+        'phone': '+989121234567',
+        'role': 'student',
+        'status': 'active',
+        'avatar_id': 'existing-avatar',
+      };
+      final legacy = AppDatabase(NativeDatabase(file));
+      try {
+        await DriftAccountCache(legacy).write(Account.fromJson(accountJson));
+        await legacy.customStatement(
+          'ALTER TABLE cached_users DROP COLUMN profile_details',
+        );
+        await legacy.customStatement('PRAGMA user_version = 6');
+      } finally {
+        await legacy.close();
+      }
+
+      final upgraded = AppDatabase(NativeDatabase(file));
+      addTearDown(upgraded.close);
+      final cache = DriftAccountCache(upgraded);
+      final previous = (await cache.read())!;
+      expect(previous.profilePhotoIds, ['existing-avatar']);
+      expect(previous.profile.toJson(), const ProfileDetails().toJson());
+      expect(
+        await upgraded
+            .customSelect('PRAGMA user_version')
+            .getSingle()
+            .then((row) => row.read<int>('user_version')),
+        7,
+      );
+
+      final updated = Account.fromJson({
+        ...accountJson,
+        'profile_photo_ids': ['existing-avatar', 'second-photo'],
+        'banner_preset': 'garden',
+        'birthday': '2000-02-29',
+        'hide_presence': true,
+        'share_birthday': true,
+        'share_profile_media': false,
+      });
+      await cache.write(updated);
+      final cached = (await cache.read())!;
+      expect(cached.avatarId, 'existing-avatar');
+      expect(cached.profile.toJson(), updated.profile.toJson());
     },
   );
 
@@ -279,13 +353,229 @@ void main() {
       api.listResponse.complete([edited]);
       await afterDelete;
       await synced.loadRecentMessages('demo-study');
-      expect(chatPreview(fa, await study()), fa.messageDeleted);
+      final fallback = await study();
+      expect(chatPreview(fa, fallback), fa.chatDemoStudyTwo);
+      expect(fallback.lastMessageSequence, 2);
+      expect(fallback.lastSequence, 3);
+      expect(fallback.lastReadSequence, 3);
       expect(
         (await synced.watchMessages('demo-study').first).last.deletedAt,
         isNotNull,
       );
     },
   );
+
+  test('deleted inbox tails survive newer previews and late history', () async {
+    // Simulate a legacy inbox deletion for a message that was never cached.
+    await database.customStatement('''
+      UPDATE conversations SET last_sequence = 4, last_message_sequence = 4,
+        last_message_body = 'Message deleted', last_message_type = 'deleted'
+      WHERE id = 'demo-study'
+    ''');
+    final api = _ControlledChatApi();
+    final synced = LocalFirstChatRepository(
+      database: database,
+      accountId: () => 'demo-user',
+      api: api,
+    );
+    addTearDown(synced.dispose);
+    const chatId = 'demo-study';
+    final en = AppLocalizationsEn();
+    Future<ChatConversation> study() async =>
+        (await synced.watchConversations().first).singleWhere(
+          (chat) => chat.id == chatId,
+        );
+    Future<void> refresh(int cursor, int sequence, String? body) async {
+      api.listResponse = Completer<List<ChatConversation>>()
+        ..complete([
+          ChatConversation.fromJson({
+            'id': chatId,
+            'type': 'group',
+            'owner_id': 'student-2',
+            'last_seq': cursor,
+            'last_read_seq': 2,
+            'last_message_seq': sequence,
+            'last_message_body': body,
+          }),
+        ]);
+      await synced.refreshConversations();
+    }
+
+    await refresh(6, 5, 'Preview without cached history');
+    expect(chatPreview(en, await study()), 'Preview without cached history');
+    await refresh(7, 7, 'New message');
+    api.messages = [
+      for (final sequence in [4, 6])
+        ChatMessage(
+          id: 'old-$sequence',
+          conversationId: chatId,
+          sequence: sequence,
+          senderId: 'student-2',
+          type: 'text',
+          body: 'Deleted while the history request was in flight',
+          createdAt: DateTime.now(),
+          delivery: MessageDelivery.sent,
+        ),
+    ];
+    await synced.loadRecentMessages(chatId);
+    expect(api.lastBeforeSequence, 8);
+    expect(
+      (await synced.watchMessages(chatId).first)
+          .where((item) => item.deletedAt != null)
+          .map((item) => item.sequence),
+      unorderedEquals([4, 6]),
+    );
+    expect(chatPreview(en, await study()), 'New message');
+
+    await refresh(7, 5, 'Previous live message');
+    await refresh(7, 7, 'Stale inbox response');
+    expect(chatPreview(en, await study()), 'Previous live message');
+    await refresh(7, 0, null);
+    final empty = await study();
+    expect(chatPreview(en, empty), isNull);
+    expect(empty.lastMessageAt, isNull);
+    expect(empty.lastSequence, 7);
+    expect(empty.lastReadSequence, 2);
+    expect(
+      (await synced.watchMessages(chatId).first).every(
+        (item) => item.deletedAt != null,
+      ),
+      isTrue,
+    );
+  });
+
+  test(
+    'watched pins apply realtime changes and reject stale responses',
+    () async {
+      const chatId = 'demo-study';
+      final api = _ControlledChatApi()..listResponse.complete([]);
+      final realtime = _TestRealtime();
+      final synced = LocalFirstChatRepository(
+        database: database,
+        accountId: () => 'demo-user',
+        api: api,
+        realtime: realtime,
+      );
+      final requests = StreamIterator(api.pinRequests.stream);
+      final pins = StreamIterator(synced.watchPinned(chatId));
+      addTearDown(synced.dispose);
+      addTearDown(realtime.dispose);
+      addTearDown(api.pinRequests.close);
+      addTearDown(requests.cancel);
+      addTearDown(pins.cancel);
+      await synced.initialize();
+      final history = await repository.watchMessages(chatId).first;
+      final first = history[1];
+      final second = history[2];
+
+      Future<Completer<List<ChatMessage>>> nextRequest() async {
+        expect(await requests.moveNext(), isTrue);
+        return requests.current;
+      }
+
+      Future<void> expectPins(List<ChatMessage> expected) async {
+        expect(await pins.moveNext(), isTrue);
+        expect(
+          pins.current.map((pin) => pin.id),
+          expected.map((pin) => pin.id),
+        );
+      }
+
+      final initial = expectPins([]);
+      (await nextRequest()).complete([]);
+      await initial;
+      realtime.emit('msg.pinned', first);
+      (await nextRequest()).complete([first]);
+      await expectPins([first]);
+
+      realtime.emit('msg.pinned', second);
+      final beforeUnpin = await nextRequest();
+      realtime.emit('msg.unpinned', first);
+      await expectPins([]);
+      final afterUnpin = await nextRequest();
+      beforeUnpin.complete([second, first]);
+      afterUnpin.complete([second]);
+      await expectPins([second]);
+
+      realtime.emit('msg.pinned', second);
+      final beforeDelete = await nextRequest();
+      realtime.emit('msg.deleted', second);
+      await expectPins([]);
+      beforeDelete.complete([second]);
+      await expectPins([]);
+      expect(
+        (await synced.watchMessages(chatId).first).last.deletedAt,
+        isNotNull,
+      );
+    },
+  );
+
+  test('newer reaction snapshots survive stale history and shared edits', () async {
+    const chatId = 'demo-study';
+    const messageId = 'study-3';
+    final api = _ControlledChatApi()..listResponse.complete([]);
+    final realtime = _TestRealtime();
+    final synced = LocalFirstChatRepository(
+      database: database,
+      accountId: () => 'demo-user',
+      api: api,
+      realtime: realtime,
+    );
+    addTearDown(realtime.dispose);
+    addTearDown(synced.dispose);
+    await synced.initialize();
+
+    Stream<ChatMessage> current() => synced.watchMessages(chatId).map(
+      (items) => items.singleWhere((item) => item.id == messageId),
+    );
+
+    const initial = {
+      'id': messageId,
+      'conversation_id': chatId,
+      'seq': 3,
+      'sender_id': 'student-2',
+      'body': 'Practice set',
+      'created_at': '2025-01-02T10:00:00Z',
+      'reactions': {'🎉': 1},
+      'reaction_version': 2,
+      'my_reaction': '🎉',
+    };
+    realtime.emitPayload('msg.reactions', initial);
+    expect((await current().firstWhere((item) => item.reactionVersion == 2)).myReaction, '🎉');
+
+    final sharedEdit = <String, dynamic>{
+      ...initial,
+      'body': 'Updated practice set',
+      'edited_at': '2025-01-02T11:00:00Z',
+      'reactions': {'🎉': 2},
+      'reaction_version': 3,
+    }..remove('my_reaction');
+    realtime.emitPayload('msg.edited', sharedEdit);
+    final edited = await current().firstWhere((item) => item.body == 'Updated practice set');
+    expect(edited.myReaction, '🎉');
+    expect(edited.reactionVersion, 2);
+
+    realtime.emitPayload('msg.reactions', {...sharedEdit, 'my_reaction': '🎉'});
+    final latest = await current().firstWhere((item) => item.reactionVersion == 3);
+    expect(latest.reactions, {'🎉': 2});
+
+    api.messages = [ChatMessage.fromJson(initial)];
+    await synced.loadRecentMessages(chatId);
+    final afterHistory = await current().first;
+    expect(afterHistory.reactions, {'🎉': 2});
+    expect(afterHistory.myReaction, '🎉');
+    expect(afterHistory.body, 'Updated practice set');
+
+    realtime.emitPayload('msg.reactions', {
+      ...sharedEdit,
+      'reaction_version': 4,
+      'reactions': {'🎉': 1},
+      'my_reaction': null,
+    });
+    final removed = await current().firstWhere((item) => item.reactionVersion == 4);
+    expect(removed.myReaction, isNull);
+    expect(removed.reactions, {'🎉': 1});
+  });
 
   test(
     'latest generated preview follows locale before and after sending',
@@ -317,7 +607,7 @@ void main() {
       await repository.editMessage(messages.last.id, 'یادداشت تازه');
       expect(chatPreview(en, await study()), 'یادداشت تازه');
       await repository.deleteMessage(messages.last.id);
-      expect(chatPreview(fa, await study()), fa.messageDeleted);
+      expect(chatPreview(fa, await study()), fa.photo);
     },
   );
 
@@ -458,8 +748,10 @@ void main() {
 
 class _ControlledChatApi implements ChatApi {
   final sends = StreamController<void Function(int sequence)>();
+  final pinRequests = StreamController<Completer<List<ChatMessage>>>();
   var listResponse = Completer<List<ChatConversation>>();
   var messages = <ChatMessage>[];
+  int? lastBeforeSequence;
 
   @override
   Future<List<ChatConversation>> listConversations() => listResponse.future;
@@ -470,7 +762,17 @@ class _ControlledChatApi implements ChatApi {
     int? beforeSequence,
     int? afterSequence,
     int limit = 50,
-  }) async => messages;
+  }) async {
+    lastBeforeSequence = beforeSequence;
+    return messages;
+  }
+
+  @override
+  Future<List<ChatMessage>> listPinned(String conversationId) {
+    final response = Completer<List<ChatMessage>>();
+    pinRequests.add(response);
+    return response.future;
+  }
 
   @override
   Future<ChatMessage> sendMessage({
@@ -506,4 +808,31 @@ class _ControlledChatApi implements ChatApi {
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
+}
+
+class _TestRealtime extends RealtimeClient {
+  _TestRealtime() : super(MemoryTokenStore());
+
+  final _incoming = StreamController<RealtimeEvent>.broadcast();
+
+  @override
+  Stream<RealtimeEvent> get events => _incoming.stream;
+
+  @override
+  Future<void> connect() async {}
+
+  void emit(String type, ChatMessage message) => emitPayload(type, {
+      'conv': message.conversationId,
+      'id': message.id,
+      'seq': message.sequence,
+  });
+
+  void emitPayload(String type, Map<String, dynamic> data) =>
+      _incoming.add(RealtimeEvent(type, data));
+
+  @override
+  Future<void> dispose() async {
+    await _incoming.close();
+    await super.dispose();
+  }
 }

@@ -650,6 +650,18 @@ abstract class AppLocalizations {
   /// **'Profile'**
   String get profile;
 
+  /// No description provided for @viewProfile.
+  ///
+  /// In en, this message translates to:
+  /// **'View profile'**
+  String get viewProfile;
+
+  /// No description provided for @profileUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'This contact’s profile is unavailable.'**
+  String get profileUnavailable;
+
   /// No description provided for @personalMessages.
   ///
   /// In en, this message translates to:
@@ -902,6 +914,156 @@ abstract class AppLocalizations {
   /// **'Could not remove the profile photo. Try again.'**
   String get photoRemoveError;
 
+  /// No description provided for @profilePhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile photos'**
+  String get profilePhotos;
+
+  /// No description provided for @addProfilePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Add photo'**
+  String get addProfilePhoto;
+
+  /// No description provided for @makePrimaryPhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Set as main photo'**
+  String get makePrimaryPhoto;
+
+  /// No description provided for @mainProfilePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'Main profile photo'**
+  String get mainProfilePhoto;
+
+  /// No description provided for @profilePhotoCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} of 20 photos'**
+  String profilePhotoCount(int count);
+
+  /// No description provided for @profilePhotoLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You can keep up to 20 profile photos. Remove one to add another.'**
+  String get profilePhotoLimit;
+
+  /// No description provided for @profileBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile banner'**
+  String get profileBanner;
+
+  /// No description provided for @changeProfileBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Change banner'**
+  String get changeProfileBanner;
+
+  /// No description provided for @uploadProfileBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Upload a banner'**
+  String get uploadProfileBanner;
+
+  /// No description provided for @removeProfileBanner.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove banner'**
+  String get removeProfileBanner;
+
+  /// No description provided for @bannerBlueHour.
+  ///
+  /// In en, this message translates to:
+  /// **'Blue Hour'**
+  String get bannerBlueHour;
+
+  /// No description provided for @bannerNightStudy.
+  ///
+  /// In en, this message translates to:
+  /// **'Night Study'**
+  String get bannerNightStudy;
+
+  /// No description provided for @bannerTerracotta.
+  ///
+  /// In en, this message translates to:
+  /// **'Terracotta'**
+  String get bannerTerracotta;
+
+  /// No description provided for @bannerGarden.
+  ///
+  /// In en, this message translates to:
+  /// **'Campus Garden'**
+  String get bannerGarden;
+
+  /// No description provided for @bannerPaper.
+  ///
+  /// In en, this message translates to:
+  /// **'Notebook Paper'**
+  String get bannerPaper;
+
+  /// No description provided for @profileBirthday.
+  ///
+  /// In en, this message translates to:
+  /// **'Birthday'**
+  String get profileBirthday;
+
+  /// No description provided for @addProfileBirthday.
+  ///
+  /// In en, this message translates to:
+  /// **'Add birthday (optional)'**
+  String get addProfileBirthday;
+
+  /// No description provided for @removeProfileBirthday.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove birthday'**
+  String get removeProfileBirthday;
+
+  /// No description provided for @privacy.
+  ///
+  /// In en, this message translates to:
+  /// **'Privacy'**
+  String get privacy;
+
+  /// No description provided for @hidePresence.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide last seen and online status'**
+  String get hidePresence;
+
+  /// No description provided for @hidePresenceDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Other people won’t see when you’re online or when you were last active.'**
+  String get hidePresenceDescription;
+
+  /// No description provided for @shareBirthday.
+  ///
+  /// In en, this message translates to:
+  /// **'Share birthday'**
+  String get shareBirthday;
+
+  /// No description provided for @shareBirthdayDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Show the month and day on your profile. Your birth year stays private.'**
+  String get shareBirthdayDescription;
+
+  /// No description provided for @shareProfileMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Share banner and extra photos'**
+  String get shareProfileMedia;
+
+  /// No description provided for @shareProfileMediaDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Anyone who opens your profile can see your banner and gallery. Your main photo stays visible either way.'**
+  String get shareProfileMediaDescription;
+
   /// No description provided for @username.
   ///
   /// In en, this message translates to:
@@ -950,6 +1112,12 @@ abstract class AppLocalizations {
   /// **'Settings'**
   String get settings;
 
+  /// No description provided for @moreNavigation.
+  ///
+  /// In en, this message translates to:
+  /// **'More destinations'**
+  String get moreNavigation;
+
   /// No description provided for @language.
   ///
   /// In en, this message translates to:
@@ -961,6 +1129,120 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Appearance'**
   String get appearance;
+
+  /// No description provided for @colorThemes.
+  ///
+  /// In en, this message translates to:
+  /// **'Color themes'**
+  String get colorThemes;
+
+  /// No description provided for @themeClassic.
+  ///
+  /// In en, this message translates to:
+  /// **'Classic'**
+  String get themeClassic;
+
+  /// No description provided for @themeOledDark.
+  ///
+  /// In en, this message translates to:
+  /// **'OLED Dark'**
+  String get themeOledDark;
+
+  /// No description provided for @themeOledLight.
+  ///
+  /// In en, this message translates to:
+  /// **'OLED Light'**
+  String get themeOledLight;
+
+  /// No description provided for @themeGrayTones.
+  ///
+  /// In en, this message translates to:
+  /// **'Gray Tones'**
+  String get themeGrayTones;
+
+  /// No description provided for @themeCrimsonRose.
+  ///
+  /// In en, this message translates to:
+  /// **'Crimson Rose'**
+  String get themeCrimsonRose;
+
+  /// No description provided for @themeAutumn.
+  ///
+  /// In en, this message translates to:
+  /// **'Last Leaves of Autumn'**
+  String get themeAutumn;
+
+  /// No description provided for @themeSpring.
+  ///
+  /// In en, this message translates to:
+  /// **'Spring'**
+  String get themeSpring;
+
+  /// No description provided for @themeSummer.
+  ///
+  /// In en, this message translates to:
+  /// **'Summer'**
+  String get themeSummer;
+
+  /// No description provided for @oledModeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'OLED Dark always uses dark mode.'**
+  String get oledModeDescription;
+
+  /// No description provided for @oledLightModeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'OLED Light always uses light mode.'**
+  String get oledLightModeDescription;
+
+  /// No description provided for @displayMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Display mode'**
+  String get displayMode;
+
+  /// No description provided for @chatBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat background'**
+  String get chatBackground;
+
+  /// No description provided for @backgroundPlain.
+  ///
+  /// In en, this message translates to:
+  /// **'Plain'**
+  String get backgroundPlain;
+
+  /// No description provided for @backgroundDots.
+  ///
+  /// In en, this message translates to:
+  /// **'Dots'**
+  String get backgroundDots;
+
+  /// No description provided for @backgroundRipples.
+  ///
+  /// In en, this message translates to:
+  /// **'Ripples'**
+  String get backgroundRipples;
+
+  /// No description provided for @chatPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Chat preview'**
+  String get chatPreview;
+
+  /// No description provided for @chatPreviewIncoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Meet at the library?'**
+  String get chatPreviewIncoming;
+
+  /// No description provided for @chatPreviewOutgoing.
+  ///
+  /// In en, this message translates to:
+  /// **'See you there!'**
+  String get chatPreviewOutgoing;
 
   /// No description provided for @systemTheme.
   ///
@@ -985,6 +1267,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Dark'**
   String get darkTheme;
+
+  /// No description provided for @darkMode.
+  ///
+  /// In en, this message translates to:
+  /// **'Dark mode'**
+  String get darkMode;
 
   /// No description provided for @settingsSaveError.
   ///
@@ -1448,6 +1736,12 @@ abstract class AppLocalizations {
   /// **'Profile photo'**
   String get profilePhoto;
 
+  /// No description provided for @viewProfilePhoto.
+  ///
+  /// In en, this message translates to:
+  /// **'View profile photo'**
+  String get viewProfilePhoto;
+
   /// No description provided for @noProfilePhoto.
   ///
   /// In en, this message translates to:
@@ -1502,11 +1796,41 @@ abstract class AppLocalizations {
   /// **'This device cannot play this format. You can still download it.'**
   String get mediaFormatUnavailable;
 
+  /// No description provided for @mediaImageUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not display this image.'**
+  String get mediaImageUnavailable;
+
+  /// No description provided for @mediaZoomIn.
+  ///
+  /// In en, this message translates to:
+  /// **'Zoom in'**
+  String get mediaZoomIn;
+
+  /// No description provided for @mediaResetZoom.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset zoom'**
+  String get mediaResetZoom;
+
+  /// No description provided for @mediaOpenInPlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Open in system player'**
+  String get mediaOpenInPlayer;
+
   /// No description provided for @mediaPlay.
   ///
   /// In en, this message translates to:
   /// **'Play'**
   String get mediaPlay;
+
+  /// No description provided for @mediaPlaybackPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback position'**
+  String get mediaPlaybackPosition;
 
   /// No description provided for @mediaPause.
   ///
@@ -1571,8 +1895,20 @@ abstract class AppLocalizations {
   /// No description provided for @chatStickerLoadError.
   ///
   /// In en, this message translates to:
-  /// **'Could not load stickers and GIFs.'**
+  /// **'Could not load your stickers.'**
   String get chatStickerLoadError;
+
+  /// No description provided for @chatGifLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not load your GIFs.'**
+  String get chatGifLoadError;
+
+  /// No description provided for @chatStickerUploadFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not add the sticker. Try again.'**
+  String get chatStickerUploadFailed;
 
   /// No description provided for @chatEmoji.
   ///
@@ -1658,6 +1994,12 @@ abstract class AppLocalizations {
   /// **'Save GIF'**
   String get chatSaveGif;
 
+  /// No description provided for @chatRemoveSavedGif.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from saved GIFs'**
+  String get chatRemoveSavedGif;
+
   /// No description provided for @chatGifSaved.
   ///
   /// In en, this message translates to:
@@ -1670,11 +2012,65 @@ abstract class AppLocalizations {
   /// **'Could not save this GIF.'**
   String get chatGifSaveFailed;
 
+  /// No description provided for @chatGifRemoveFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not remove this GIF from your library.'**
+  String get chatGifRemoveFailed;
+
+  /// No description provided for @chatSavedGifs.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved GIFs'**
+  String get chatSavedGifs;
+
+  /// No description provided for @chatFeaturedGifs.
+  ///
+  /// In en, this message translates to:
+  /// **'Featured GIFs'**
+  String get chatFeaturedGifs;
+
+  /// No description provided for @chatSendGif.
+  ///
+  /// In en, this message translates to:
+  /// **'Send GIF'**
+  String get chatSendGif;
+
+  /// No description provided for @chatSendSticker.
+  ///
+  /// In en, this message translates to:
+  /// **'Send sticker'**
+  String get chatSendSticker;
+
   /// No description provided for @chatReply.
   ///
   /// In en, this message translates to:
   /// **'Reply'**
   String get chatReply;
+
+  /// No description provided for @chatSelectMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Select message'**
+  String get chatSelectMessage;
+
+  /// No description provided for @chatSelectedCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String chatSelectedCount(int count);
+
+  /// No description provided for @chatDeleteSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete selected messages?'**
+  String get chatDeleteSelected;
+
+  /// No description provided for @chatRemoveReaction.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {emoji} reaction'**
+  String chatRemoveReaction(String emoji);
 
   /// No description provided for @chatReact.
   ///
@@ -1784,17 +2180,29 @@ abstract class AppLocalizations {
   /// **'Recent stickers'**
   String get chatStickerRecents;
 
-  /// No description provided for @chatMediaPicker.
+  /// No description provided for @chatAttachments.
   ///
   /// In en, this message translates to:
-  /// **'Photo, video or file'**
-  String get chatMediaPicker;
+  /// **'Attachments'**
+  String get chatAttachments;
 
-  /// No description provided for @chatStickerPicker.
+  /// No description provided for @chatBrowseMedia.
   ///
   /// In en, this message translates to:
-  /// **'Emoji, stickers and GIFs'**
-  String get chatStickerPicker;
+  /// **'Choose photos and videos'**
+  String get chatBrowseMedia;
+
+  /// No description provided for @chatBrowseFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Browse files'**
+  String get chatBrowseFiles;
+
+  /// No description provided for @chatRemoveAttachment.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove {name}'**
+  String chatRemoveAttachment(String name);
 
   /// No description provided for @chatCampusNotes.
   ///
@@ -1981,6 +2389,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'My reports'**
   String get reportMyReportsTitle;
+
+  /// No description provided for @reports.
+  ///
+  /// In en, this message translates to:
+  /// **'Reports'**
+  String get reports;
 
   /// No description provided for @reportNoReportsTitle.
   ///

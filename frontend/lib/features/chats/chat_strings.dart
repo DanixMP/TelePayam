@@ -1,3 +1,4 @@
+import 'package:intl/intl.dart';
 import 'package:university_messenger/features/chats/domain/chat_models.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
@@ -20,8 +21,21 @@ String chatTypeLabel(AppLocalizations l10n, ConversationType type) =>
       ConversationType.channel => l10n.channel,
     };
 
+String chatPresenceLabel(
+  AppLocalizations l10n, {
+  required bool isOnline,
+  required DateTime? lastSeen,
+}) {
+  if (isOnline) return l10n.online;
+  if (lastSeen == null) return l10n.lastSeenUnknown;
+  return l10n.lastSeenAt(
+    DateFormat.yMd(l10n.localeName).add_Hm().format(lastSeen.toLocal()),
+  );
+}
+
 String? chatPreview(AppLocalizations l10n, ChatConversation chat) {
   final type = chat.lastMessageType;
+  if (type == 'deleted') return null;
   if (type == null) return chat.lastMessageBody;
   if (type.startsWith('demo:')) {
     return _demoBody(l10n, type.substring(5)) ?? chat.lastMessageBody;
@@ -30,12 +44,14 @@ String? chatPreview(AppLocalizations l10n, ChatConversation chat) {
 }
 
 String? chatMessageBody(AppLocalizations l10n, ChatMessage message) =>
-    message.editedAt == null
+    message.deletedAt != null
+    ? null
+    : message.editedAt == null
     ? _demoBody(l10n, message.id) ?? message.body
     : message.body;
 
 String chatMessagePreview(AppLocalizations l10n, ChatMessage message) {
-  if (message.deletedAt != null) return l10n.messageDeleted;
+  if (message.deletedAt != null) return '';
   final body = chatMessageBody(l10n, message);
   if (body != null && body.isNotEmpty) return body;
   final question = message.poll?.question;

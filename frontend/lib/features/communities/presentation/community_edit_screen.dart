@@ -1,7 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/utils/validators.dart';
+import 'package:university_messenger/core/widgets/app_form_fields.dart';
+import 'package:university_messenger/core/widgets/app_icon_button.dart';
+import 'package:university_messenger/core/widgets/app_switch_row.dart';
+import 'package:university_messenger/core/widgets/async_primary_button.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/communities/data/community_api.dart';
 import 'package:university_messenger/features/communities/domain/community_models.dart';
 import 'package:university_messenger/features/communities/presentation/community_widgets.dart';
@@ -134,12 +140,8 @@ class _CommunityEditScreenState extends ConsumerState<CommunityEditScreen> {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          tooltip: l10n.back,
-          onPressed: _close,
-          icon: const BackButtonIcon(),
-        ),
+      appBar: IslandAppBar(
+        leading: AppBackButton(onPressed: _close),
         title: Text(l10n.communityDetailsAndSettings),
       ),
       body: CommunityContent(
@@ -156,56 +158,47 @@ class _CommunityEditScreenState extends ConsumerState<CommunityEditScreen> {
                     style: Theme.of(context).textTheme.titleLarge,
                   ),
                   const SizedBox(height: 16),
-                  TextFormField(
+                  AppTextFormField(
                     controller: _titleController,
                     maxLength: 180,
                     textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(labelText: l10n.name),
+                    label: l10n.name,
                     validator: (value) => value == null || value.trim().isEmpty
                         ? l10n.enterName
                         : null,
                   ),
                   const SizedBox(height: 8),
-                  TextFormField(
+                  AppTextFormField(
                     controller: _descriptionController,
                     maxLength: 1000,
                     minLines: 3,
                     maxLines: 5,
                     textCapitalization: TextCapitalization.sentences,
-                    decoration: InputDecoration(
-                      labelText: l10n.descriptionOptional,
-                      alignLabelWithHint: true,
-                    ),
+                    label: l10n.descriptionOptional,
                   ),
                   const SizedBox(height: 8),
-                  DropdownButtonFormField<CommunityVisibility>(
-                    initialValue: _visibility,
-                    decoration: InputDecoration(labelText: l10n.visibility),
-                    items: [
-                      DropdownMenuItem(
-                        value: CommunityVisibility.public,
-                        child: Text(l10n.publicVisibility),
-                      ),
-                      DropdownMenuItem(
-                        value: CommunityVisibility.private,
-                        child: Text(l10n.privateVisibility),
-                      ),
-                    ],
+                  AppSelect<CommunityVisibility>(
+                    value: _visibility,
+                    label: l10n.visibility,
+                    options: CommunityVisibility.values,
+                    optionLabel: (visibility) =>
+                        visibility == CommunityVisibility.public
+                        ? l10n.publicVisibility
+                        : l10n.privateVisibility,
                     onChanged: (value) =>
                         setState(() => _visibility = value ?? _visibility),
                   ),
                   const SizedBox(height: 16),
-                  TextFormField(
+                  AppTextFormField(
                     controller: _handleController,
                     maxLength: 32,
                     autocorrect: false,
                     textCapitalization: TextCapitalization.none,
-                    decoration: InputDecoration(
-                      labelText: _visibility == CommunityVisibility.public
-                          ? l10n.username
-                          : l10n.handleOptional,
-                      prefixText: '@',
-                    ),
+                    textDirection: TextDirection.ltr,
+                    leading: const Text('@'),
+                    label: _visibility == CommunityVisibility.public
+                        ? l10n.username
+                        : l10n.handleOptional,
                     validator: (value) {
                       if (_visibility == CommunityVisibility.public &&
                           (value == null || value.trim().isEmpty)) {
@@ -214,15 +207,12 @@ class _CommunityEditScreenState extends ConsumerState<CommunityEditScreen> {
                       return null;
                     },
                   ),
-                  FilledButton.icon(
-                    onPressed: _savingMetadata ? null : _saveMetadata,
-                    icon: _savingMetadata
-                        ? const SizedBox.square(
-                            dimension: 18,
-                            child: CircularProgressIndicator(strokeWidth: 2),
-                          )
-                        : const Icon(Icons.save_outlined),
-                    label: Text(l10n.communitySaveDetails),
+                  const SizedBox(height: 12),
+                  AsyncPrimaryButton(
+                    onPressed: _saveMetadata,
+                    isLoading: _savingMetadata,
+                    icon: Icons.save_outlined,
+                    label: l10n.communitySaveDetails,
                   ),
                 ],
               ),
@@ -233,38 +223,35 @@ class _CommunityEditScreenState extends ConsumerState<CommunityEditScreen> {
               style: Theme.of(context).textTheme.titleLarge,
             ),
             const SizedBox(height: 12),
-            TextField(
+            AppTextFormField(
               controller: _slowModeController,
               keyboardType: TextInputType.number,
-              decoration: InputDecoration(
-                labelText: l10n.communitySlowMode,
-                helperText: l10n.communitySlowModeHelp,
-                prefixIcon: const Icon(Icons.timer_outlined),
-              ),
+              label: l10n.communitySlowMode,
+              description: l10n.communitySlowModeHelp,
+              textDirection: TextDirection.ltr,
             ),
             const SizedBox(height: 12),
-            Card(
-              elevation: 0,
-              color: Theme.of(context).colorScheme.surfaceContainerLow,
+            shadcn.Card(
+              padding: EdgeInsets.zero,
               child: Column(
                 children: [
-                  SwitchListTile(
+                  AppSwitchRow(
                     value: _membersCanPost,
                     onChanged: (value) =>
                         setState(() => _membersCanPost = value),
                     title: Text(l10n.communityMembersCanPost),
                     subtitle: Text(l10n.communityMembersCanPostHelp),
                   ),
-                  const Divider(height: 1),
-                  SwitchListTile(
+                  const shadcn.Divider(),
+                  AppSwitchRow(
                     value: _membersCanInvite,
                     onChanged: (value) =>
                         setState(() => _membersCanInvite = value),
                     title: Text(l10n.communityMembersCanInvite),
                     subtitle: Text(l10n.communityMembersCanInviteHelp),
                   ),
-                  const Divider(height: 1),
-                  SwitchListTile(
+                  const shadcn.Divider(),
+                  AppSwitchRow(
                     value: _commentsEnabled,
                     onChanged: (value) =>
                         setState(() => _commentsEnabled = value),
@@ -275,15 +262,15 @@ class _CommunityEditScreenState extends ConsumerState<CommunityEditScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            FilledButton.tonalIcon(
+            shadcn.SecondaryButton(
               onPressed: _savingSettings ? null : _saveSettings,
-              icon: _savingSettings
+              leading: _savingSettings
                   ? const SizedBox.square(
                       dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: shadcn.CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.tune_rounded),
-              label: Text(l10n.saveSettings),
+              child: Text(l10n.saveSettings),
             ),
           ],
         ),

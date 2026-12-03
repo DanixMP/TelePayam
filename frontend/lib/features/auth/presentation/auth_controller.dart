@@ -270,27 +270,43 @@ class AuthController extends ChangeNotifier {
   }
 
   Future<bool> refreshStatus() async {
-    if (_tokens == null) return false;
+    final tokens = _tokens;
+    if (tokens == null) return false;
+    final previous = _state.account;
     _setState(_state.copyWith(isBusy: true, clearError: true));
     try {
-      final account = await _repository.getMe(_tokens!.accessToken);
-      await _cacheAccount(account);
+      final account = await _repository.getMe(tokens.accessToken);
+      if (!identical(_tokens, tokens)) return false;
+      // A profile save may have completed while the status request was in flight.
+      final useResponse = identical(_state.account, previous);
+      final cacheWrite = useResponse ? _cacheAccount(account) : null;
       _setState(
         _state.copyWith(
-          account: account,
+          account: useResponse ? account : null,
           isBusy: false,
           lastChecked: DateTime.now(),
           clearError: true,
         ),
       );
+      await cacheWrite;
       return true;
     } on ApiException catch (error) {
-      _setState(_state.copyWith(isBusy: false, errorCode: error.code));
+      if (identical(_tokens, tokens)) {
+        _setState(_state.copyWith(isBusy: false, errorCode: error.code));
+      }
       return false;
     } catch (_) {
-      _setState(_state.copyWith(isBusy: false, errorCode: 'network_error'));
+      if (identical(_tokens, tokens)) {
+        _setState(_state.copyWith(isBusy: false, errorCode: 'network_error'));
+      }
       return false;
     }
+  }
+
+  Future<void> applyProfile(Account account) async {
+    if (_tokens == null || _state.account?.id != account.id) return;
+    _setState(_state.copyWith(account: account));
+    await _cacheAccount(account);
   }
 
   Future<void> _cacheAccount(Account account) async {
@@ -311,6 +327,7 @@ class AuthController extends ChangeNotifier {
 
   Future<void> logout() async {
     final tokens = _tokens;
+    _tokens = null;
     _setState(_state.copyWith(isBusy: true, clearError: true));
     if (tokens != null) {
       try {
@@ -321,7 +338,6 @@ class AuthController extends ChangeNotifier {
     }
     await _tokenStore.clear();
     await _accountCache.clearSessionData();
-    _tokens = null;
     _setState(const AuthState(stage: AuthFlowStage.signedOut));
   }
 }

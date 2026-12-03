@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/async_primary_button.dart';
 import 'package:university_messenger/core/widgets/auth_scaffold.dart';
 import 'package:university_messenger/core/widgets/auth_steps.dart';
@@ -18,9 +19,8 @@ class WelcomeScreen extends StatelessWidget {
       steps: authSteps(l10n),
       currentStep: 0,
       actions: [
-        IconButton(
+        AppIconButton(
           tooltip: l10n.settings,
-          color: Colors.white,
           icon: const Icon(Icons.settings_outlined),
           onPressed: () => context.push(SettingsScreen.path),
         ),
@@ -30,9 +30,8 @@ class WelcomeScreen extends StatelessWidget {
         children: [
           Text(
             l10n.appTitle,
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
-            ),
+            style: Theme.of(context).textTheme.titleLarge
+                ?.copyWith(color: Theme.of(context).colorScheme.primary),
           ),
           const SizedBox(height: 18),
           Row(

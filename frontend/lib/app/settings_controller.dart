@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:university_messenger/app/theme/chat_background.dart';
+import 'package:university_messenger/app/theme/theme_preset.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 
 abstract interface class AppSettingsStore {
@@ -41,19 +43,35 @@ class SettingsController extends ChangeNotifier {
 
   static const localeKey = 'settings.locale';
   static const themeKey = 'settings.theme';
+  static const paletteKey = 'settings.palette';
+  static const chatBackgroundKey = 'settings.chat_background';
 
   final AppSettingsStore _store;
   late final Future<void> _initialLoad;
   Future<void> _pendingWrite = Future.value();
   Locale _locale = const Locale('fa');
   ThemeMode _themeMode = ThemeMode.system;
+  ThemePreset _themePreset = ThemePreset.classic;
+  ChatBackground _chatBackground = ChatBackground.plain;
   bool _disposed = false;
 
   Locale get locale => _locale;
   ThemeMode get themeMode => _themeMode;
+  ThemePreset get themePreset => _themePreset;
+  ThemeMode get effectiveThemeMode => switch (themePreset.fixedBrightness) {
+    Brightness.dark => ThemeMode.dark,
+    Brightness.light => ThemeMode.light,
+    null => themeMode,
+  };
+  ChatBackground get chatBackground => _chatBackground;
 
   Future<void> _load() async {
-    final (locale, theme) = await (_read(localeKey), _read(themeKey)).wait;
+    final (locale, theme, palette, chatBackground) = await (
+      _read(localeKey),
+      _read(themeKey),
+      _read(paletteKey),
+      _read(chatBackgroundKey),
+    ).wait;
     if (_disposed) return;
     _locale = AppLocalizations.supportedLocales.firstWhere(
       (supported) => supported.languageCode == locale,
@@ -62,6 +80,14 @@ class SettingsController extends ChangeNotifier {
     _themeMode = ThemeMode.values.firstWhere(
       (mode) => mode.name == theme,
       orElse: () => ThemeMode.system,
+    );
+    _themePreset = ThemePreset.values.firstWhere(
+      (preset) => preset.name == palette,
+      orElse: () => ThemePreset.classic,
+    );
+    _chatBackground = ChatBackground.values.firstWhere(
+      (background) => background.name == chatBackground,
+      orElse: () => ChatBackground.plain,
     );
     notifyListeners();
   }
@@ -83,6 +109,15 @@ class SettingsController extends ChangeNotifier {
 
   Future<void> setThemeMode(ThemeMode mode) =>
       _save(themeKey, mode.name, () => _themeMode = mode);
+
+  Future<void> setThemePreset(ThemePreset preset) =>
+      _save(paletteKey, preset.name, () => _themePreset = preset);
+
+  Future<void> setChatBackground(ChatBackground background) => _save(
+    chatBackgroundKey,
+    background.name,
+    () => _chatBackground = background,
+  );
 
   Future<void> _save(String key, String value, VoidCallback update) {
     final write = _pendingWrite.then((_) async {

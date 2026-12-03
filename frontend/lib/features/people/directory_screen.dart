@@ -1,8 +1,15 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/media/media_thumbnail.dart';
+import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_form_fields.dart';
+import 'package:university_messenger/core/widgets/app_icon_button.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
 class DirectoryScreen extends ConsumerStatefulWidget {
@@ -78,8 +85,7 @@ class _DirectoryState extends ConsumerState<DirectoryScreen> {
     try {
       final chat = await ref.read(chatRepositoryProvider).openDm(id);
       if (mounted) {
-        ref.read(chatSearchProvider.notifier).state = '';
-        context.go('/home/chat/$chat');
+        unawaited(context.push<void>('/home/chat/$chat'));
       }
     } catch (error) {
       if (mounted) {
@@ -93,8 +99,15 @@ class _DirectoryState extends ConsumerState<DirectoryScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
+    final openedFromAnotherPage = ModalRoute.canPopOf(context) ?? false;
     return Scaffold(
-      appBar: AppBar(title: Text(l.findById)),
+      appBar: IslandAppBar(
+        title: Text(l.findById),
+        leading: AppBackButton(
+          onPressed: () =>
+              context.canPop() ? context.pop() : context.go('/home'),
+        ),
+      ),
       body: SafeArea(
         child: Center(
           child: ConstrainedBox(
@@ -103,24 +116,23 @@ class _DirectoryState extends ConsumerState<DirectoryScreen> {
               padding: const EdgeInsets.all(16),
               child: Column(
                 children: [
-                  TextField(
+                  AppTextFormField(
                     controller: query,
                     readOnly: busy,
-                    autofocus: true,
+                    autofocus: openedFromAnotherPage,
                     textDirection: TextDirection.ltr,
                     textInputAction: TextInputAction.search,
                     onSubmitted: (_) => search(),
-                    decoration: InputDecoration(
-                      labelText: l.findById,
-                      helperText: l.searchIdHint,
-                      suffixIcon: IconButton(
-                        icon: const Icon(Icons.search),
-                        tooltip: l.findById,
-                        onPressed: busy ? null : search,
-                      ),
+                    label: l.findById,
+                    description: l.searchIdHint,
+                    trailing: AppIconButton(
+                      size: 32,
+                      icon: const Icon(Icons.search),
+                      tooltip: l.findById,
+                      onPressed: busy ? null : search,
                     ),
                   ),
-                  if (busy) const LinearProgressIndicator(),
+                  if (busy) const shadcn.LinearProgressIndicator(),
                   if (errorCode != null)
                     Padding(
                       padding: const EdgeInsets.all(12),
@@ -142,7 +154,7 @@ class _DirectoryState extends ConsumerState<DirectoryScreen> {
                         final item = results![index];
                         final title = item['title'] as String?;
                         final handle = item['handle'] as String?;
-                        return ListTile(
+                        return AppActionRow(
                           leading: item['kind'] == 'user'
                               ? PresenceAvatar(
                                   userId: item['id'] as String,
@@ -172,7 +184,7 @@ class _DirectoryState extends ConsumerState<DirectoryScreen> {
                                 ? Icons.chat_bubble_outline
                                 : Icons.navigate_next_rounded,
                           ),
-                          onTap: busy ? null : () => open(item),
+                          onPressed: busy ? null : () => open(item),
                         );
                       },
                     ),

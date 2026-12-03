@@ -43,7 +43,13 @@ class ApiClient {
             }
             request.extra['retried_after_refresh'] = true;
             request.headers['Authorization'] = 'Bearer $accessToken';
-            handler.resolve(await this.dio.fetch<dynamic>(request));
+            // Dio finalizes multipart bodies on send. Reopen the file stream
+            // when an upload is retried after refreshing the access token.
+            final data = request.data;
+            final retry = data is FormData
+                ? request.copyWith(data: data.clone())
+                : request;
+            handler.resolve(await this.dio.fetch<dynamic>(retry));
           } catch (_) {
             handler.next(error);
           }

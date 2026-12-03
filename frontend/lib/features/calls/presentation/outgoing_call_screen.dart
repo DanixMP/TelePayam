@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/features/calls/domain/call_models.dart';
 import 'package:university_messenger/features/calls/presentation/call_controller.dart';
 import 'package:university_messenger/features/calls/presentation/call_providers.dart';
@@ -88,10 +89,10 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
                   ),
                   Padding(
                     padding: const EdgeInsets.all(24),
-                    child: FilledButton.tonalIcon(
+                    child: shadcn.SecondaryButton(
                       onPressed: () => _close(context, controller),
-                      icon: const Icon(Icons.close_rounded),
-                      label: Text(l10n.close),
+                      leading: const Icon(Icons.close_rounded),
+                      child: Text(l10n.close),
                     ),
                   ),
                 ],

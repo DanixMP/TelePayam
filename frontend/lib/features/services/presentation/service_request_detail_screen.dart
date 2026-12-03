@@ -2,8 +2,13 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/media/authenticated_media.dart';
+import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_dialog.dart';
+import 'package:university_messenger/core/widgets/app_form_fields.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/services/domain/service_models.dart';
 import 'package:university_messenger/features/services/presentation/service_widgets.dart';
@@ -35,9 +40,8 @@ class _ServiceRequestDetailScreenState
       ref.invalidate(serviceRequestDetailProvider(widget.requestId));
       ref.invalidate(serviceRequestsProvider);
       if (successMessage != null && mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(successMessage(context))));
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(successMessage(context))));
       }
     } catch (error) {
       if (!mounted) return;
@@ -52,15 +56,15 @@ class _ServiceRequestDetailScreenState
   Future<void> _cancelRequest() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(context.l10n.serviceCancellationTitle),
         content: Text(context.l10n.serviceCancellationBody),
         actions: [
-          TextButton(
+          shadcn.GhostButton(
             onPressed: () => Navigator.pop(context, false),
             child: Text(context.l10n.serviceKeepRequest),
           ),
-          FilledButton(
+          shadcn.DestructiveButton(
             onPressed: () => Navigator.pop(context, true),
             child: Text(context.l10n.serviceCancelRequest),
           ),
@@ -111,11 +115,12 @@ class _ServiceRequestDetailScreenState
     final catalog = ref.watch(serviceCatalogProvider).valueOrNull ?? const [];
     final role = ref.watch(authControllerProvider).state.account?.role;
     return Scaffold(
-      appBar: AppBar(title: Text(context.l10n.serviceRequestDetails)),
+      appBar: IslandAppBar(title: Text(context.l10n.serviceRequestDetails)),
       body: SafeArea(
         top: false,
         child: detail.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () =>
+              const Center(child: shadcn.CircularProgressIndicator()),
           error: (error, _) => ServiceErrorState(
             title: context.l10n.serviceLoadRequestError,
             error: error,
@@ -386,23 +391,23 @@ class _RequestActions extends StatelessWidget {
   Widget build(BuildContext context) => Column(
     crossAxisAlignment: CrossAxisAlignment.stretch,
     children: [
-      FilledButton.icon(
+      shadcn.PrimaryButton(
         onPressed: acting ? null : onChat,
-        icon: const Icon(Icons.forum_outlined),
-        label: Text(context.l10n.serviceTicketChat),
+        leading: const Icon(Icons.forum_outlined),
+        child: Text(context.l10n.serviceTicketChat),
       ),
       if (isStaff) ...[
         const SizedBox(height: 10),
-        OutlinedButton.icon(
+        shadcn.OutlineButton(
           onPressed: acting || !canChangeStatus ? null : onChangeStatus,
-          icon: const Icon(Icons.change_circle_outlined),
-          label: Text(context.l10n.serviceChangeStatus),
+          leading: const Icon(Icons.change_circle_outlined),
+          child: Text(context.l10n.serviceChangeStatus),
         ),
         const SizedBox(height: 10),
-        OutlinedButton.icon(
+        shadcn.OutlineButton(
           onPressed: acting ? null : onAssociateResult,
-          icon: const Icon(Icons.upload_file_outlined),
-          label: Text(
+          leading: const Icon(Icons.upload_file_outlined),
+          child: Text(
             detail.resultDocument == null
                 ? context.l10n.serviceAssociateResult
                 : context.l10n.serviceReplaceResult,
@@ -410,15 +415,15 @@ class _RequestActions extends StatelessWidget {
         ),
       ] else if (detail.canCancel) ...[
         const SizedBox(height: 10),
-        TextButton.icon(
+        shadcn.GhostButton(
           onPressed: acting ? null : onCancel,
-          icon: const Icon(Icons.cancel_outlined),
-          label: Text(context.l10n.serviceCancelRequest),
+          leading: const Icon(Icons.cancel_outlined),
+          child: Text(context.l10n.serviceCancelRequest),
         ),
       ],
       if (acting) ...[
         const SizedBox(height: 10),
-        const LinearProgressIndicator(minHeight: 2),
+        const shadcn.LinearProgressIndicator(minHeight: 2),
       ],
     ],
   );
@@ -464,17 +469,17 @@ class _KeyValueList extends StatelessWidget {
             : entry.value.toString();
         return Column(
           children: [
-            ListTile(
-              title: Text(
-                labels[entry.key] ?? serviceFieldLabel(context.l10n, entry.key),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+              child: AppItemRow(
+                title: Text(
+                  labels[entry.key] ??
+                      serviceFieldLabel(context.l10n, entry.key),
+                ),
+                subtitle: SelectableText(value),
               ),
-              subtitle: SelectableText(value),
             ),
-            if (indexed.$1 != values.length - 1)
-              Divider(
-                height: 1,
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
+            if (indexed.$1 != values.length - 1) const shadcn.Divider(),
           ],
         );
       }).toList(),
@@ -525,12 +530,7 @@ class _Timeline extends StatelessWidget {
                     size: 20,
                     color: Theme.of(context).colorScheme.primary,
                   ),
-                  if (!last)
-                    Expanded(
-                      child: VerticalDivider(
-                        color: Theme.of(context).colorScheme.outlineVariant,
-                      ),
-                    ),
+                  if (!last) const Expanded(child: shadcn.VerticalDivider()),
                 ],
               ),
             ),
@@ -593,44 +593,36 @@ class _StatusChangeDialogState extends State<_StatusChangeDialog> {
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => AppDialog(
     title: Text(context.l10n.serviceChangeStatus),
     content: SizedBox(
       width: 420,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          DropdownButtonFormField<ServiceRequestStatus>(
-            initialValue: _status,
-            decoration: InputDecoration(labelText: context.l10n.status),
-            items: widget.transitions
-                .map(
-                  (status) => DropdownMenuItem(
-                    value: status,
-                    child: Text(serviceStatusLabel(context.l10n, status)),
-                  ),
-                )
-                .toList(),
+          AppSelect<ServiceRequestStatus>(
+            value: _status,
+            label: context.l10n.status,
+            options: widget.transitions,
+            optionLabel: (status) => serviceStatusLabel(context.l10n, status),
             onChanged: (value) => setState(() => _status = value ?? _status),
           ),
           const SizedBox(height: 14),
-          TextField(
+          AppTextFormField(
             controller: _note,
             minLines: 2,
             maxLines: 5,
-            decoration: InputDecoration(
-              labelText: context.l10n.serviceOptionalNote,
-            ),
+            label: context.l10n.serviceOptionalNote,
           ),
         ],
       ),
     ),
     actions: [
-      TextButton(
+      shadcn.GhostButton(
         onPressed: () => Navigator.pop(context),
         child: Text(context.l10n.cancel),
       ),
-      FilledButton(
+      shadcn.PrimaryButton(
         onPressed: () => Navigator.pop(
           context,
           _StatusChange(

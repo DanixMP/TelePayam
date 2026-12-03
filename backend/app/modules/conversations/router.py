@@ -23,7 +23,6 @@ from app.db.models import (
 )
 from app.modules.common import PresenceUserPublic
 from app.modules.conversations import service
-from app.modules.realtime.manager import manager
 from app.modules.conversations.schemas import (
     AddMember,
     ChannelCreate,
@@ -39,6 +38,8 @@ from app.modules.conversations.schemas import (
     MemberUpdate,
     ReviewState,
 )
+from app.modules.users.profile import peer_profile, visible_presence
+from app.modules.users.schemas import PeerProfile
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
 
@@ -75,6 +76,20 @@ async def peer_last_read_seq(
     return int(value or 0)
 
 
+async def dm_peer(db: Db, conversation_id: UUID, viewer_id: UUID) -> User | None:
+    return await db.scalar(
+        select(User)
+        .join(
+            DmPair,
+            User.id == case(
+                (DmPair.low_user_id == viewer_id, DmPair.high_user_id),
+                else_=DmPair.low_user_id,
+            ),
+        )
+        .where(DmPair.conversation_id == conversation_id)
+    )
+
+
 async def conversation_out(
     db: Db, conversation: Conversation, member: ConversationMember | None = None
 ) -> ConversationOut:
@@ -87,20 +102,10 @@ async def conversation_out(
         "under_review": bool(await active_review(db, conversation.id)) if member else False,
     }
     if member and conversation.type == ConversationType.DM:
-        peer = await db.scalar(
-            select(User)
-            .join(
-                DmPair,
-                User.id
-                == case(
-                    (DmPair.low_user_id == member.user_id, DmPair.high_user_id),
-                    else_=DmPair.low_user_id,
-                ),
-            )
-            .where(DmPair.conversation_id == conversation.id)
-        )
+        peer = await dm_peer(db, conversation.id, member.user_id)
         if peer:
             is_saved_messages = peer.id == member.user_id
+            presence = visible_presence(peer, member.user_id)
             details.update(
                 is_saved_messages=is_saved_messages,
                 title=(
@@ -111,8 +116,8 @@ async def conversation_out(
                 handle=peer.handle,
                 avatar_id=peer.avatar_id,
                 peer_id=None if is_saved_messages else peer.id,
-                peer_is_online=False if is_saved_messages else manager.is_online(peer.id),
-                peer_last_seen=None if is_saved_messages else peer.last_seen,
+                peer_is_online=not is_saved_messages and presence["is_online"],
+                peer_last_seen=None if is_saved_messages else presence["last_seen"],
             )
     if conversation.is_professor_channel:
         settings = conversation.settings or {}
@@ -130,14 +135,19 @@ async def conversation_out(
         viewer = await db.get(User, member.user_id)
         if viewer and viewer.role in {UserRole.STUDENT, UserRole.PROFESSOR}:
             last = await db.scalar(
-                select(Message).where(
-                    Message.conversation_id == conversation.id, Message.seq == conversation.last_seq
+                select(Message)
+                .where(
+                    Message.conversation_id == conversation.id,
+                    Message.seq <= conversation.last_seq,
+                    Message.deleted_at.is_(None),
                 )
+                .order_by(Message.seq.desc())
+                .limit(1)
             )
+            # The preview can move backwards while the sync cursor stays put.
+            details["last_message_seq"] = last.seq if last else 0
             if last:
-                if last.deleted_at:
-                    preview_body, preview_type = "Message deleted", "deleted"
-                elif last.body_enc:
+                if last.body_enc:
                     preview_body = decrypt_text(last.body_enc, get_settings())[:160]
                     preview_type = None
                 else:
@@ -153,6 +163,17 @@ async def conversation_out(
                     last_message_body=preview_body,
                 )
     return ConversationOut.model_validate(conversation).model_copy(update=details)
+
+
+@router.get("/{conversation_id}/peer-profile", response_model=PeerProfile)
+async def get_peer_profile(conversation_id: UUID, db: Db, user: ActiveUser):
+    conversation, _ = await require_conversation(db, user, conversation_id, "read")
+    if conversation.type != ConversationType.DM.value:
+        raise AppError(404, "profile_not_found", "Peer profile was not found")
+    peer = await dm_peer(db, conversation_id, user.id)
+    if not peer or peer.id == user.id:
+        raise AppError(404, "profile_not_found", "Peer profile was not found")
+    return peer_profile(peer, user.id)
 
 
 @router.get("", response_model=list[ConversationOut])
@@ -391,7 +412,7 @@ async def list_members(conversation_id: UUID, db: Db, user: ActiveUser):
     return [
         ConversationMemberOut(
             user=PresenceUserPublic.model_validate(member_user).model_copy(
-                update={"is_online": manager.is_online(member_user.id)}
+                update=visible_presence(member_user, user.id)
             ),
             role=member.role,
             admin_rights=member.admin_rights,

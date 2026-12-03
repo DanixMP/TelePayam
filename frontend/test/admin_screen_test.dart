@@ -1,11 +1,12 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/app.dart';
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/app/router.dart';
 import 'package:university_messenger/app/settings_controller.dart';
 import 'package:university_messenger/core/storage/token_store.dart';
+import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/features/admin/admin_api.dart';
 import 'package:university_messenger/features/admin/admin_screen.dart';
 import 'package:university_messenger/features/auth/data/account_cache.dart';
@@ -95,7 +96,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Persian'));
     await tester.pumpAndSettle();
-    await tester.tap(find.byType(BackButton));
+    await tester.tap(find.byType(AppBackButton));
     await tester.pumpAndSettle();
     expect(find.byType(AdminScreen), findsOneWidget);
     expect(find.textContaining('کارشناسی ارشد'), findsOneWidget);
@@ -116,6 +117,8 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.byTooltip('Open navigation'));
       await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip('More destinations'));
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Admin panel'));
       await tester.pumpAndSettle();
       expect(find.byType(AdminScreen), findsOneWidget);
@@ -127,7 +130,7 @@ void main() {
     expect(find.text('Super admin panel'), findsOneWidget);
     await tester.tap(find.text('Add admin'));
     await tester.pumpAndSettle();
-    await tester.enterText(find.byType(TextField), '09900000002');
+    await tester.enterText(find.byType(shadcn.TextField), '09900000002');
     await tester.tap(find.text('Create admin'));
     await tester.pumpAndSettle();
     expect(api.grantedPhone, '+989900000002');

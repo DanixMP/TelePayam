@@ -27,6 +27,7 @@ dependencies:
   web: ^1.1.1
   web_socket_channel: ^3.0.3
   video_player: ^2.11.1
+  video_player_win: ^3.3.2
   open_filex: ^4.7.0
 
 dev_dependencies:
@@ -41,6 +42,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/fonts/OFL.txt
+    - assets/Logo.png
   fonts:
     - family: Vazirmatn
       fonts:

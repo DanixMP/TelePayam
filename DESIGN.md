@@ -45,6 +45,7 @@ Compact widths show one task at a time. Chat list opens a full conversation rout
 - `ChatListPane`: local-stream inbox, unread counts, search, and refresh.
 - `ChatScreen`: header, sequence-backed history, local read updates, and composer.
 - Message bubble: mixed-direction text, optimistic state, sent ticks, failure retry.
+- Message action fan: `RadialActionButton`s on an arc of at most 270 degrees, centred on the tapped message with the open quarter kept clear of the composer; the close button holds the centre.
 - `AsyncPrimaryButton` and `InlineError`: shared loading and recoverable error behavior using shadcn's primary button and destructive alert.
 - Phone, OTP, chat search, and composer: shadcn text fields with app-localized labels and input behavior.
 

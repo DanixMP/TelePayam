@@ -113,7 +113,12 @@ async def download_media(
     path = BUNDLED_FILES.get(media.id) or (root / media.path).resolve()
     if (media.id not in BUNDLED_FILES and root not in path.parents) or not path.is_file():
         raise AppError(404, "media_not_found", "Media file was not found")
-    return FileResponse(path, media_type=media.mime, filename=media.original_name)
+    return FileResponse(
+        path,
+        media_type=media.mime,
+        filename=media.original_name,
+        headers={"Cache-Control": "private, no-store"},
+    )
 
 
 @router.get("/{media_id}/metadata", response_model=MediaOut)

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/core/network/api_exception.dart';
 import 'package:university_messenger/features/reports/domain/report_models.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
@@ -78,41 +79,19 @@ class ReportErrorPanel extends StatelessWidget {
   final VoidCallback? onRetry;
 
   @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Semantics(
-      liveRegion: true,
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: scheme.errorContainer,
-          borderRadius: BorderRadius.circular(14),
-        ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(Icons.error_outline_rounded, color: scheme.onErrorContainer),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                message,
-                style: TextStyle(color: scheme.onErrorContainer),
-              ),
+  Widget build(BuildContext context) => Semantics(
+    liveRegion: true,
+    child: shadcn.Alert.destructive(
+      leading: const Icon(shadcn.LucideIcons.circleAlert),
+      title: Text(message),
+      content: onRetry == null
+          ? null
+          : shadcn.GhostButton(
+              onPressed: onRetry,
+              child: Text(context.l10n.retry),
             ),
-            if (onRetry != null)
-              TextButton(
-                onPressed: onRetry,
-                style: TextButton.styleFrom(
-                  foregroundColor: scheme.onErrorContainer,
-                ),
-                child: Text(context.l10n.retry),
-              ),
-          ],
-        ),
-      ),
-    );
-  }
+    ),
+  );
 }
 
 class ReportEmptyState extends StatelessWidget {
@@ -141,9 +120,8 @@ class ReportEmptyState extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: Theme.of(
-                context,
-              ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+              style: Theme.of(context).textTheme.titleLarge
+                  ?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             Text(

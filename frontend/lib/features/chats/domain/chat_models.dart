@@ -117,6 +117,7 @@ class ChatConversation {
     this.description,
     this.visibility = 'private',
     this.myRole,
+    this.lastMessageSequence,
     this.lastMessageBody,
     this.lastMessageType,
     this.lastMessageAt,
@@ -142,6 +143,7 @@ class ChatConversation {
       peerId: json['peer_id']?.toString(),
       peerIsOnline: json['peer_is_online'] == true,
       peerLastSeen: _serverTime(json['peer_last_seen']),
+      lastMessageSequence: (json['last_message_seq'] as num?)?.toInt(),
       lastMessageBody: json['last_message_body'] as String?,
       lastMessageType: json['last_message_type'] as String?,
       lastMessageAt: _serverTime(json['last_message_at']),
@@ -182,6 +184,7 @@ class ChatConversation {
   final int memberCount;
   final int lastSequence;
   final int lastReadSequence;
+  final int? lastMessageSequence;
   final int peerLastReadSequence;
   final String? lastMessageBody;
   final String? lastMessageType;
@@ -202,6 +205,7 @@ class ChatConversation {
     memberCount: memberCount,
     lastSequence: lastSequence,
     lastReadSequence: lastReadSequence,
+    lastMessageSequence: lastMessageSequence,
     peerLastReadSequence: peerLastReadSequence,
     updatedAt: updatedAt ?? this.updatedAt,
     handle: handle,
@@ -274,6 +278,8 @@ class ChatMessage {
     this.forwardFrom,
     this.attachmentIds = const [],
     this.reactions = const {},
+    this.myReaction,
+    this.reactionVersion,
     this.poll,
     this.silent = false,
     this.editedAt,
@@ -302,6 +308,11 @@ class ChatMessage {
     reactions: (json['reactions'] as Map? ?? const {}).map(
       (key, value) => MapEntry(key.toString(), (value as num?)?.toInt() ?? 0),
     ),
+    myReaction: json['my_reaction'] as String?,
+    // Shared edit and poll events do not carry the viewer's reaction.
+    reactionVersion: json.containsKey('my_reaction')
+        ? (json['reaction_version'] as num?)?.toInt()
+        : null,
     poll: json['poll'] is Map
         ? ChatPoll.fromJson(Map<String, dynamic>.from(json['poll'] as Map))
         : null,
@@ -324,6 +335,8 @@ class ChatMessage {
   final Map<String, dynamic>? forwardFrom;
   final List<String> attachmentIds;
   final Map<String, int> reactions;
+  final String? myReaction;
+  final int? reactionVersion;
   final ChatPoll? poll;
   final bool silent;
   final DateTime? editedAt;
@@ -362,6 +375,8 @@ class ChatMessage {
     forwardFrom: forwardFrom,
     attachmentIds: attachmentIds,
     reactions: reactions ?? this.reactions,
+    myReaction: myReaction,
+    reactionVersion: reactionVersion,
     poll: poll ?? this.poll,
     silent: silent,
     editedAt: editedAt ?? this.editedAt,

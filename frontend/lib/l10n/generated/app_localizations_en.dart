@@ -334,6 +334,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profile => 'Profile';
 
   @override
+  String get viewProfile => 'View profile';
+
+  @override
+  String get profileUnavailable => 'This contact’s profile is unavailable.';
+
+  @override
   String get personalMessages => 'Personal Messages';
 
   @override
@@ -472,6 +478,91 @@ class AppLocalizationsEn extends AppLocalizations {
       'Could not remove the profile photo. Try again.';
 
   @override
+  String get profilePhotos => 'Profile photos';
+
+  @override
+  String get addProfilePhoto => 'Add photo';
+
+  @override
+  String get makePrimaryPhoto => 'Set as main photo';
+
+  @override
+  String get mainProfilePhoto => 'Main profile photo';
+
+  @override
+  String profilePhotoCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString of 20 photos';
+  }
+
+  @override
+  String get profilePhotoLimit =>
+      'You can keep up to 20 profile photos. Remove one to add another.';
+
+  @override
+  String get profileBanner => 'Profile banner';
+
+  @override
+  String get changeProfileBanner => 'Change banner';
+
+  @override
+  String get uploadProfileBanner => 'Upload a banner';
+
+  @override
+  String get removeProfileBanner => 'Remove banner';
+
+  @override
+  String get bannerBlueHour => 'Blue Hour';
+
+  @override
+  String get bannerNightStudy => 'Night Study';
+
+  @override
+  String get bannerTerracotta => 'Terracotta';
+
+  @override
+  String get bannerGarden => 'Campus Garden';
+
+  @override
+  String get bannerPaper => 'Notebook Paper';
+
+  @override
+  String get profileBirthday => 'Birthday';
+
+  @override
+  String get addProfileBirthday => 'Add birthday (optional)';
+
+  @override
+  String get removeProfileBirthday => 'Remove birthday';
+
+  @override
+  String get privacy => 'Privacy';
+
+  @override
+  String get hidePresence => 'Hide last seen and online status';
+
+  @override
+  String get hidePresenceDescription =>
+      'Other people won’t see when you’re online or when you were last active.';
+
+  @override
+  String get shareBirthday => 'Share birthday';
+
+  @override
+  String get shareBirthdayDescription =>
+      'Show the month and day on your profile. Your birth year stays private.';
+
+  @override
+  String get shareProfileMedia => 'Share banner and extra photos';
+
+  @override
+  String get shareProfileMediaDescription =>
+      'Anyone who opens your profile can see your banner and gallery. Your main photo stays visible either way.';
+
+  @override
   String get username => 'Username';
 
   @override
@@ -498,10 +589,70 @@ class AppLocalizationsEn extends AppLocalizations {
   String get settings => 'Settings';
 
   @override
+  String get moreNavigation => 'More destinations';
+
+  @override
   String get language => 'Language';
 
   @override
   String get appearance => 'Appearance';
+
+  @override
+  String get colorThemes => 'Color themes';
+
+  @override
+  String get themeClassic => 'Classic';
+
+  @override
+  String get themeOledDark => 'OLED Dark';
+
+  @override
+  String get themeOledLight => 'OLED Light';
+
+  @override
+  String get themeGrayTones => 'Gray Tones';
+
+  @override
+  String get themeCrimsonRose => 'Crimson Rose';
+
+  @override
+  String get themeAutumn => 'Last Leaves of Autumn';
+
+  @override
+  String get themeSpring => 'Spring';
+
+  @override
+  String get themeSummer => 'Summer';
+
+  @override
+  String get oledModeDescription => 'OLED Dark always uses dark mode.';
+
+  @override
+  String get oledLightModeDescription => 'OLED Light always uses light mode.';
+
+  @override
+  String get displayMode => 'Display mode';
+
+  @override
+  String get chatBackground => 'Chat background';
+
+  @override
+  String get backgroundPlain => 'Plain';
+
+  @override
+  String get backgroundDots => 'Dots';
+
+  @override
+  String get backgroundRipples => 'Ripples';
+
+  @override
+  String get chatPreview => 'Chat preview';
+
+  @override
+  String get chatPreviewIncoming => 'Meet at the library?';
+
+  @override
+  String get chatPreviewOutgoing => 'See you there!';
 
   @override
   String get systemTheme => 'System default';
@@ -515,6 +666,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get darkTheme => 'Dark';
+
+  @override
+  String get darkMode => 'Dark mode';
 
   @override
   String get settingsSaveError =>
@@ -758,6 +912,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profilePhoto => 'Profile photo';
 
   @override
+  String get viewProfilePhoto => 'View profile photo';
+
+  @override
   String get noProfilePhoto =>
       'No profile photo has been set for this account yet.';
 
@@ -790,7 +947,22 @@ class AppLocalizationsEn extends AppLocalizations {
       'This device cannot play this format. You can still download it.';
 
   @override
+  String get mediaImageUnavailable => 'Could not display this image.';
+
+  @override
+  String get mediaZoomIn => 'Zoom in';
+
+  @override
+  String get mediaResetZoom => 'Reset zoom';
+
+  @override
+  String get mediaOpenInPlayer => 'Open in system player';
+
+  @override
   String get mediaPlay => 'Play';
+
+  @override
+  String get mediaPlaybackPosition => 'Playback position';
 
   @override
   String get mediaPause => 'Pause';
@@ -848,7 +1020,13 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get chatStickerLoadError => 'Could not load stickers and GIFs.';
+  String get chatStickerLoadError => 'Could not load your stickers.';
+
+  @override
+  String get chatGifLoadError => 'Could not load your GIFs.';
+
+  @override
+  String get chatStickerUploadFailed => 'Could not add the sticker. Try again.';
 
   @override
   String get chatEmoji => 'Emoji';
@@ -894,13 +1072,52 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatSaveGif => 'Save GIF';
 
   @override
+  String get chatRemoveSavedGif => 'Remove from saved GIFs';
+
+  @override
   String get chatGifSaved => 'GIF saved to your library.';
 
   @override
   String get chatGifSaveFailed => 'Could not save this GIF.';
 
   @override
+  String get chatGifRemoveFailed =>
+      'Could not remove this GIF from your library.';
+
+  @override
+  String get chatSavedGifs => 'Saved GIFs';
+
+  @override
+  String get chatFeaturedGifs => 'Featured GIFs';
+
+  @override
+  String get chatSendGif => 'Send GIF';
+
+  @override
+  String get chatSendSticker => 'Send sticker';
+
+  @override
   String get chatReply => 'Reply';
+
+  @override
+  String get chatSelectMessage => 'Select message';
+
+  @override
+  String chatSelectedCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString selected';
+  }
+
+  @override
+  String get chatDeleteSelected => 'Delete selected messages?';
+
+  @override
+  String chatRemoveReaction(String emoji) {
+    return 'Remove $emoji reaction';
+  }
 
   @override
   String get chatReact => 'React';
@@ -961,10 +1178,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatStickerRecents => 'Recent stickers';
 
   @override
-  String get chatMediaPicker => 'Photo, video or file';
+  String get chatAttachments => 'Attachments';
 
   @override
-  String get chatStickerPicker => 'Emoji, stickers and GIFs';
+  String get chatBrowseMedia => 'Choose photos and videos';
+
+  @override
+  String get chatBrowseFiles => 'Browse files';
+
+  @override
+  String chatRemoveAttachment(String name) {
+    return 'Remove $name';
+  }
 
   @override
   String get chatCampusNotes => 'Campus Notes';
@@ -1064,6 +1289,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get reportMyReportsTitle => 'My reports';
+
+  @override
+  String get reports => 'Reports';
 
   @override
   String get reportNoReportsTitle => 'No reports yet';

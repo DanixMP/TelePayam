@@ -40,6 +40,10 @@ class MediaResource {
   final int? width;
   final int? height;
   final double? duration;
+
+  bool get isImage =>
+      mime.startsWith('image/') || kind == 'image' || kind == 'gif';
+  bool get isPlayable => mime.startsWith('video/') || mime.startsWith('audio/');
 }
 
 class MediaClient {
@@ -104,11 +108,12 @@ class MediaClient {
   Future<String?> save(
     String mediaId, {
     MediaResource? resource,
+    Uint8List? bytes,
     String? fallbackName,
   }) async {
     final metadata = resource ?? await this.metadata(mediaId);
     return saveMediaBytes(
-      await download(mediaId),
+      bytes ?? await download(mediaId),
       metadata.originalName ?? fallbackName ?? '${metadata.kind}-$mediaId',
     );
   }

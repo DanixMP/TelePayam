@@ -328,6 +328,12 @@ class AppLocalizationsFa extends AppLocalizations {
   String get profile => 'پروفایل';
 
   @override
+  String get viewProfile => 'مشاهده پروفایل';
+
+  @override
+  String get profileUnavailable => 'پروفایل این مخاطب در دسترس نیست.';
+
+  @override
   String get personalMessages => 'پیام‌های شخصی';
 
   @override
@@ -464,6 +470,91 @@ class AppLocalizationsFa extends AppLocalizations {
   String get photoRemoveError => 'عکس پروفایل حذف نشد. دوباره تلاش کنید.';
 
   @override
+  String get profilePhotos => 'عکس‌های پروفایل';
+
+  @override
+  String get addProfilePhoto => 'افزودن عکس';
+
+  @override
+  String get makePrimaryPhoto => 'انتخاب به‌عنوان عکس اصلی';
+
+  @override
+  String get mainProfilePhoto => 'عکس اصلی پروفایل';
+
+  @override
+  String profilePhotoCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString از ۲۰ عکس';
+  }
+
+  @override
+  String get profilePhotoLimit =>
+      'می‌توانید تا ۲۰ عکس پروفایل داشته باشید. برای افزودن عکس جدید، یکی را حذف کنید.';
+
+  @override
+  String get profileBanner => 'بنر پروفایل';
+
+  @override
+  String get changeProfileBanner => 'تغییر بنر';
+
+  @override
+  String get uploadProfileBanner => 'بارگذاری بنر';
+
+  @override
+  String get removeProfileBanner => 'حذف بنر';
+
+  @override
+  String get bannerBlueHour => 'ساعت آبی';
+
+  @override
+  String get bannerNightStudy => 'مطالعهٔ شبانه';
+
+  @override
+  String get bannerTerracotta => 'سفالی';
+
+  @override
+  String get bannerGarden => 'باغ دانشگاه';
+
+  @override
+  String get bannerPaper => 'کاغذ دفتر';
+
+  @override
+  String get profileBirthday => 'تاریخ تولد';
+
+  @override
+  String get addProfileBirthday => 'افزودن تاریخ تولد (اختیاری)';
+
+  @override
+  String get removeProfileBirthday => 'حذف تاریخ تولد';
+
+  @override
+  String get privacy => 'حریم خصوصی';
+
+  @override
+  String get hidePresence => 'پنهان‌کردن آخرین بازدید و وضعیت آنلاین';
+
+  @override
+  String get hidePresenceDescription =>
+      'دیگران نمی‌بینند چه زمانی آنلاین هستید یا آخرین بار چه زمانی فعال بوده‌اید.';
+
+  @override
+  String get shareBirthday => 'نمایش تاریخ تولد';
+
+  @override
+  String get shareBirthdayDescription =>
+      'روز و ماه تولد در پروفایل نمایش داده می‌شود. سال تولد خصوصی می‌ماند.';
+
+  @override
+  String get shareProfileMedia => 'نمایش بنر و عکس‌های دیگر';
+
+  @override
+  String get shareProfileMediaDescription =>
+      'بازدیدکنندگان پروفایل می‌توانند بنر و آلبوم شما را ببینند. عکس اصلی در هر دو حالت نمایش داده می‌شود.';
+
+  @override
   String get username => 'نام کاربری';
 
   @override
@@ -490,10 +581,72 @@ class AppLocalizationsFa extends AppLocalizations {
   String get settings => 'تنظیمات';
 
   @override
+  String get moreNavigation => 'مسیرهای بیشتر';
+
+  @override
   String get language => 'زبان';
 
   @override
   String get appearance => 'ظاهر';
+
+  @override
+  String get colorThemes => 'تم‌های رنگی';
+
+  @override
+  String get themeClassic => 'کلاسیک';
+
+  @override
+  String get themeOledDark => 'تیرهٔ OLED';
+
+  @override
+  String get themeOledLight => 'روشن OLED';
+
+  @override
+  String get themeGrayTones => 'طیف خاکستری';
+
+  @override
+  String get themeCrimsonRose => 'رز ارغوانی';
+
+  @override
+  String get themeAutumn => 'آخرین برگ‌های پاییز';
+
+  @override
+  String get themeSpring => 'بهار';
+
+  @override
+  String get themeSummer => 'تابستان';
+
+  @override
+  String get oledModeDescription =>
+      'تم تیرهٔ OLED همیشه در حالت تیره نمایش داده می‌شود.';
+
+  @override
+  String get oledLightModeDescription =>
+      'تم روشن OLED همیشه در حالت روشن نمایش داده می‌شود.';
+
+  @override
+  String get displayMode => 'حالت نمایش';
+
+  @override
+  String get chatBackground => 'پس‌زمینهٔ گفتگو';
+
+  @override
+  String get backgroundPlain => 'ساده';
+
+  @override
+  String get backgroundDots => 'نقطه‌ای';
+
+  @override
+  String get backgroundRipples => 'موج‌دار';
+
+  @override
+  String get chatPreview => 'پیش‌نمایش گفتگو';
+
+  @override
+  String get chatPreviewIncoming => 'کتابخانه همدیگه رو ببینیم؟';
+
+  @override
+  String get chatPreviewOutgoing => 'آره، می‌بینمت!';
 
   @override
   String get systemTheme => 'پیش‌فرض دستگاه';
@@ -507,6 +660,9 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get darkTheme => 'تیره';
+
+  @override
+  String get darkMode => 'حالت تیره';
 
   @override
   String get settingsSaveError =>
@@ -750,6 +906,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get profilePhoto => 'عکس پروفایل';
 
   @override
+  String get viewProfilePhoto => 'نمایش عکس پروفایل';
+
+  @override
   String get noProfilePhoto =>
       'برای این حساب هنوز تصویر پروفایلی ثبت نشده است.';
 
@@ -782,7 +941,22 @@ class AppLocalizationsFa extends AppLocalizations {
       'این دستگاه نمی‌تواند این قالب را پخش کند. می‌توانید پیوست را بارگیری کنید.';
 
   @override
+  String get mediaImageUnavailable => 'این تصویر نمایش داده نشد.';
+
+  @override
+  String get mediaZoomIn => 'بزرگ‌نمایی';
+
+  @override
+  String get mediaResetZoom => 'بازنشانی بزرگ‌نمایی';
+
+  @override
+  String get mediaOpenInPlayer => 'باز کردن در پخش‌کنندهٔ دستگاه';
+
+  @override
   String get mediaPlay => 'پخش';
+
+  @override
+  String get mediaPlaybackPosition => 'موقعیت پخش';
 
   @override
   String get mediaPause => 'مکث';
@@ -834,7 +1008,13 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get chatStickerLoadError => 'برچسب‌ها و گیف‌ها بارگیری نشدند.';
+  String get chatStickerLoadError => 'برچسب‌های شما بارگیری نشد.';
+
+  @override
+  String get chatGifLoadError => 'گیف‌های شما بارگیری نشد.';
+
+  @override
+  String get chatStickerUploadFailed => 'برچسب اضافه نشد. دوباره تلاش کنید.';
 
   @override
   String get chatEmoji => 'شکلک';
@@ -880,13 +1060,51 @@ class AppLocalizationsFa extends AppLocalizations {
   String get chatSaveGif => 'ذخیرهٔ گیف';
 
   @override
+  String get chatRemoveSavedGif => 'حذف از گیف‌های ذخیره‌شده';
+
+  @override
   String get chatGifSaved => 'گیف در مجموعهٔ شما ذخیره شد.';
 
   @override
   String get chatGifSaveFailed => 'گیف ذخیره نشد.';
 
   @override
+  String get chatGifRemoveFailed => 'گیف از مجموعهٔ شما حذف نشد.';
+
+  @override
+  String get chatSavedGifs => 'گیف‌های ذخیره‌شده';
+
+  @override
+  String get chatFeaturedGifs => 'گیف‌های پیشنهادی';
+
+  @override
+  String get chatSendGif => 'ارسال گیف';
+
+  @override
+  String get chatSendSticker => 'ارسال برچسب';
+
+  @override
   String get chatReply => 'پاسخ';
+
+  @override
+  String get chatSelectMessage => 'انتخاب پیام';
+
+  @override
+  String chatSelectedCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString انتخاب شده';
+  }
+
+  @override
+  String get chatDeleteSelected => 'پیام‌های انتخاب‌شده حذف شوند؟';
+
+  @override
+  String chatRemoveReaction(String emoji) {
+    return 'حذف واکنش $emoji';
+  }
 
   @override
   String get chatReact => 'واکنش';
@@ -947,10 +1165,18 @@ class AppLocalizationsFa extends AppLocalizations {
   String get chatStickerRecents => 'برچسب‌های اخیر';
 
   @override
-  String get chatMediaPicker => 'عکس، ویدیو یا فایل';
+  String get chatAttachments => 'پیوست‌ها';
 
   @override
-  String get chatStickerPicker => 'شکلک، برچسب و گیف';
+  String get chatBrowseMedia => 'انتخاب عکس و ویدیو';
+
+  @override
+  String get chatBrowseFiles => 'انتخاب فایل';
+
+  @override
+  String chatRemoveAttachment(String name) {
+    return 'حذف $name';
+  }
 
   @override
   String get chatCampusNotes => 'یادداشت‌های دانشگاه';
@@ -1049,6 +1275,9 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get reportMyReportsTitle => 'گزارش‌های من';
+
+  @override
+  String get reports => 'گزارش‌ها';
 
   @override
   String get reportNoReportsTitle => 'هنوز گزارشی ندارید';

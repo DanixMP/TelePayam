@@ -5,6 +5,8 @@ set "ROOT=%~dp0"
 set "BACKEND=%ROOT%backend"
 set "FRONTEND=%ROOT%frontend"
 set "PYTHON=python"
+if not defined TELEPAYAM_API_PORT set "TELEPAYAM_API_PORT=8001"
+set "API_ORIGIN=http://127.0.0.1:%TELEPAYAM_API_PORT%"
 
 if exist "%BACKEND%\.venv\pyvenv.cfg" if exist "%BACKEND%\.venv\Scripts\python.exe" set "PYTHON=%BACKEND%\.venv\Scripts\python.exe"
 
@@ -37,9 +39,16 @@ if errorlevel 1 (
 )
 popd
 
-echo Starting backend at http://localhost:8000 ...
-echo Student registration admin panel: http://localhost:8000/admin/
-start "University Messenger Backend" /D "%BACKEND%" "%PYTHON%" -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+powershell -NoProfile -NonInteractive -Command "try { $api = Invoke-RestMethod '%API_ORIGIN%/openapi.json' -TimeoutSec 3 } catch { exit 1 }; if (-not $api.components.schemas.ProfileUpdate.properties.banner_preset -or -not $api.components.schemas.MessageOut.properties.my_reaction) { exit 2 }"
+if errorlevel 2 (
+  echo The backend at %API_ORIGIN% is out of date. Restart it or set TELEPAYAM_API_PORT to a free port.
+  exit /b 1
+)
+if errorlevel 1 (
+  echo Starting backend at %API_ORIGIN% ...
+  start "University Messenger Backend" /D "%BACKEND%" "%PYTHON%" -m uvicorn app.main:app --reload --host 127.0.0.1 --port %TELEPAYAM_API_PORT%
+)
+echo Student registration admin panel: %API_ORIGIN%/admin/
 
 where livekit-server >nul 2>nul
 if not errorlevel 1 (
@@ -50,7 +59,7 @@ if not errorlevel 1 (
 )
 
 echo Starting Flutter frontend in Chrome at http://localhost:3000 ...
-start "University Messenger Frontend" /D "%FRONTEND%" "%FRONTEND%\flutter.bat" run --no-pub -d chrome --web-port 3000 --dart-define=API_BASE_URL=http://localhost:8000/api/v1
+start "University Messenger Frontend" /D "%FRONTEND%" "%FRONTEND%\flutter.bat" run --no-pub -d chrome --web-port 3000 --dart-define=API_BASE_URL=%API_ORIGIN%/api/v1
 
 echo Backend and frontend launch commands were started in separate windows.
 endlocal

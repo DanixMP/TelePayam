@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/widgets/async_primary_button.dart';
 import 'package:university_messenger/core/widgets/auth_scaffold.dart';
@@ -37,9 +38,12 @@ class RejectedScreen extends ConsumerWidget {
             onPressed: () => context.go(profilePath),
           ),
           const SizedBox(height: 8),
-          TextButton(
-            onPressed: controller.state.isBusy ? null : controller.logout,
-            child: Text(l10n.logout),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: shadcn.GhostButton(
+              onPressed: controller.state.isBusy ? null : controller.logout,
+              child: Text(l10n.logout),
+            ),
           ),
         ],
       ),

@@ -17,6 +17,7 @@ from app.modules.messages import service as message_service
 from app.modules.messages.schemas import MessageCreate
 from app.modules.realtime.events import broadcast_users, conversation_recipients, presence_peers
 from app.modules.realtime.manager import manager
+from app.modules.users.profile import broadcast_presence, presence_payload
 
 router = APIRouter()
 
@@ -53,23 +54,21 @@ async def websocket_gateway(websocket: WebSocket) -> None:
         async with SessionLocal() as db:
             peers = await presence_peers(db, user.id)
             snapshot = [
-                {
-                    "id": str(peer.id),
-                    "is_online": manager.is_online(peer.id),
-                    "last_seen": peer.last_seen.isoformat() if peer.last_seen else None,
-                }
+                {"id": str(peer.id), **presence_payload(peer)}
                 for peer in peers
             ]
+            if first_connection and peers:
+                current = await db.get(User, user.id)
+                if current and not current.hide_presence:
+                    await manager.fanout(
+                        [peer.id for peer in peers],
+                        {
+                            "type": "presence.update",
+                            "data": {"user": str(user.id), **presence_payload(current)},
+                        },
+                        store,
+                    )
         await websocket.send_json({"type": "presence.snapshot", "data": {"users": snapshot}})
-        if first_connection and peers:
-            await manager.fanout(
-                [peer.id for peer in peers],
-                {
-                    "type": "presence.update",
-                    "data": {"user": str(user.id), "is_online": True, "last_seen": user.last_seen.isoformat() if user.last_seen else None},
-                },
-                store,
-            )
         settings = get_settings()
         while True:
             frame = await websocket.receive_json()
@@ -87,7 +86,7 @@ async def websocket_gateway(websocket: WebSocket) -> None:
                             db, db_user, conversation_id, payload, settings
                         )
                         serialized = await message_service.serialize_message(db, message, settings)
-                    body = serialized.model_dump(mode="json")
+                    body = serialized.model_dump(mode="json", exclude={"my_reaction"})
                     await websocket.send_json(
                         {
                             "type": "msg.ack",
@@ -126,7 +125,9 @@ async def websocket_gateway(websocket: WebSocket) -> None:
                             updates.extend(
                                 [
                                     (
-                                        await message_service.serialize_message(db, item, settings)
+                                        await message_service.serialize_message(
+                                            db, item, settings, viewer_id=user.id
+                                        )
                                     ).model_dump(mode="json")
                                     for item in messages
                                 ]
@@ -245,19 +246,11 @@ async def websocket_gateway(websocket: WebSocket) -> None:
     finally:
         went_offline = await manager.disconnect(user.id, websocket)
         if went_offline:
-            last_seen = utcnow()
             async with SessionLocal() as db:
                 db_user = await db.get(User, user.id)
                 if db_user is not None:
-                    db_user.last_seen = last_seen
+                    db_user.last_seen = utcnow()
                     await db.commit()
-                peers = await presence_peers(db, user.id)
-            if peers:
-                await manager.fanout(
-                    [peer.id for peer in peers],
-                    {
-                        "type": "presence.update",
-                        "data": {"user": str(user.id), "is_online": False, "last_seen": last_seen.isoformat()},
-                    },
-                    store,
-                )
+                    await db.refresh(db_user)
+                    if not db_user.hide_presence:
+                        await broadcast_presence(db, db_user)

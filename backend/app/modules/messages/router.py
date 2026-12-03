@@ -1,3 +1,4 @@
+from collections import defaultdict
 from typing import Annotated
 from uuid import UUID
 
@@ -10,7 +11,7 @@ from app.core.enums import ConversationType
 from app.core.errors import AppError
 from app.core.policy import require_conversation
 from app.core.security import encrypt_text, utcnow
-from app.db.models import Message, MessagePin, MessageReaction, Poll, PollVote
+from app.db.models import Message, MessagePin, Poll, PollVote, User
 from app.modules.messages import service
 from app.modules.messages.schemas import (
     MessageCreate,
@@ -20,7 +21,11 @@ from app.modules.messages.schemas import (
     ReactionCreate,
     ReadUpdate,
 )
-from app.modules.realtime.events import broadcast_conversation
+from app.modules.realtime.events import (
+    broadcast_conversation,
+    broadcast_users,
+    conversation_recipients,
+)
 
 router = APIRouter(tags=["messages"])
 
@@ -48,7 +53,10 @@ async def list_messages(
     messages = list(await db.scalars(query))
     if before_seq is not None:
         messages.reverse()
-    return [await service.serialize_message(db, message, settings) for message in messages]
+    return [
+        await service.serialize_message(db, message, settings, viewer_id=user.id)
+        for message in messages
+    ]
 
 
 @router.post(
@@ -62,9 +70,11 @@ async def send_message(
     settings: Annotated[Settings, Depends(get_settings)],
 ):
     message, created = await service.send_message(db, user, conversation_id, payload, settings)
-    output = await service.serialize_message(db, message, settings)
+    output = await service.serialize_message(db, message, settings, viewer_id=user.id)
     if created:
-        await broadcast_conversation(db, conversation_id, "msg.new", output.model_dump(mode="json"))
+        await broadcast_conversation(
+            db, conversation_id, "msg.new", output.model_dump(mode="json", exclude={"my_reaction"})
+        )
     return output
 
 
@@ -76,7 +86,7 @@ async def get_message(
     if not message or message.deleted_at:
         raise AppError(404, "message_not_found", "Original message is unavailable")
     await require_conversation(db, user, message.conversation_id, "read")
-    return await service.serialize_message(db, message, settings)
+    return await service.serialize_message(db, message, settings, viewer_id=user.id)
 
 
 @router.patch("/messages/{message_id}", response_model=MessageOut)
@@ -97,9 +107,12 @@ async def edit_message(
     message.entities = payload.entities
     message.edited_at = utcnow()
     await db.commit()
-    output = await service.serialize_message(db, message, settings)
+    output = await service.serialize_message(db, message, settings, viewer_id=user.id)
     await broadcast_conversation(
-        db, message.conversation_id, "msg.edited", output.model_dump(mode="json")
+        db,
+        message.conversation_id,
+        "msg.edited",
+        output.model_dump(mode="json", exclude={"my_reaction"}),
     )
     return output
 
@@ -134,26 +147,11 @@ async def react(
     settings: Annotated[Settings, Depends(get_settings)],
 ):
     message = await db.get(Message, message_id)
-    if not message:
+    if not message or message.deleted_at:
         raise AppError(404, "message_not_found", "Message was not found")
     await require_conversation(db, user, message.conversation_id, "read")
-    reaction = await db.get(MessageReaction, (message.id, user.id, payload.emoji))
-    if not reaction:
-        db.add(
-            MessageReaction(
-                message_id=message.id,
-                user_id=user.id,
-                emoji=payload.emoji,
-                created_at=utcnow(),
-            )
-        )
-        await db.commit()
-    output = await service.serialize_message(db, message, settings)
-    if not reaction:
-        await broadcast_conversation(
-            db, message.conversation_id, "msg.reactions", output.model_dump(mode="json")
-        )
-    return output
+    changed = await service.change_reaction(db, message, user.id, payload.emoji)
+    return await reaction_response(db, message, user, settings, changed=changed)
 
 
 @router.delete("/messages/{message_id}/reactions/{emoji}", response_model=MessageOut)
@@ -165,18 +163,28 @@ async def remove_reaction(
     settings: Annotated[Settings, Depends(get_settings)],
 ):
     message = await db.get(Message, message_id)
-    if not message:
+    if not message or message.deleted_at:
         raise AppError(404, "message_not_found", "Message was not found")
     await require_conversation(db, user, message.conversation_id, "read")
-    reaction = await db.get(MessageReaction, (message.id, user.id, emoji))
-    if reaction:
-        await db.delete(reaction)
-        await db.commit()
-    output = await service.serialize_message(db, message, settings)
-    if reaction:
-        await broadcast_conversation(
-            db, message.conversation_id, "msg.reactions", output.model_dump(mode="json")
-        )
+    changed = await service.change_reaction(db, message, user.id, emoji, remove=True)
+    return await reaction_response(db, message, user, settings, changed=changed)
+
+
+async def reaction_response(
+    db: Db, message: Message, user: User, settings: Settings, *, changed: bool
+) -> MessageOut:
+    reactions = await service.reaction_state(db, message.id)
+    output = await service.serialize_message(
+        db, message, settings, viewer_id=user.id, reactions=reactions
+    )
+    if changed:
+        # Reuse the aggregate snapshot without exposing who sent any reaction.
+        recipients_by_reaction: dict[str | None, list[UUID]] = defaultdict(list)
+        for recipient in await conversation_recipients(db, message.conversation_id):
+            recipients_by_reaction[reactions.by_user.get(recipient)].append(recipient)
+        payload = output.model_dump(mode="json")
+        for emoji, recipients in recipients_by_reaction.items():
+            await broadcast_users(recipients, "msg.reactions", {**payload, "my_reaction": emoji})
     return output
 
 
@@ -247,7 +255,10 @@ async def pinned_messages(
             .order_by(MessagePin.pinned_at.desc())
         )
     )
-    return [await service.serialize_message(db, message, settings) for message in messages]
+    return [
+        await service.serialize_message(db, message, settings, viewer_id=user.id)
+        for message in messages
+    ]
 
 
 @router.put("/messages/{message_id}/poll-vote", response_model=MessageOut)
@@ -291,10 +302,13 @@ async def vote_poll(
                 )
             )
         await db.commit()
-    output = await service.serialize_message(db, message, settings)
+    output = await service.serialize_message(db, message, settings, viewer_id=user.id)
     if existing != indexes:
         await broadcast_conversation(
-            db, message.conversation_id, "poll.updated", output.model_dump(mode="json")
+            db,
+            message.conversation_id,
+            "poll.updated",
+            output.model_dump(mode="json", exclude={"my_reaction"}),
         )
     return output
 

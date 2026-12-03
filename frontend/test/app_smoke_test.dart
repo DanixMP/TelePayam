@@ -5,10 +5,17 @@ import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/app.dart';
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/app/settings_controller.dart';
+import 'package:university_messenger/app/theme/app_tokens.dart';
+import 'package:university_messenger/app/theme/chat_background.dart';
+import 'package:university_messenger/app/theme/theme_preset.dart';
 import 'package:university_messenger/core/storage/token_store.dart';
+import 'package:university_messenger/core/widgets/app_icon_button.dart';
+import 'package:university_messenger/core/widgets/chat_backdrop.dart';
 import 'package:university_messenger/features/auth/data/account_cache.dart';
 import 'package:university_messenger/features/auth/data/demo_auth_repository.dart';
 import 'package:university_messenger/features/registration/presentation/professor_profile_screen.dart';
+import 'package:university_messenger/features/settings/appearance_screen.dart';
+import 'package:university_messenger/l10n/localization_extensions.dart';
 
 void main() {
   testWidgets('welcome settings apply and restore language and appearance', (
@@ -22,14 +29,53 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Persian'));
     await tester.pumpAndSettle();
-    expect(find.text('ظاهر'), findsOneWidget);
-    await tester.tap(find.text('تیره'));
+    await tester.tap(find.text('ظاهر'));
     await tester.pumpAndSettle();
-    final appearance = tester.element(find.text('ظاهر'));
+    final screen = find.byType(AppearanceScreen);
+    final appearance = tester.element(screen);
+    final l10n = appearance.l10n;
     expect(Directionality.of(appearance), TextDirection.rtl);
+
+    expect(find.text(l10n.themeClassic), findsOneWidget);
+    expect(find.text(l10n.themeOledDark), findsOneWidget);
+    expect(find.text(l10n.themeCrimsonRose), findsOneWidget);
+    expect(find.text(l10n.themeAutumn), findsOneWidget);
+    expect(find.text(l10n.themeSpring), findsOneWidget);
+    expect(find.text(l10n.themeSummer), findsOneWidget);
+    expect(find.text(l10n.backgroundPlain), findsOneWidget);
+    expect(find.text(l10n.backgroundDots), findsOneWidget);
+    expect(find.text(l10n.backgroundRipples), findsOneWidget);
+    Future<void> select(String label) async {
+      final choice = find.text(label);
+      await tester.ensureVisible(choice);
+      await tester.tap(choice);
+      await tester.pumpAndSettle();
+    }
+
+    final preview = find.descendant(
+      of: find.ancestor(
+        of: find.text(l10n.chatPreviewIncoming),
+        matching: find.byType(ChatBackdrop),
+      ),
+      matching: find.byWidgetPredicate(
+        (widget) => widget is CustomPaint && widget.painter != null,
+      ),
+    );
+    expect(preview, findsNothing);
+    await select(l10n.themeAutumn);
+    await select(l10n.backgroundDots);
+    expect(preview, findsOneWidget);
+    await select(l10n.backgroundRipples);
+    await select(l10n.darkTheme);
     expect(Theme.of(appearance).brightness, Brightness.dark);
     expect(shadcn.Theme.of(appearance).brightness, Brightness.dark);
-    await tester.tap(find.byType(BackButton));
+    expect(
+      await store.read(SettingsController.chatBackgroundKey),
+      ChatBackground.ripples.name,
+    );
+    await tester.tap(find.byType(AppBackButton));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(AppBackButton));
     await tester.pumpAndSettle();
     expect(find.text('پیام‌رسان دانشگاه'), findsOneWidget);
 
@@ -39,6 +85,12 @@ void main() {
     expect(Directionality.of(title), TextDirection.rtl);
     expect(Theme.of(title).brightness, Brightness.dark);
     expect(shadcn.Theme.of(title).brightness, Brightness.dark);
+    expect(Theme.of(title).extension<AppTokens>()?.preset, ThemePreset.autumn);
+    await tester.tap(find.byTooltip(title.l10n.settings));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l10n.appearance));
+    await tester.pumpAndSettle();
+    expect(preview, findsOneWidget);
   });
 
   testWidgets('signs in with localized phone and OTP digits', (tester) async {

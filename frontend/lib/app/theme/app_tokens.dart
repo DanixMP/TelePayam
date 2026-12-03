@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:university_messenger/app/theme/theme_preset.dart';
 
 @immutable
 class AppTokens extends ThemeExtension<AppTokens> {
   const AppTokens({
+    required this.preset,
     required this.heroBlue,
     required this.navy,
     required this.success,
@@ -12,6 +14,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     required this.pagePadding,
   });
 
+  final ThemePreset preset;
   final Color heroBlue;
   final Color navy;
   final Color success;
@@ -22,6 +25,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
 
   @override
   AppTokens copyWith({
+    ThemePreset? preset,
     Color? heroBlue,
     Color? navy,
     Color? success,
@@ -30,6 +34,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
     double? radius,
     double? pagePadding,
   }) => AppTokens(
+    preset: preset ?? this.preset,
     heroBlue: heroBlue ?? this.heroBlue,
     navy: navy ?? this.navy,
     success: success ?? this.success,
@@ -43,6 +48,7 @@ class AppTokens extends ThemeExtension<AppTokens> {
   AppTokens lerp(AppTokens? other, double t) {
     if (other == null) return this;
     return AppTokens(
+      preset: t < 0.5 ? preset : other.preset,
       heroBlue: Color.lerp(heroBlue, other.heroBlue, t)!,
       navy: Color.lerp(navy, other.navy, t)!,
       success: Color.lerp(success, other.success, t)!,

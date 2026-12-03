@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_form_fields.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/reports/data/reports_api.dart';
 import 'package:university_messenger/features/reports/domain/report_models.dart';
@@ -39,9 +43,8 @@ class _ModeratorReportScreenState extends ConsumerState<ModeratorReportScreen> {
       _actionError = null;
     });
     try {
-      final report = await ReportsApi(
-        ref.read(apiClientProvider),
-      ).claimReport(_report.id);
+      final report = await ReportsApi(ref.read(apiClientProvider))
+          .claimReport(_report.id);
       if (!mounted) return;
       setState(() {
         _report = report;
@@ -64,9 +67,8 @@ class _ModeratorReportScreenState extends ConsumerState<ModeratorReportScreen> {
       _evidenceError = null;
     });
     try {
-      final evidence = await ReportsApi(
-        ref.read(apiClientProvider),
-      ).listEvidence(_report.id);
+      final evidence = await ReportsApi(ref.read(apiClientProvider))
+          .listEvidence(_report.id);
       if (!mounted) return;
       setState(() {
         _evidence = evidence;
@@ -124,7 +126,7 @@ class _ModeratorReportScreenState extends ConsumerState<ModeratorReportScreen> {
     final account = ref.watch(authControllerProvider).state.account;
     if (account?.role != UserRole.moderator) {
       return Scaffold(
-        appBar: AppBar(title: Text(l10n.reportReportDetails)),
+        appBar: IslandAppBar(title: Text(l10n.reportReportDetails)),
         body: SafeArea(
           child: ReportEmptyState(
             icon: Icons.lock_outline_rounded,
@@ -144,7 +146,7 @@ class _ModeratorReportScreenState extends ConsumerState<ModeratorReportScreen> {
       });
     }
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.reportReportDetails)),
+      appBar: IslandAppBar(title: Text(l10n.reportReportDetails)),
       body: SafeArea(
         child: Align(
           alignment: Alignment.topCenter,
@@ -178,17 +180,17 @@ class _ModeratorReportScreenState extends ConsumerState<ModeratorReportScreen> {
                     _buildEvidence(context),
                     if (_isMine) ...[
                       const SizedBox(height: 24),
-                      FilledButton.icon(
+                      shadcn.PrimaryButton(
                         onPressed: _resolving ? null : _showResolveSheet,
-                        icon: _resolving
+                        leading: _resolving
                             ? const SizedBox.square(
                                 dimension: 20,
-                                child: CircularProgressIndicator(
+                                child: shadcn.CircularProgressIndicator(
                                   strokeWidth: 2,
                                 ),
                               )
                             : const Icon(Icons.task_alt_rounded),
-                        label: Text(
+                        child: Text(
                           _resolving
                               ? l10n.reportResolvingReport
                               : l10n.reportResolveReport,
@@ -227,7 +229,7 @@ class _ModeratorReportScreenState extends ConsumerState<ModeratorReportScreen> {
           padding: const EdgeInsets.all(32),
           child: Semantics(
             label: l10n.reportLoadingEvidence,
-            child: const CircularProgressIndicator(),
+            child: const shadcn.CircularProgressIndicator(),
           ),
         ),
       );
@@ -288,25 +290,13 @@ class _ReportSummary extends StatelessWidget {
             Expanded(
               child: Text(
                 reportReasonLabel(l10n, report.reason),
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
             const SizedBox(width: 12),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-              decoration: BoxDecoration(
-                color: scheme.secondaryContainer,
-                borderRadius: BorderRadius.circular(12),
-              ),
-              child: Text(
-                reportStatusLabel(l10n, report.status),
-                style: TextStyle(
-                  color: scheme.onSecondaryContainer,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
+            shadcn.SecondaryBadge(
+              child: Text(reportStatusLabel(l10n, report.status)),
             ),
           ],
         ),
@@ -349,9 +339,8 @@ class _ReportSummary extends StatelessWidget {
         const SizedBox(height: 14),
         Text(
           l10n.reportReportNote,
-          style: Theme.of(
-            context,
-          ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.titleSmall
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 6),
         Directionality(
@@ -376,12 +365,8 @@ class _ClaimPanel extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final l10n = context.l10n;
-    return Container(
+    return shadcn.Card(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(14),
-      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
@@ -390,15 +375,15 @@ class _ClaimPanel extends StatelessWidget {
             style: TextStyle(color: scheme.onSurfaceVariant, height: 1.45),
           ),
           const SizedBox(height: 14),
-          FilledButton.icon(
+          shadcn.PrimaryButton(
             onPressed: loading ? null : onClaim,
-            icon: loading
+            leading: loading
                 ? const SizedBox.square(
                     dimension: 20,
-                    child: CircularProgressIndicator(strokeWidth: 2),
+                    child: shadcn.CircularProgressIndicator(strokeWidth: 2),
                   )
                 : const Icon(Icons.assignment_ind_outlined),
-            label: Text(
+            child: Text(
               loading ? l10n.reportClaimingReport : l10n.reportClaimReport,
             ),
           ),
@@ -465,9 +450,8 @@ class _EvidenceMessageTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final l10n = context.l10n;
-    final sequence = NumberFormat.decimalPattern(
-      l10n.localeName,
-    ).format(message.sequence);
+    final sequence = NumberFormat.decimalPattern(l10n.localeName)
+        .format(message.sequence);
     final body = message.deletedAt == null
         ? message.body ??
               '${l10n.reportMessageType}: ${localizedMessageType(l10n, message.type)}'
@@ -640,9 +624,8 @@ class _ResolveSheetState extends State<_ResolveSheet> {
           children: [
             Text(
               context.l10n.reportResolveReport,
-              style: Theme.of(
-                context,
-              ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+              style: Theme.of(context).textTheme.headlineSmall
+                  ?.copyWith(fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
             Text(
@@ -653,43 +636,38 @@ class _ResolveSheetState extends State<_ResolveSheet> {
             ),
             const SizedBox(height: 16),
             for (final option in _options)
-              Semantics(
+              AppActionRow(
                 selected: _outcome == option.$1,
-                button: true,
-                child: ListTile(
-                  onTap: () => setState(() => _outcome = option.$1),
-                  contentPadding: EdgeInsets.zero,
-                  leading: Icon(
-                    _outcome == option.$1
-                        ? Icons.radio_button_checked_rounded
-                        : Icons.radio_button_unchecked_rounded,
-                  ),
-                  title: Text(option.$2),
-                  subtitle: Text(option.$3),
+                onPressed: () => setState(() => _outcome = option.$1),
+                showCheck: false,
+                leading: Icon(
+                  _outcome == option.$1
+                      ? Icons.radio_button_checked_rounded
+                      : Icons.radio_button_unchecked_rounded,
                 ),
+                title: Text(option.$2),
+                subtitle: Text(option.$3),
               ),
-            TextFormField(
+            const SizedBox(height: 16),
+            AppTextFormField(
               controller: _noteController,
               maxLength: 500,
               minLines: 2,
               maxLines: 5,
               textCapitalization: TextCapitalization.sentences,
-              decoration: InputDecoration(
-                labelText: context.l10n.reportResolutionNote,
-                hintText: context.l10n.reportResolutionNoteHint,
-                alignLabelWithHint: true,
-              ),
+              label: context.l10n.reportResolutionNote,
+              placeholder: context.l10n.reportResolutionNoteHint,
               validator: (value) => (value?.length ?? 0) > 500
                   ? context.l10n.reportResolutionNoteTooLong
                   : null,
             ),
             const SizedBox(height: 12),
-            FilledButton(
+            shadcn.PrimaryButton(
               onPressed: _outcome == null ? null : _submit,
               child: Text(context.l10n.reportResolveReport),
             ),
             const SizedBox(height: 8),
-            TextButton(
+            shadcn.GhostButton(
               onPressed: () => Navigator.of(context).pop(),
               child: Text(context.l10n.cancel),
             ),

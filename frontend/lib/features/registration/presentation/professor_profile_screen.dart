@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/widgets/app_form_fields.dart';
 import 'package:university_messenger/core/widgets/async_primary_button.dart';
 import 'package:university_messenger/core/widgets/auth_scaffold.dart';
 import 'package:university_messenger/core/widgets/auth_steps.dart';
@@ -84,44 +85,38 @@ class _ProfessorProfileScreenState
             Row(
               children: [
                 Expanded(
-                  child: TextFormField(
+                  child: AppTextFormField(
                     controller: _firstName,
                     textInputAction: TextInputAction.next,
-                    decoration: InputDecoration(labelText: l10n.firstName),
+                    label: l10n.firstName,
                     validator: _required,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: TextFormField(
+                  child: AppTextFormField(
                     controller: _lastName,
                     textInputAction: TextInputAction.next,
-                    decoration: InputDecoration(labelText: l10n.lastName),
+                    label: l10n.lastName,
                     validator: _required,
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 14),
-            TextFormField(
+            AppTextFormField(
               controller: _department,
               textInputAction: TextInputAction.next,
-              decoration: InputDecoration(
-                labelText: l10n.department,
-                prefixIcon: const Icon(Icons.account_balance_outlined),
-              ),
+              label: l10n.department,
               validator: _required,
             ),
             const SizedBox(height: 14),
-            TextFormField(
+            AppTextFormField(
               controller: _title,
               textInputAction: TextInputAction.done,
-              decoration: InputDecoration(
-                labelText: l10n.academicTitle,
-                prefixIcon: const Icon(Icons.workspace_premium_outlined),
-              ),
+              label: l10n.academicTitle,
               validator: _required,
-              onFieldSubmitted: (_) => _review(),
+              onSubmitted: (_) => _review(),
             ),
             const SizedBox(height: 22),
             AsyncPrimaryButton(label: l10n.next, onPressed: _review),

@@ -31,6 +31,19 @@ async def test_student_otp_and_registration(client, db):
     assert response.status_code == 200
     assert response.json()["status"] == "pending_approval"
 
+    saved = await client.patch(
+        "/api/v1/users/me",
+        headers={"Authorization": f"Bearer {token}"},
+        json={"banner_media_id": None, "banner_preset": "garden"},
+    )
+    assert saved.status_code == 200
+    assert saved.json()["banner_preset"] == "garden"
+    refreshed = await client.post(
+        "/api/v1/auth/refresh", json={"refresh_token": login.json()["refresh_token"]}
+    )
+    assert refreshed.status_code == 200
+    assert refreshed.json()["user"]["banner_preset"] == "garden"
+
     db.expire_all()
     user = await db.scalar(select(User).where(User.phone == "+989121234567"))
     profile = await db.get(StudentProfile, user.id)

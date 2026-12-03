@@ -8,12 +8,14 @@ import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/app/settings_controller.dart';
 import 'package:university_messenger/core/storage/app_database.dart';
 import 'package:university_messenger/core/storage/token_store.dart';
+import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/auth/data/account_cache.dart';
-import 'package:university_messenger/features/auth/data/demo_auth_repository.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
-import 'package:university_messenger/features/auth/presentation/auth_controller.dart';
 import 'package:university_messenger/features/calls/presentation/call_providers.dart';
 import 'package:university_messenger/features/chats/data/local_first_chat_repository.dart';
+
+import 'support/active_account_repository.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -37,11 +39,26 @@ void main() {
 
   testWidgets('desktop chat core golden', (tester) async {
     await _setViewport(tester, const Size(1280, 720));
-    final harness = await _pumpActiveApp(tester);
+    final harness = await _pumpActiveApp(tester, UserRole.professor);
     expect(find.text('See you at the library.'), findsOneWidget);
-    await tester.tap(find.text('Study Group · Algorithms'));
-    await tester.pump();
-    await tester.pump(const Duration(seconds: 1));
+    await tester.tap(find.text('Groups'));
+    await tester.pumpAndSettle();
+    final group = find.widgetWithText(AppActionRow, 'Study Group · Algorithms');
+    await tester.tap(group);
+    await tester.pumpAndSettle();
+    expect(tester.widget<AppActionRow>(group).selected, isTrue);
+    final toolbar = find.widgetWithText(
+      CenteredToolbar,
+      'Study Group · Algorithms',
+    );
+    final title = find.descendant(
+      of: toolbar,
+      matching: find.byType(ToolbarTitle),
+    );
+    expect(
+      tester.getCenter(title).dx,
+      closeTo(tester.getCenter(toolbar).dx, 0.1),
+    );
     await expectLater(
       find.byType(UniversityMessengerApp),
       matchesGoldenFile('goldens/chat_desktop.png'),
@@ -54,16 +71,24 @@ void main() {
 
   testWidgets('compact chat list golden', (tester) async {
     await _setViewport(tester, const Size(390, 780));
-    final harness = await _pumpActiveApp(tester);
-    expect(find.text('See you at the library.'), findsOneWidget);
-    await expectLater(
-      find.byType(UniversityMessengerApp),
-      matchesGoldenFile('goldens/chat_compact.png'),
-    );
-    await tester.pumpWidget(const SizedBox.shrink());
-    await tester.pump(Duration.zero);
-    await harness.chats.dispose();
-    await harness.database.close();
+    // Render the navigation island's shadow as it appears in the app.
+    final savedShadowSetting = debugDisableShadows;
+    debugDisableShadows = false;
+    try {
+      final harness = await _pumpActiveApp(tester, UserRole.student);
+      expect(find.text('See you at the library.'), findsOneWidget);
+      expect(find.byTooltip('University services'), findsOneWidget);
+      await expectLater(
+        find.byType(UniversityMessengerApp),
+        matchesGoldenFile('goldens/chat_compact.png'),
+      );
+      await tester.pumpWidget(const SizedBox.shrink());
+      await tester.pump(Duration.zero);
+      await harness.chats.dispose();
+      await harness.database.close();
+    } finally {
+      debugDisableShadows = savedShadowSetting;
+    }
   });
 }
 
@@ -76,32 +101,17 @@ Future<void> _setViewport(WidgetTester tester, Size size) async {
 
 Future<({AppDatabase database, LocalFirstChatRepository chats})> _pumpActiveApp(
   WidgetTester tester,
+  UserRole role,
 ) async {
-  late AuthController auth;
-  final tokenStore = MemoryTokenStore();
-  await tester.runAsync(() async {
-    auth = AuthController(
-      repository: DemoAuthRepository(),
-      tokenStore: tokenStore,
-      accountCache: MemoryAccountCache(),
+  final tokenStore = MemoryTokenStore()
+    ..value = const StoredTokens(
+      accessToken: 'access',
+      refreshToken: 'refresh',
     );
-    await Future<void>.delayed(Duration.zero);
-    await auth.requestOtp('+989121234599');
-    await auth.verifyOtp('123456');
-    auth.stageProfessorProfile(
-      const ProfessorProfileDraft(
-        firstName: 'Mina',
-        lastName: 'Karimi',
-        department: 'Physics',
-        title: 'Professor',
-      ),
-    );
-    await auth.submitProfessorProfile();
-  });
   final database = AppDatabase(NativeDatabase.memory());
   final chats = LocalFirstChatRepository(
     database: database,
-    accountId: () => auth.state.account?.id,
+    accountId: () => ActiveAccountRepository.accountId,
     demoMode: true,
   );
   await tester.runAsync(() async {
@@ -127,7 +137,8 @@ Future<({AppDatabase database, LocalFirstChatRepository chats})> _pumpActiveApp(
         settingsControllerProvider.overrideWith((ref) => settings),
         tokenStoreProvider.overrideWithValue(tokenStore),
         callBootstrapProvider.overrideWithValue(false),
-        authControllerProvider.overrideWith((ref) => auth),
+        accountCacheProvider.overrideWithValue(MemoryAccountCache()),
+        authRepositoryProvider.overrideWithValue(ActiveAccountRepository(role)),
         appDatabaseProvider.overrideWithValue(database),
         chatRepositoryProvider.overrideWithValue(chats),
       ],

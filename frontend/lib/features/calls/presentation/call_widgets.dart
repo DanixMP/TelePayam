@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+import 'package:university_messenger/core/widgets/app_icon_button.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/calls/data/call_media_adapter.dart';
 import 'package:university_messenger/features/calls/domain/call_models.dart';
 import 'package:university_messenger/features/calls/presentation/call_controller.dart';
@@ -21,14 +24,26 @@ class CallErrorBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return MaterialBanner(
-      leading: const Icon(Icons.error_outline_rounded),
-      content: Text(callErrorLabel(l10n, failure.code)),
-      actions: [
-        if (onRetry != null)
-          TextButton(onPressed: onRetry, child: Text(l10n.retry)),
-        TextButton(onPressed: onDismiss, child: Text(l10n.dismiss)),
-      ],
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Semantics(
+        liveRegion: true,
+        child: shadcn.Alert.destructive(
+          leading: const Icon(shadcn.LucideIcons.circleAlert),
+          title: Text(callErrorLabel(l10n, failure.code)),
+          content: Wrap(
+            spacing: 8,
+            children: [
+              if (onRetry != null)
+                shadcn.GhostButton(onPressed: onRetry, child: Text(l10n.retry)),
+              shadcn.GhostButton(
+                onPressed: onDismiss,
+                child: Text(l10n.dismiss),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }
@@ -80,17 +95,15 @@ class CallIdentity extends StatelessWidget {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700),
+            style: Theme.of(context).textTheme.headlineSmall
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           Text(
             status,
             textAlign: TextAlign.center,
-            style: Theme.of(
-              context,
-            ).textTheme.bodyLarge?.copyWith(color: scheme.onSurfaceVariant),
+            style: Theme.of(context).textTheme.bodyLarge
+                ?.copyWith(color: scheme.onSurfaceVariant),
           ),
         ],
       ),
@@ -187,39 +200,41 @@ class _CallTopBar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsetsDirectional.fromSTEB(8, 4, 16, 4),
-      child: Row(
-        children: [
-          IconButton(
-            onPressed: onClose,
-            tooltip: context.l10n.close,
-            icon: const Icon(Icons.arrow_back_rounded),
-          ),
-          const SizedBox(width: 4),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  title,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-                Text(
-                  status,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ],
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: CenteredToolbar(
+        leading: [
+          ToolbarAction(
+            child: AppIconButton(
+              onPressed: onClose,
+              tooltip: context.l10n.close,
+              icon: const BackButtonIcon(),
             ),
           ),
         ],
+        title: ToolbarTitle(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(
+                title,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.titleMedium
+                    ?.copyWith(fontWeight: FontWeight.w700),
+              ),
+              Text(
+                status,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -259,9 +274,9 @@ class _VideoStage extends StatelessWidget {
                 height: localWidth * 1.35,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.surfaceContainerHighest,
+                    color: Theme.of(context)
+                        .colorScheme
+                        .surfaceContainerHighest,
                     borderRadius: BorderRadius.circular(16),
                     border: Border.all(
                       color: Theme.of(context).colorScheme.outlineVariant,
@@ -300,7 +315,7 @@ class _CallControls extends StatelessWidget {
   Widget build(BuildContext context) {
     final media = controller.media;
     final l10n = context.l10n;
-    return Material(
+    return ColoredBox(
       color: Theme.of(context).colorScheme.surface,
       child: SafeArea(
         top: false,
@@ -391,33 +406,33 @@ class CallControlButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final background = destructive
-        ? scheme.error
-        : selected
-        ? scheme.primaryContainer
-        : scheme.surfaceContainerHighest;
-    final foreground = destructive
-        ? scheme.onError
-        : selected
-        ? scheme.onPrimaryContainer
-        : scheme.onSurfaceVariant;
+    final style = destructive
+        ? const shadcn.ButtonStyle.destructive(
+            shape: shadcn.ButtonShape.circle,
+            density: shadcn.ButtonDensity.icon,
+          )
+        : const shadcn.ButtonStyle.secondary(
+                shape: shadcn.ButtonShape.circle,
+                density: shadcn.ButtonDensity.icon,
+              )
+              .withBackgroundColor(
+                color: selected
+                    ? scheme.primaryContainer
+                    : scheme.surfaceContainerHighest,
+              )
+              .withForegroundColor(
+                color: selected
+                    ? scheme.onPrimaryContainer
+                    : scheme.onSurfaceVariant,
+              );
     return Semantics(
-      button: true,
       toggled: selected,
-      enabled: enabled,
-      label: label,
-      child: Tooltip(
-        message: label,
-        child: IconButton(
-          onPressed: enabled ? onPressed : null,
-          style: IconButton.styleFrom(
-            minimumSize: const Size(56, 56),
-            backgroundColor: background,
-            foregroundColor: foreground,
-            disabledBackgroundColor: scheme.surfaceContainer,
-          ),
-          icon: Icon(icon),
-        ),
+      child: AppIconButton(
+        tooltip: label,
+        onPressed: enabled ? onPressed : null,
+        style: style,
+        size: 56,
+        icon: Icon(icon),
       ),
     );
   }
@@ -452,7 +467,7 @@ class _FinishedCall extends StatelessWidget {
                   style: Theme.of(context).textTheme.headlineSmall,
                 ),
                 const SizedBox(height: 24),
-                FilledButton(
+                shadcn.PrimaryButton(
                   onPressed: onClose,
                   child: Text(context.l10n.close),
                 ),

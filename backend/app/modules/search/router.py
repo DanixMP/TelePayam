@@ -11,7 +11,7 @@ from app.core.policy import is_hidden_student_group
 from app.core.store import KeyValueStore, get_store
 from app.db.models import Conversation, User
 from app.modules.conversations.schemas import ResolveOut
-from app.modules.realtime.manager import manager
+from app.modules.users.profile import visible_presence
 
 router = APIRouter(tags=["search"])
 
@@ -33,8 +33,7 @@ async def resolve(handle: str, db: Db, user: ActiveUser):
             handle=found_user.handle,
             avatar_id=found_user.avatar_id,
             title=" ".join(filter(None, [found_user.first_name, found_user.last_name])),
-            is_online=manager.is_online(found_user.id),
-            last_seen=found_user.last_seen,
+            **visible_presence(found_user, user.id),
         )
     conversation = await db.scalar(select(Conversation).where(Conversation.handle == normalized))
     if (
@@ -107,8 +106,7 @@ async def search(
             handle=item.handle,
             avatar_id=item.avatar_id,
             title=" ".join(filter(None, [item.first_name, item.last_name])),
-            is_online=manager.is_online(item.id),
-            last_seen=item.last_seen,
+            **visible_presence(item, user.id),
         )
         for item in people
     ]

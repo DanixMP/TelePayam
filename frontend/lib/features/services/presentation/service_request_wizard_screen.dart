@@ -2,9 +2,14 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/media/media_client.dart';
 import 'package:university_messenger/core/utils/validators.dart';
+import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_form_fields.dart';
+import 'package:university_messenger/core/widgets/app_switch_row.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/services/domain/service_models.dart';
 import 'package:university_messenger/features/services/presentation/service_widgets.dart';
 import 'package:university_messenger/features/services/services_providers.dart';
@@ -14,9 +19,9 @@ import 'package:university_messenger/l10n/localization_extensions.dart';
 enum _RequestStep { details, documents, review }
 
 num? _parseNumber(ServiceFieldDefinition field, String value) {
-  final normalized = asciiDigits(
-    value,
-  ).replaceAll('−', '-').replaceAll('٫', '.');
+  final normalized = asciiDigits(value)
+      .replaceAll('−', '-')
+      .replaceAll('٫', '.');
   if (field.type == 'integer') return int.tryParse(normalized, radix: 10);
   final number = num.tryParse(normalized);
   return number != null && number.isFinite ? number : null;
@@ -160,11 +165,12 @@ class _ServiceRequestWizardScreenState
     final l10n = context.l10n;
     final catalog = ref.watch(serviceCatalogProvider);
     return Scaffold(
-      appBar: AppBar(title: Text(l10n.serviceNewRequest)),
+      appBar: IslandAppBar(title: Text(l10n.serviceNewRequest)),
       body: SafeArea(
         top: false,
         child: catalog.when(
-          loading: () => const Center(child: CircularProgressIndicator()),
+          loading: () =>
+              const Center(child: shadcn.CircularProgressIndicator()),
           error: (error, _) => ServiceErrorState(
             title: l10n.serviceLoadServicesError,
             error: error,
@@ -266,10 +272,12 @@ class _WizardBody extends StatelessWidget {
     };
     return Column(
       children: [
-        LinearProgressIndicator(
-          value: (step + 1) / steps.length,
-          minHeight: 3,
-          semanticsLabel: stepLabel,
+        Semantics(
+          label: stepLabel,
+          child: shadcn.LinearProgressIndicator(
+            value: (step + 1) / steps.length,
+            minHeight: 3,
+          ),
         ),
         Expanded(
           child: SingleChildScrollView(
@@ -322,7 +330,7 @@ class _WizardBody extends StatelessWidget {
             ),
           ),
         ),
-        Material(
+        ColoredBox(
           color: Theme.of(context).colorScheme.surface,
           child: SafeArea(
             top: false,
@@ -335,7 +343,7 @@ class _WizardBody extends StatelessWidget {
                     children: [
                       if (step > 0) ...[
                         Expanded(
-                          child: OutlinedButton(
+                          child: shadcn.OutlineButton(
                             onPressed: submitting ? null : onBack,
                             child: Text(l10n.back),
                           ),
@@ -344,7 +352,7 @@ class _WizardBody extends StatelessWidget {
                       ],
                       Expanded(
                         flex: 2,
-                        child: FilledButton(
+                        child: shadcn.PrimaryButton(
                           onPressed: submitting
                               ? null
                               : step == steps.length - 1
@@ -353,7 +361,7 @@ class _WizardBody extends StatelessWidget {
                           child: submitting
                               ? const SizedBox.square(
                                   dimension: 22,
-                                  child: CircularProgressIndicator(
+                                  child: shadcn.CircularProgressIndicator(
                                     strokeWidth: 2,
                                   ),
                                 )
@@ -476,8 +484,7 @@ class _DynamicField extends StatelessWidget {
   Widget build(BuildContext context) {
     final label = field.label ?? serviceFieldLabel(context.l10n, field.key);
     if (field.isBoolean) {
-      return SwitchListTile(
-        contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+      return AppSwitchRow(
         title: Text(label),
         subtitle: field.description == null ? null : Text(field.description!),
         value: booleanValue,
@@ -485,23 +492,18 @@ class _DynamicField extends StatelessWidget {
       );
     }
     if (field.isSelect) {
-      return DropdownButtonFormField<String>(
-        initialValue: selection,
-        decoration: InputDecoration(
-          labelText: label,
-          helperText: field.description,
-        ),
-        items: field.options
-            .map(
-              (option) => DropdownMenuItem(value: option, child: Text(option)),
-            )
-            .toList(),
+      return AppSelect<String>(
+        value: selection,
+        label: label,
+        description: field.description,
+        options: field.options,
+        optionLabel: (option) => option,
         validator: validator,
         onChanged: onSelectionChanged,
       );
     }
     final date = field.isDate;
-    return TextFormField(
+    return AppTextFormField(
       controller: controller,
       readOnly: date,
       minLines: field.isMultiline ? 3 : 1,
@@ -525,12 +527,12 @@ class _DynamicField extends StatelessWidget {
       textInputAction: field.isMultiline
           ? TextInputAction.newline
           : TextInputAction.next,
-      decoration: InputDecoration(
-        labelText: label,
-        hintText: field.placeholder,
-        helperText: field.description,
-        suffixIcon: date ? const Icon(Icons.calendar_today_outlined) : null,
-      ),
+      label: label,
+      placeholder: field.placeholder,
+      description: field.description,
+      trailing: date
+          ? const Icon(Icons.calendar_today_outlined, size: 18)
+          : null,
       validator: validator,
       onTap: date
           ? () async {
@@ -574,9 +576,8 @@ class _DocumentForm extends StatelessWidget {
       children: [
         Text(
           context.l10n.serviceDocumentHelp,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 18),
         for (var index = 0; index < documents.length; index++) ...[
@@ -585,13 +586,12 @@ class _DocumentForm extends StatelessWidget {
             validator: (_) => selected.containsKey(documents[index])
                 ? null
                 : context.l10n.requiredField,
-            builder: (field) => ListTile(
-              contentPadding: const EdgeInsets.symmetric(horizontal: 4),
+            builder: (field) => AppItemRow(
               leading: CircleAvatar(
                 child: uploading.contains(documents[index])
                     ? const SizedBox.square(
                         dimension: 20,
-                        child: CircularProgressIndicator(strokeWidth: 2),
+                        child: shadcn.CircularProgressIndicator(strokeWidth: 2),
                       )
                     : const Icon(Icons.upload_file_outlined),
               ),
@@ -605,7 +605,7 @@ class _DocumentForm extends StatelessWidget {
                     ? TextStyle(color: Theme.of(context).colorScheme.error)
                     : null,
               ),
-              trailing: FilledButton.tonal(
+              trailing: shadcn.SecondaryButton(
                 onPressed: uploading.contains(documents[index])
                     ? null
                     : () => onPick(documents[index]),
@@ -645,9 +645,8 @@ class _ReviewStep extends StatelessWidget {
       children: [
         Text(
           context.l10n.serviceReviewHelp,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
         const SizedBox(height: 22),
         if (data.isNotEmpty)
@@ -697,7 +696,7 @@ class _ReviewValues extends StatelessWidget {
             : entry.value.toString();
         return Column(
           children: [
-            ListTile(
+            AppItemRow(
               title: Text(
                 labels[entry.key] ??
                     (maskIds
@@ -710,11 +709,7 @@ class _ReviewValues extends StatelessWidget {
                     : value,
               ),
             ),
-            if (indexed.$1 != values.length - 1)
-              Divider(
-                height: 1,
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
+            if (indexed.$1 != values.length - 1) const shadcn.Divider(),
           ],
         );
       }).toList(),

@@ -36,14 +36,15 @@ async def can_download(db: AsyncSession, user: User, media: Media) -> bool:
         db, user, media, "animation"
     ):
         return True
-    if media.kind == "image" and await db.scalar(
-        select(User.id).where(
-            User.id == media.owner_id,
-            User.avatar_id == media.id,
-            User.status == AccountStatus.ACTIVE,
-        )
-    ):
-        return True
+    if media.kind == "image" and user.status == AccountStatus.ACTIVE.value:
+        owner = await db.get(User, media.owner_id)
+        if owner and owner.status == AccountStatus.ACTIVE.value:
+            if owner.avatar_id == media.id:
+                return True
+            if owner.share_profile_media and (
+                owner.banner_media_id == media.id or str(media.id) in owner.additional_photo_ids
+            ):
+                return True
     # A forward can reference the same file in several chats. Check this viewer's memberships.
     chats = await db.scalars(
         select(Message.conversation_id)

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/utils/validators.dart';
+import 'package:university_messenger/core/widgets/app_form_fields.dart';
 import 'package:university_messenger/core/widgets/async_primary_button.dart';
 import 'package:university_messenger/core/widgets/auth_scaffold.dart';
 import 'package:university_messenger/core/widgets/auth_steps.dart';
@@ -105,87 +106,65 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
             Row(
               children: [
                 Expanded(
-                  child: TextFormField(
+                  child: AppTextFormField(
                     controller: _firstName,
                     textInputAction: TextInputAction.next,
                     textCapitalization: TextCapitalization.words,
-                    decoration: InputDecoration(labelText: l10n.firstName),
+                    label: l10n.firstName,
                     validator: _required,
                   ),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
-                  child: TextFormField(
+                  child: AppTextFormField(
                     controller: _lastName,
                     textInputAction: TextInputAction.next,
                     textCapitalization: TextCapitalization.words,
-                    decoration: InputDecoration(labelText: l10n.lastName),
+                    label: l10n.lastName,
                     validator: _required,
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 14),
-            Directionality(
+            AppTextFormField(
               textDirection: TextDirection.ltr,
-              child: TextFormField(
-                controller: _nationalId,
-                keyboardType: TextInputType.number,
-                textInputAction: TextInputAction.next,
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9۰-۹٠-٩]')),
-                  LengthLimitingTextInputFormatter(10),
-                ],
-                decoration: InputDecoration(
-                  labelText: l10n.nationalId,
-                  hintText: l10n.nationalIdHint,
-                  prefixIcon: const Icon(Icons.badge_outlined),
-                ),
-                validator: (value) => isValidIranianNationalId(value ?? '')
-                    ? null
-                    : l10n.invalidNationalId,
-              ),
+              controller: _nationalId,
+              keyboardType: TextInputType.number,
+              textInputAction: TextInputAction.next,
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(RegExp(r'[0-9۰-۹٠-٩]')),
+                LengthLimitingTextInputFormatter(10),
+              ],
+              label: l10n.nationalId,
+              placeholder: l10n.nationalIdHint,
+              validator: (value) => isValidIranianNationalId(value ?? '')
+                  ? null
+                  : l10n.invalidNationalId,
             ),
             const SizedBox(height: 14),
-            DropdownButtonFormField<String>(
-              initialValue: _degree,
-              decoration: InputDecoration(
-                labelText: l10n.degree,
-                prefixIcon: const Icon(Icons.school_outlined),
-              ),
-              items: const ['BSc', 'MSc', 'PhD', 'other']
-                  .map(
-                    (degree) => DropdownMenuItem(
-                      value: degree,
-                      child: Text(localizedDegree(l10n, degree)),
-                    ),
-                  )
-                  .toList(),
+            AppSelect<String>(
+              value: _degree,
+              label: l10n.degree,
+              options: const ['BSc', 'MSc', 'PhD', 'other'],
+              optionLabel: (degree) => localizedDegree(l10n, degree),
               onChanged: (value) => setState(() => _degree = value ?? _degree),
             ),
             const SizedBox(height: 14),
-            TextFormField(
+            AppTextFormField(
               controller: _department,
               textInputAction: TextInputAction.next,
-              decoration: InputDecoration(
-                labelText: l10n.department,
-                prefixIcon: const Icon(Icons.account_balance_outlined),
-              ),
+              label: l10n.department,
               validator: _required,
             ),
             const SizedBox(height: 14),
-            Directionality(
+            AppTextFormField(
               textDirection: TextDirection.ltr,
-              child: TextFormField(
-                controller: _universityId,
-                textInputAction: TextInputAction.done,
-                decoration: InputDecoration(
-                  labelText: l10n.universityId,
-                  prefixIcon: const Icon(Icons.numbers_rounded),
-                ),
-                validator: _required,
-                onFieldSubmitted: (_) => _review(),
-              ),
+              controller: _universityId,
+              textInputAction: TextInputAction.done,
+              label: l10n.universityId,
+              validator: _required,
+              onSubmitted: (_) => _review(),
             ),
             const SizedBox(height: 22),
             AsyncPrimaryButton(label: l10n.next, onPressed: _review),

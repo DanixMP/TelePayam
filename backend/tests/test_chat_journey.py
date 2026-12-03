@@ -126,6 +126,7 @@ async def test_profile_directory_and_rich_messages_between_accounts(
 
     latest = await preview()
     assert (latest["last_message_body"], latest["last_message_type"]) == ("Sticker", "sticker")
+    assert latest["last_message_seq"] == history[-1]["seq"]
     authored = await send(b, bc, body="Sticker")
     assert authored.status_code == 201
     message_url = f"{API}/messages/{authored.json()['id']}"
@@ -138,10 +139,32 @@ async def test_profile_directory_and_rich_messages_between_accounts(
     assert revised["last_seq"] == latest["last_seq"]
     assert revised["last_message_body"] == "Revised"
     assert revised["last_message_edited_at"] == edit.json()["edited_at"]
+    assert (await client.put(f"{message_url}/pin", headers=auth(b))).status_code == 204
+    read = await client.put(
+        f"{API}/conversations/{bc}/read", headers=auth(c), json={"seq": revised["last_seq"]}
+    )
+    assert read.status_code == 204, read.text
     assert (await client.delete(message_url, headers=auth(b))).status_code == 204
     latest = await preview()
-    assert latest["last_message_body"] == "Message deleted"
-    assert latest["last_message_type"] == "deleted"
+    assert (latest["last_message_body"], latest["last_message_type"]) == ("Sticker", "sticker")
+    assert latest["last_message_seq"] == history[-1]["seq"]
+    assert latest["last_seq"] == latest["last_read_seq"] == revised["last_seq"]
+    pinned = await client.get(f"{API}/conversations/{bc}/pinned", headers=auth(c))
+    assert pinned.json() == []
+
+    for item in history:
+        assert (
+            await client.delete(f"{API}/messages/{item['id']}", headers=auth(b))
+        ).status_code == 204
+    inbox = (await client.get(f"{API}/conversations", headers=auth(c))).json()
+    empty = next(chat for chat in inbox if chat["id"] == bc)
+    assert empty["last_seq"] == empty["last_read_seq"] == revised["last_seq"]
+    assert empty["last_message_seq"] == 0
+    assert (empty["last_message_body"], empty["last_message_type"], empty["last_message_at"]) == (
+        None,
+        None,
+        None,
+    )
     outsider.status = "pending_approval"
     await db.commit()
     assert (await client.get(API + "/search", headers=auth(a), params={"q": "parsa"})).json() == []

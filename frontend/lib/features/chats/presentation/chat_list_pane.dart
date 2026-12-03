@@ -4,29 +4,65 @@ import 'package:go_router/go_router.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/media/media_thumbnail.dart';
+import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_icon_button.dart';
+import 'package:university_messenger/core/widgets/app_tabs.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/chats/chat_strings.dart';
 import 'package:university_messenger/features/chats/domain/chat_models.dart';
+import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+
+enum ChatCategory {
+  personal(Icons.chat_bubble_outline_rounded),
+  groups(Icons.group_rounded),
+  channels(Icons.campaign_rounded),
+  academic(Icons.school_rounded);
+
+  const ChatCategory(this.icon);
+
+  final IconData icon;
+
+  bool matches(ChatConversation conversation) => switch (this) {
+    personal =>
+      conversation.type == ConversationType.dm && !conversation.isSavedMessages,
+    groups => conversation.type == ConversationType.group,
+    channels =>
+      conversation.type == ConversationType.channel &&
+          !conversation.isProfessorChannel,
+    academic => conversation.isProfessorChannel,
+  };
+
+  String label(AppLocalizations l10n) => switch (this) {
+    personal => l10n.personalMessages,
+    groups => l10n.groups,
+    channels => l10n.channels,
+    academic => l10n.academicChannels,
+  };
+
+  (String, String) emptyMessage(AppLocalizations l10n) => switch (this) {
+    personal => (l10n.noChats, l10n.noChatsBody),
+    groups => (l10n.noGroups, l10n.noGroupsBody),
+    channels => (l10n.noChannels, l10n.noChannelsBody),
+    academic => (l10n.noAcademicChannels, l10n.noAcademicChannelsBody),
+  };
+}
 
 class ChatListPane extends ConsumerStatefulWidget {
   const ChatListPane({
     required this.onSelected,
     this.selectedConversationId,
-    this.onMenu,
+    this.navigationMenu,
+    this.onUniversityServices,
     this.searchOnly = false,
-    this.match,
-    this.emptyTitle,
-    this.emptyBody,
     super.key,
   });
 
   final ValueChanged<String> onSelected;
   final String? selectedConversationId;
-  final VoidCallback? onMenu;
+  final Widget? navigationMenu;
+  final VoidCallback? onUniversityServices;
   final bool searchOnly;
-  final bool Function(ChatConversation)? match;
-  final String? emptyTitle;
-  final String? emptyBody;
 
   @override
   ConsumerState<ChatListPane> createState() => _ChatListPaneState();
@@ -44,120 +80,179 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final query = widget.searchOnly ? ref.watch(chatSearchProvider).trim() : '';
-    final searching = query.isNotEmpty;
-    final conversations = searching
-        ? ref.watch(chatSearchResultsProvider)
-        : widget.searchOnly
-        ? null
-        : ref.watch(conversationsProvider);
+    final searchOnly = widget.searchOnly;
     final initialization = ref.watch(chatInitializationProvider);
-    final account = ref.watch(authControllerProvider).state.account;
+    final colors = Theme.of(context).colorScheme;
+    final canFindById =
+        searchOnly &&
+        ref.watch(authControllerProvider).state.account?.role.canChat == true;
+
+    Widget buildList(
+      AsyncValue<List<ChatConversation>> conversations, {
+      ChatCategory? category,
+    }) {
+      return conversations.when(
+        loading: () => const Center(child: shadcn.CircularProgressIndicator()),
+        error: (_, _) =>
+            _ListNotice(icon: Icons.cloud_off_rounded, title: l10n.syncError),
+        data: (items) {
+          final list = category == null
+              ? items
+              : items.where(category.matches).toList();
+          if (list.isEmpty) {
+            final (title, body) =
+                category?.emptyMessage(l10n) ?? (l10n.noSearchResults, null);
+            return _ListNotice(
+              icon: category == null
+                  ? Icons.search_off_rounded
+                  : Icons.chat_bubble_outline_rounded,
+              title: title,
+              body: body,
+            );
+          }
+          return RefreshIndicator(
+            onRefresh: ref.read(chatRepositoryProvider).refreshConversations,
+            child: ListView.builder(
+              key: category == null
+                  ? null
+                  : PageStorageKey<ChatCategory>(category),
+              // Adjacent pages can be visible at the same time.
+              primary: category == null ? null : false,
+              physics: const AlwaysScrollableScrollPhysics(),
+              itemCount: list.length,
+              itemBuilder: (context, index) {
+                final item = list[index];
+                return _ConversationTile(
+                  conversation: item,
+                  selected: widget.selectedConversationId == item.id,
+                  onTap: () => widget.onSelected(item.id),
+                );
+              },
+            ),
+          );
+        },
+      );
+    }
+
+    final Widget body;
+    if (searchOnly) {
+      final query = ref.watch(chatSearchProvider).trim();
+      body = query.isEmpty
+          ? _ListNotice(icon: Icons.search_rounded, title: l10n.searchChats)
+          : buildList(ref.watch(chatSearchResultsProvider));
+    } else {
+      final conversations = ref.watch(conversationsProvider);
+      body = TabBarView(
+        children: [
+          for (final category in ChatCategory.values)
+            Builder(
+              key: ValueKey(category),
+              builder: (_) => buildList(conversations, category: category),
+            ),
+        ],
+      );
+    }
+
     void setSearchQuery(String value) {
       ref.read(chatSearchProvider.notifier).state = value;
     }
 
-    return Material(
-      color: Theme.of(context).colorScheme.surface,
+    return ColoredBox(
+      color: colors.surface,
       child: Column(
         children: [
           SizedBox(
-            height: 72,
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12),
-              child: widget.searchOnly
-                  ? Center(
-                      child: Semantics(
-                        label: l10n.searchChats,
-                        child: shadcn.TextField(
-                          controller: _searchController,
-                          autofocus: true,
-                          keyboardType: TextInputType.text,
-                          textInputAction: TextInputAction.search,
-                          placeholder: ExcludeSemantics(
-                            child: Text(
-                              l10n.searchChats,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ),
-                          padding: const EdgeInsetsDirectional.only(start: 14),
-                          features: [
-                            const shadcn.InputLeadingFeature(
-                              Icon(shadcn.LucideIcons.search, size: 20),
-                            ),
-                            shadcn.InputTrailingFeature(
-                              Tooltip(
-                                message: l10n.clearSearch,
-                                child: SizedBox.square(
-                                  dimension: 48,
-                                  child: shadcn.IconButton.ghost(
-                                    onPressed: () {
-                                      _searchController.clear();
-                                      setSearchQuery('');
-                                    },
-                                    icon: const Icon(
-                                      shadcn.LucideIcons.x,
-                                      size: 20,
-                                    ),
-                                  ),
+            height: IslandAppBar.height,
+            child: searchOnly
+                ? Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 12),
+                    child: Row(
+                      spacing: 8,
+                      children: [
+                        Expanded(
+                          child: Semantics(
+                            label: l10n.searchChats,
+                            child: shadcn.TextField(
+                              controller: _searchController,
+                              autofocus: true,
+                              keyboardType: TextInputType.text,
+                              textInputAction: TextInputAction.search,
+                              placeholder: ExcludeSemantics(
+                                child: Text(
+                                  l10n.searchChats,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                            ),
-                          ],
-                          onChanged: setSearchQuery,
-                        ),
-                      ),
-                    )
-                  : Row(
-                      children: [
-                        Tooltip(
-                          message: l10n.chatNavigation,
-                          child: SizedBox.square(
-                            dimension: 48,
-                            child: shadcn.IconButton.ghost(
-                              onPressed: widget.onMenu,
-                              icon: const Icon(
-                                shadcn.LucideIcons.menu,
-                                size: 22,
+                              borderRadius: BorderRadius.circular(24),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 12,
                               ),
+                              features: const [
+                                shadcn.InputLeadingFeature(
+                                  Icon(shadcn.LucideIcons.search, size: 20),
+                                ),
+                              ],
+                              onChanged: setSearchQuery,
                             ),
                           ),
                         ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Text(
-                            l10n.chats,
-                            style: Theme.of(context).textTheme.headlineSmall
-                                ?.copyWith(fontWeight: FontWeight.w800),
-                          ),
-                        ),
-                        Tooltip(
-                          message: l10n.searchChats,
-                          child: SizedBox.square(
-                            dimension: 48,
-                            child: shadcn.IconButton.ghost(
-                              onPressed: () => context.push('/home/search'),
-                              icon: const Icon(
-                                shadcn.LucideIcons.search,
-                                size: 22,
-                              ),
-                            ),
+                        ToolbarAction(
+                          child: AppIconButton(
+                            tooltip: l10n.clearSearch,
+                            onPressed: () {
+                              _searchController.clear();
+                              setSearchQuery('');
+                            },
+                            icon: const Icon(shadcn.LucideIcons.x, size: 20),
                           ),
                         ),
                       ],
                     ),
-            ),
+                  )
+                : CenteredToolbar(
+                    leading: [
+                      if (widget.navigationMenu case final menu?)
+                        ToolbarAction(child: menu),
+                    ],
+                    title: ToolbarTitle(
+                      child: Text(
+                        l10n.chats,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.headlineSmall
+                            ?.copyWith(fontWeight: FontWeight.w800),
+                      ),
+                    ),
+                    actions: [
+                      if (widget.onUniversityServices case final openServices?)
+                        ToolbarAction(
+                          child: AppIconButton(
+                            tooltip: l10n.universityServices,
+                            onPressed: openServices,
+                            icon: const Icon(Icons.account_balance_outlined),
+                          ),
+                        ),
+                      ToolbarAction(
+                        child: AppIconButton(
+                          tooltip: l10n.searchChats,
+                          onPressed: () => context.push('/home/search'),
+                          icon: const Icon(shadcn.LucideIcons.search, size: 22),
+                        ),
+                      ),
+                    ],
+                  ),
           ),
-          Divider(
-            height: 1,
-            color: Theme.of(context).colorScheme.outlineVariant,
-          ),
-          if (widget.searchOnly && account?.role.canChat == true)
-            ListTile(
+          if (searchOnly)
+            const shadcn.Divider()
+          else
+            _ChatCategoryBar(labels: l10n),
+          if (canFindById)
+            AppActionRow(
               leading: const Icon(Icons.alternate_email),
               title: Text(context.l10n.findById),
-              onTap: () => context.push(
+              onPressed: () => context.push(
                 Uri(
                   path: '/home/find',
                   queryParameters: {'q': _searchController.text},
@@ -165,71 +260,40 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
               ),
             ),
           if (initialization.hasError)
-            MaterialBanner(
-              content: Text(context.l10n.syncError),
+            shadcn.Alert(
               leading: const Icon(Icons.cloud_off_rounded),
-              actions: [
-                TextButton(
-                  onPressed: () => ref.invalidate(chatInitializationProvider),
-                  child: Text(context.l10n.retry),
-                ),
-              ],
+              title: Text(context.l10n.syncError),
+              content: shadcn.GhostButton(
+                onPressed: () => ref.invalidate(chatInitializationProvider),
+                child: Text(context.l10n.retry),
+              ),
             ),
-          Expanded(
-            child: widget.searchOnly && !searching
-                ? _ListNotice(
-                    icon: Icons.search_rounded,
-                    title: context.l10n.searchChats,
-                  )
-                : conversations!.when(
-                    loading: () =>
-                        const Center(child: CircularProgressIndicator()),
-                    error: (_, _) => _ListNotice(
-                      icon: Icons.cloud_off_rounded,
-                      title: context.l10n.syncError,
-                    ),
-                    data: (items) {
-                      final list = items.where((item) {
-                        return widget.match == null || widget.match!(item);
-                      }).toList();
-                      if (list.isEmpty) {
-                        return _ListNotice(
-                          icon: searching
-                              ? Icons.search_off_rounded
-                              : Icons.chat_bubble_outline_rounded,
-                          title: searching
-                              ? context.l10n.noSearchResults
-                              : (widget.emptyTitle ?? context.l10n.noChats),
-                          body: searching
-                              ? null
-                              : (widget.emptyBody ?? context.l10n.noChatsBody),
-                        );
-                      }
-                      return RefreshIndicator(
-                        onRefresh: ref
-                            .read(chatRepositoryProvider)
-                            .refreshConversations,
-                        child: ListView.builder(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          itemCount: list.length,
-                          itemBuilder: (context, index) {
-                            final item = list[index];
-                            return _ConversationTile(
-                              conversation: item,
-                              selected:
-                                  widget.selectedConversationId == item.id,
-                              onTap: () => widget.onSelected(item.id),
-                            );
-                          },
-                        ),
-                      );
-                    },
-                  ),
-          ),
+          Expanded(child: body),
         ],
       ),
     );
   }
+}
+
+class _ChatCategoryBar extends StatelessWidget {
+  const _ChatCategoryBar({required this.labels});
+
+  final AppLocalizations labels;
+
+  @override
+  Widget build(BuildContext context) => AppSwipeTabs(
+    tabs: [
+      for (final category in ChatCategory.values)
+        Column(
+          mainAxisSize: MainAxisSize.min,
+          spacing: 2,
+          children: [
+            Icon(category.icon, size: 18),
+            Text(category.label(labels), maxLines: 1),
+          ],
+        ),
+    ],
+  );
 }
 
 class _ConversationTile extends StatelessWidget {
@@ -247,12 +311,12 @@ class _ConversationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    return ListTile(
+    return AppActionRow(
       selected: selected,
-      selectedTileColor: scheme.primaryContainer.withValues(alpha: 0.55),
-      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-      minVerticalPadding: 8,
-      leading: conversation.type == ConversationType.dm &&
+      showCheck: false,
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      leading:
+          conversation.type == ConversationType.dm &&
               conversation.peerId != null
           ? PresenceAvatar(
               userId: conversation.peerId!,
@@ -303,7 +367,7 @@ class _ConversationTile extends StatelessWidget {
       trailing: SizedBox(
         width: 64,
         child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.end,
           children: [
             if (conversation.lastMessageAt != null)
@@ -340,7 +404,7 @@ class _ConversationTile extends StatelessWidget {
           ],
         ),
       ),
-      onTap: onTap,
+      onPressed: onTap,
     );
   }
 }
@@ -378,15 +442,6 @@ class _ListNotice extends StatelessWidget {
       ),
     );
   }
-}
-
-String _initials(String value) {
-  final parts = value.trim().split(RegExp(r'\s+'));
-  return parts
-      .where((part) => part.isNotEmpty)
-      .take(2)
-      .map((part) => part[0])
-      .join();
 }
 
 Color _avatarColor(String id, ColorScheme scheme) {

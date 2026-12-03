@@ -57,7 +57,7 @@ class LiveKitCallMediaAdapter extends CallMediaAdapter {
       }
       await participant.setMicrophoneEnabled(true);
       await participant.setCameraEnabled(video);
-      await room.setSpeakerOn(video);
+      await AudioManager.instance.setSpeakerOutputPreferred(video);
       _microphoneEnabled = true;
       _cameraEnabled = video;
       _speakerEnabled = video;
@@ -109,7 +109,9 @@ class LiveKitCallMediaAdapter extends CallMediaAdapter {
 
   @override
   Future<void> setSpeakerEnabled(bool enabled) async {
-    await _room?.setSpeakerOn(enabled);
+    if (_room != null) {
+      await AudioManager.instance.setSpeakerOutputPreferred(enabled);
+    }
     _speakerEnabled = enabled;
     notifyListeners();
   }

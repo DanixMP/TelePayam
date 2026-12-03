@@ -1,8 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/inline_error.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
+import 'package:university_messenger/features/auth/domain/account.dart';
+import 'package:university_messenger/features/reports/reports.dart';
+import 'package:university_messenger/features/settings/appearance_screen.dart';
+import 'package:university_messenger/features/settings/privacy_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -38,13 +46,16 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final l10n = context.l10n;
     final settings = ref.watch(settingsControllerProvider);
     final textTheme = Theme.of(context).textTheme;
-    final canPop = context.canPop();
+    final account = ref.watch(authControllerProvider).state.account;
+    final isActive = account?.status == AccountStatus.active;
     return Scaffold(
-      appBar: AppBar(
+      appBar: IslandAppBar(
         title: Text(l10n.settings),
-        leading: canPop
-            ? null
-            : BackButton(onPressed: () => context.go('/welcome')),
+        leading: AppBackButton(
+          onPressed: () => context.canPop()
+              ? context.pop()
+              : context.go(isActive ? '/home' : '/welcome'),
+        ),
       ),
       body: SafeArea(
         top: false,
@@ -64,65 +75,84 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   child: Text(l10n.language, style: textTheme.titleMedium),
                 ),
                 const SizedBox(height: 8),
-                RadioGroup<Locale>(
-                  groupValue: settings.locale,
-                  onChanged: (locale) {
-                    if (locale != null) _save(() => settings.setLocale(locale));
-                  },
+                shadcn.Card(
+                  theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
                   child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      RadioListTile(
-                        value: const Locale('fa'),
-                        enabled: !_saving,
-                        title: Text(l10n.persian),
-                        secondary: const Icon(Icons.language_outlined),
-                      ),
-                      RadioListTile(
-                        value: const Locale('en'),
-                        enabled: !_saving,
-                        title: Text(l10n.english),
-                        secondary: const Icon(Icons.language_outlined),
-                      ),
+                      for (final (locale, label) in [
+                        (const Locale('fa'), l10n.persian),
+                        (const Locale('en'), l10n.english),
+                      ])
+                        AppActionRow(
+                          title: Text(label),
+                          selected: locale == settings.locale,
+                          onPressed: _saving
+                              ? null
+                              : () => _save(() => settings.setLocale(locale)),
+                        ),
                     ],
                   ),
                 ),
-                const SizedBox(height: 12),
-                const Divider(),
-                const SizedBox(height: 16),
-                Semantics(
-                  header: true,
-                  child: Text(l10n.appearance, style: textTheme.titleMedium),
-                ),
-                const SizedBox(height: 8),
-                RadioGroup<ThemeMode>(
-                  groupValue: settings.themeMode,
-                  onChanged: (mode) {
-                    if (mode != null) _save(() => settings.setThemeMode(mode));
-                  },
-                  child: Column(
-                    children: [
-                      RadioListTile(
-                        value: ThemeMode.system,
-                        enabled: !_saving,
-                        title: Text(l10n.systemTheme),
-                        subtitle: Text(l10n.systemThemeDescription),
-                        secondary: const Icon(Icons.brightness_auto_outlined),
-                      ),
-                      RadioListTile(
-                        value: ThemeMode.light,
-                        enabled: !_saving,
-                        title: Text(l10n.lightTheme),
-                        secondary: const Icon(Icons.light_mode_outlined),
-                      ),
-                      RadioListTile(
-                        value: ThemeMode.dark,
-                        enabled: !_saving,
-                        title: Text(l10n.darkTheme),
-                        secondary: const Icon(Icons.dark_mode_outlined),
-                      ),
-                    ],
+                const SizedBox(height: 20),
+                shadcn.Card(
+                  theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
+                  child: AppActionRow(
+                    leading: const Icon(shadcn.LucideIcons.palette, size: 20),
+                    title: Text(l10n.appearance),
+                    subtitle: Text(
+                      themePresetLabel(l10n, settings.themePreset),
+                    ),
+                    trailing: const _SettingsArrow(),
+                    onPressed: () => context.push(AppearanceScreen.path),
                   ),
                 ),
+                if (isActive) ...[
+                  const SizedBox(height: 12),
+                  shadcn.Card(
+                    theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
+                    child: AppActionRow(
+                      leading: const Icon(shadcn.LucideIcons.lock, size: 20),
+                      title: Text(l10n.privacy),
+                      trailing: const _SettingsArrow(),
+                      onPressed: () => context.push(PrivacyScreen.path),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Semantics(
+                    header: true,
+                    child: Text(l10n.reports, style: textTheme.titleMedium),
+                  ),
+                  const SizedBox(height: 8),
+                  shadcn.Card(
+                    theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        AppActionRow(
+                          leading: const Icon(
+                            shadcn.LucideIcons.flag,
+                            size: 20,
+                          ),
+                          title: Text(l10n.reportMyReportsTitle),
+                          trailing: const _SettingsArrow(),
+                          onPressed: () => context.push(MyReportsScreen.path),
+                        ),
+                        if (account?.role == UserRole.moderator)
+                          AppActionRow(
+                            leading: const Icon(
+                              shadcn.LucideIcons.shield,
+                              size: 20,
+                            ),
+                            title: Text(l10n.reportModerationQueue),
+                            trailing: const _SettingsArrow(),
+                            onPressed: () =>
+                                context.push(ModeratorQueueScreen.path),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -130,4 +160,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       ),
     );
   }
+}
+
+class _SettingsArrow extends StatelessWidget {
+  const _SettingsArrow();
+
+  @override
+  Widget build(BuildContext context) => Icon(
+    Directionality.of(context) == TextDirection.rtl
+        ? shadcn.LucideIcons.chevronLeft
+        : shadcn.LucideIcons.chevronRight,
+    size: 18,
+    color: Theme.of(context).colorScheme.onSurfaceVariant,
+  );
 }

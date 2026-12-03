@@ -80,6 +80,8 @@ class MessageOut(BaseModel):
     silent: bool
     attachment_ids: list[UUID] = Field(default_factory=list)
     reactions: dict[str, int] = Field(default_factory=dict)
+    my_reaction: str | None = None
+    reaction_version: int = 0
     poll: PollOut | None = None
     edited_at: datetime | None
     deleted_at: datetime | None

@@ -1,5 +1,7 @@
 import 'package:university_messenger/features/chats/domain/chat_models.dart';
 
+typedef GifLibrary = ({List<String> saved, List<String> featured});
+
 abstract interface class ChatRepository {
   Stream<List<ChatConversation>> watchConversations({
     String query = '',
@@ -7,6 +9,7 @@ abstract interface class ChatRepository {
     String? Function(ChatMessage)? messageSearchText,
   });
   Stream<List<ChatMessage>> watchMessages(String conversationId);
+  Stream<List<ChatMessage>> watchPinned(String conversationId);
   Stream<Set<String>> watchTypingUsers(String conversationId);
   Stream<int> watchPeerReadSequence(String conversationId);
 
@@ -42,7 +45,9 @@ abstract interface class ChatRepository {
   Future<List<ChatSticker>> listFavoriteStickers();
   Future<List<ChatSticker>> listRecentStickers();
   Future<void> markStickerRecent(String stickerId);
-  Future<List<String>> listSavedGifs();
+  Future<void> addSticker(String mediaId);
+  Future<GifLibrary> listGifs();
+  Future<void> setGifSaved(String mediaId, bool saved);
   Future<void> retryMessage(String clientMessageId);
   Future<void> markRead(String conversationId, int sequence);
   void setTyping(String conversationId, bool typing);

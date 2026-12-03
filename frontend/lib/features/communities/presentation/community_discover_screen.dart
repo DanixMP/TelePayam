@@ -2,7 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_dialog.dart';
+import 'package:university_messenger/core/widgets/app_form_fields.dart';
+import 'package:university_messenger/core/widgets/app_icon_button.dart';
+import 'package:university_messenger/core/widgets/app_menu_button.dart';
+import 'package:university_messenger/core/widgets/app_tabs.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/communities/data/community_api.dart';
 import 'package:university_messenger/features/communities/domain/community_models.dart';
@@ -46,6 +54,7 @@ class _CommunityDiscoverScreenState
   }
 
   Future<void> _load() async {
+    _debounce?.cancel();
     setState(() {
       _loading = true;
       _error = null;
@@ -95,41 +104,36 @@ class _CommunityDiscoverScreenState
   }
 
   Future<void> _joinWithInvite() async {
-    final controller = TextEditingController();
+    var invite = '';
     final token = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(context.l10n.communityJoinWithInvite),
-        content: TextField(
-          controller: controller,
+        content: AppTextFormField(
+          label: context.l10n.communityInviteToken,
+          placeholder: context.l10n.communityPasteInvite,
           autofocus: true,
           autocorrect: false,
-          textCapitalization: TextCapitalization.none,
           textDirection: TextDirection.ltr,
-          decoration: InputDecoration(
-            labelText: context.l10n.communityInviteToken,
-            hintText: context.l10n.communityPasteInvite,
-          ),
+          onChanged: (value) => invite = value.trim(),
           onSubmitted: (value) {
             if (value.trim().isNotEmpty) Navigator.pop(context, value.trim());
           },
         ),
         actions: [
-          TextButton(
+          shadcn.GhostButton(
             onPressed: () => Navigator.pop(context),
             child: Text(context.l10n.cancel),
           ),
-          FilledButton(
+          shadcn.PrimaryButton(
             onPressed: () {
-              final value = controller.text.trim();
-              if (value.isNotEmpty) Navigator.pop(context, value);
+              if (invite.isNotEmpty) Navigator.pop(context, invite);
             },
             child: Text(context.l10n.communityJoin),
           ),
         ],
       ),
     );
-    controller.dispose();
     if (token == null || !mounted) return;
     setState(() => _joiningInvite = true);
     try {
@@ -183,42 +187,36 @@ class _CommunityDiscoverScreenState
     final role = account?.role;
     final roleAllowed = role == UserRole.student || role == UserRole.professor;
     return Scaffold(
-      appBar: AppBar(
+      appBar: IslandAppBar(
         title: Text(l10n.discoverCommunities),
         actions: [
           if (roleAllowed)
-            IconButton(
+            AppIconButton(
               tooltip: l10n.communityJoinWithInvite,
               onPressed: _joiningInvite ? null : _joinWithInvite,
               icon: _joiningInvite
                   ? const SizedBox.square(
                       dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: shadcn.CircularProgressIndicator(strokeWidth: 2),
                     )
                   : const Icon(Icons.add_link_rounded),
             ),
           if (roleAllowed)
-            PopupMenuButton<CommunityCreationKind>(
+            AppMenuButton<CommunityCreationKind>(
               tooltip: l10n.communityCreate,
               icon: const Icon(Icons.add_rounded),
               onSelected: _openCreate,
-              itemBuilder: (context) => [
+              items: [
                 if (role == UserRole.student)
-                  PopupMenuItem(
+                  (
                     value: CommunityCreationKind.group,
-                    child: ListTile(
-                      contentPadding: EdgeInsets.zero,
-                      leading: const Icon(Icons.groups_rounded),
-                      title: Text(l10n.communityStudentGroup),
-                    ),
+                    icon: Icons.groups_rounded,
+                    label: l10n.communityStudentGroup,
                   ),
-                PopupMenuItem(
+                (
                   value: CommunityCreationKind.channel,
-                  child: ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    leading: const Icon(Icons.campaign_rounded),
-                    title: Text(l10n.channel),
-                  ),
+                  icon: Icons.campaign_rounded,
+                  label: l10n.channel,
                 ),
               ],
             ),
@@ -240,56 +238,61 @@ class _CommunityDiscoverScreenState
                       16,
                       8,
                     ),
-                    child: SearchBar(
-                      controller: _searchController,
-                      hintText: l10n.communitySearch,
-                      leading: const Icon(Icons.search_rounded),
-                      trailing: [
-                        if (_searchController.text.isNotEmpty)
-                          IconButton(
-                            tooltip: l10n.clearSearch,
-                            onPressed: () {
-                              _searchController.clear();
-                              _load();
-                            },
-                            icon: const Icon(Icons.close_rounded),
+                    child: Semantics(
+                      label: l10n.communitySearch,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: shadcn.TextField(
+                          controller: _searchController,
+                          placeholder: ExcludeSemantics(
+                            child: Text(l10n.communitySearch),
                           ),
-                      ],
-                      onChanged: (value) {
-                        setState(() {});
-                        _searchChanged(value);
-                      },
-                      onSubmitted: (_) => _load(),
+                          textInputAction: TextInputAction.search,
+                          padding: const EdgeInsetsDirectional.only(
+                            start: 14,
+                            end: 4,
+                          ),
+                          features: [
+                            const shadcn.InputLeadingFeature(
+                              Icon(Icons.search_rounded),
+                            ),
+                            if (_searchController.text.isNotEmpty)
+                              shadcn.InputTrailingFeature(
+                                AppIconButton(
+                                  tooltip: l10n.clearSearch,
+                                  onPressed: () {
+                                    _searchController.clear();
+                                    _load();
+                                  },
+                                  icon: const Icon(Icons.close_rounded),
+                                ),
+                              ),
+                          ],
+                          onChanged: (value) {
+                            setState(() {});
+                            _searchChanged(value);
+                          },
+                          onSubmitted: (_) => _load(),
+                        ),
+                      ),
                     ),
                   ),
                   Padding(
                     padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 8),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: SegmentedButton<bool>(
-                        segments: [
-                          ButtonSegment(
-                            value: false,
-                            icon: const Icon(Icons.public_rounded),
-                            label: Text(l10n.communityAllPublic),
-                          ),
-                          ButtonSegment(
-                            value: true,
-                            icon: const Icon(Icons.school_rounded),
-                            label: Text(l10n.communityProfessorChannels),
-                          ),
-                        ],
-                        selected: {_professorChannelsOnly},
-                        onSelectionChanged: (selection) {
-                          setState(
-                            () => _professorChannelsOnly = selection.first,
-                          );
-                          _load();
-                        },
-                      ),
+                    child: AppTabs(
+                      tabs: [
+                        Text(l10n.communityAllPublic),
+                        Text(l10n.communityProfessorChannels),
+                      ],
+                      index: _professorChannelsOnly ? 1 : 0,
+                      onChanged: (index) {
+                        setState(() => _professorChannelsOnly = index == 1);
+                        _load();
+                      },
                     ),
                   ),
-                  if (_loading) const LinearProgressIndicator(minHeight: 2),
+                  if (_loading)
+                    const shadcn.LinearProgressIndicator(minHeight: 2),
                   Expanded(child: _buildResults()),
                 ],
               ),
@@ -328,49 +331,59 @@ class _CommunityDiscoverScreenState
         itemBuilder: (context, index) {
           final conversation = items[index];
           final joining = _joining.contains(conversation.id);
-          return Card(
-            elevation: 0,
-            color: Theme.of(context).colorScheme.surfaceContainerLow,
-            clipBehavior: Clip.antiAlias,
-            child: ListTile(
-              minTileHeight: 82,
-              leading: CommunityAvatar(conversation: conversation),
-              title: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      communityTitle(context, conversation),
+          return shadcn.Card(
+            padding: const EdgeInsetsDirectional.fromSTEB(4, 4, 12, 4),
+            child: Row(
+              spacing: 8,
+              children: [
+                Expanded(
+                  child: AppActionRow(
+                    onPressed: () => _openInfo(conversation),
+                    leading: CommunityAvatar(conversation: conversation),
+                    title: Row(
+                      spacing: 6,
+                      children: [
+                        Flexible(
+                          child: Text(
+                            communityTitle(context, conversation),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                        if (conversation.isProfessorChannel)
+                          const Icon(Icons.verified_rounded, size: 18),
+                      ],
+                    ),
+                    subtitle: Text(
+                      [
+                        if (conversation.handle != null)
+                          '\u2066@${conversation.handle}\u2069',
+                        l10n.membersCount(conversation.memberCount),
+                      ].join(' · '),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    trailing: conversation.isMember
+                        ? const Icon(Icons.navigate_next_rounded)
+                        : null,
                   ),
-                  if (conversation.isProfessorChannel) ...[
-                    const SizedBox(width: 6),
-                    const Icon(Icons.verified_rounded, size: 18),
-                  ],
-                ],
-              ),
-              subtitle: Text(
-                [
-                  if (conversation.handle != null)
-                    '\u2066@${conversation.handle}\u2069',
-                  l10n.membersCount(conversation.memberCount),
-                ].join(' · '),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              trailing: conversation.isMember
-                  ? const Icon(Icons.navigate_next_rounded)
-                  : FilledButton.tonal(
+                ),
+                if (!conversation.isMember)
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: shadcn.SecondaryButton(
                       onPressed: joining ? null : () => _join(conversation),
                       child: joining
                           ? const SizedBox.square(
                               dimension: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
+                              child: shadcn.CircularProgressIndicator(
+                                strokeWidth: 2,
+                              ),
                             )
                           : Text(l10n.communityJoin),
                     ),
-              onTap: () => _openInfo(conversation),
+                  ),
+              ],
             ),
           );
         },

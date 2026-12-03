@@ -2,7 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_icon_button.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/communities/data/community_api.dart';
 import 'package:university_messenger/features/communities/domain/community_models.dart';
@@ -148,10 +152,10 @@ class _CommunityInfoScreenState extends ConsumerState<CommunityInfoScreen> {
     final l10n = context.l10n;
     final conversation = _conversation;
     return Scaffold(
-      appBar: AppBar(
+      appBar: IslandAppBar(
         title: Text(l10n.communityInfo),
         actions: [
-          IconButton(
+          AppIconButton(
             tooltip: l10n.refresh,
             onPressed: _loading ? null : _load,
             icon: const Icon(Icons.refresh_rounded),
@@ -177,14 +181,10 @@ class _CommunityInfoScreenState extends ConsumerState<CommunityInfoScreen> {
                         _CommunityHeader(conversation: conversation),
                         if (conversation.underReview) ...[
                           const SizedBox(height: 16),
-                          Card(
-                            elevation: 0,
-                            color: Theme.of(context).colorScheme.errorContainer,
-                            child: ListTile(
-                              leading: const Icon(Icons.policy_rounded),
-                              title: Text(l10n.communityUnderReview),
-                              subtitle: Text(l10n.communityUnderReviewBody),
-                            ),
+                          shadcn.Alert.destructive(
+                            leading: const Icon(Icons.policy_rounded),
+                            title: Text(l10n.communityUnderReview),
+                            content: Text(l10n.communityUnderReviewBody),
                           ),
                         ],
                         const SizedBox(height: 24),
@@ -195,24 +195,20 @@ class _CommunityInfoScreenState extends ConsumerState<CommunityInfoScreen> {
                           style: Theme.of(context).textTheme.titleMedium,
                         ),
                         const SizedBox(height: 8),
-                        Card(
-                          elevation: 0,
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.surfaceContainerLow,
+                        shadcn.Card(
+                          padding: const EdgeInsets.all(4),
                           child: Column(
                             children: [
-                              ListTile(
+                              AppActionRow(
                                 leading: const Icon(
                                   Icons.people_outline_rounded,
                                 ),
                                 title: Text(l10n.members),
-                                trailing: Text(
-                                  MaterialLocalizations.of(
-                                    context,
-                                  ).formatDecimal(conversation.memberCount),
+                                subtitle: Text(
+                                  MaterialLocalizations.of(context)
+                                      .formatDecimal(conversation.memberCount),
                                 ),
-                                onTap: conversation.isMember
+                                onPressed: conversation.isMember
                                     ? () => Navigator.of(context).push(
                                         MaterialPageRoute<void>(
                                           builder: (_) =>
@@ -223,49 +219,53 @@ class _CommunityInfoScreenState extends ConsumerState<CommunityInfoScreen> {
                                       )
                                     : null,
                               ),
-                              const Divider(height: 1),
-                              ListTile(
-                                leading: Icon(
+                              for (final (icon, label, value) in [
+                                (
                                   conversation.visibility ==
                                           CommunityVisibility.public
                                       ? Icons.public_rounded
                                       : Icons.lock_outline_rounded,
-                                ),
-                                title: Text(l10n.visibility),
-                                trailing: Text(
-                                  conversation.visibility ==
-                                          CommunityVisibility.public
-                                      ? l10n.publicVisibility
-                                      : l10n.privateVisibility,
-                                ),
-                              ),
-                              if (conversation.handle != null) ...[
-                                const Divider(height: 1),
-                                ListTile(
-                                  leading: const Icon(
-                                    Icons.alternate_email_rounded,
+                                  l10n.visibility,
+                                  Text(
+                                    conversation.visibility ==
+                                            CommunityVisibility.public
+                                        ? l10n.publicVisibility
+                                        : l10n.privateVisibility,
                                   ),
-                                  title: Text(l10n.username),
-                                  trailing: Text(
-                                    '@${conversation.handle}',
-                                    textDirection: TextDirection.ltr,
+                                ),
+                                if (conversation.handle case final handle?)
+                                  (
+                                    Icons.alternate_email_rounded,
+                                    l10n.username,
+                                    Text(
+                                      '@$handle',
+                                      textDirection: TextDirection.ltr,
+                                    ),
+                                  ),
+                                (
+                                  Icons.calendar_today_rounded,
+                                  l10n.created,
+                                  Text(
+                                    MaterialLocalizations.of(context)
+                                        .formatMediumDate(
+                                          conversation.createdAt.toLocal(),
+                                        ),
+                                  ),
+                                ),
+                              ]) ...[
+                                const shadcn.Divider(),
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 14,
+                                    vertical: 10,
+                                  ),
+                                  child: AppItemRow(
+                                    leading: Icon(icon),
+                                    title: Text(label),
+                                    subtitle: value,
                                   ),
                                 ),
                               ],
-                              const Divider(height: 1),
-                              ListTile(
-                                leading: const Icon(
-                                  Icons.calendar_today_rounded,
-                                ),
-                                title: Text(l10n.created),
-                                trailing: Text(
-                                  MaterialLocalizations.of(
-                                    context,
-                                  ).formatMediumDate(
-                                    conversation.createdAt.toLocal(),
-                                  ),
-                                ),
-                              ),
                             ],
                           ),
                         ),
@@ -276,29 +276,26 @@ class _CommunityInfoScreenState extends ConsumerState<CommunityInfoScreen> {
                             style: Theme.of(context).textTheme.titleMedium,
                           ),
                           const SizedBox(height: 8),
-                          Card(
-                            elevation: 0,
-                            color: Theme.of(
-                              context,
-                            ).colorScheme.surfaceContainerLow,
+                          shadcn.Card(
+                            padding: const EdgeInsets.all(4),
                             child: Column(
                               children: [
-                                ListTile(
+                                AppActionRow(
                                   leading: const Icon(Icons.edit_outlined),
                                   title: Text(l10n.communityDetailsAndSettings),
                                   trailing: const Icon(
                                     Icons.navigate_next_rounded,
                                   ),
-                                  onTap: _openEdit,
+                                  onPressed: _openEdit,
                                 ),
-                                const Divider(height: 1),
-                                ListTile(
+                                const shadcn.Divider(),
+                                AppActionRow(
                                   leading: const Icon(Icons.link_rounded),
                                   title: Text(l10n.communityInviteLinks),
                                   trailing: const Icon(
                                     Icons.navigate_next_rounded,
                                   ),
-                                  onTap: () => Navigator.of(context).push(
+                                  onPressed: () => Navigator.of(context).push(
                                     MaterialPageRoute<void>(
                                       builder: (_) => CommunityInvitesScreen(
                                         conversationId: conversation.id,
@@ -312,7 +309,7 @@ class _CommunityInfoScreenState extends ConsumerState<CommunityInfoScreen> {
                         ],
                         if (conversation.isMember) ...[
                           const SizedBox(height: 24),
-                          OutlinedButton.icon(
+                          shadcn.OutlineButton(
                             onPressed: () => Navigator.of(context).push(
                               MaterialPageRoute<void>(
                                 builder: (context) => SubmitReportScreen(
@@ -331,32 +328,31 @@ class _CommunityInfoScreenState extends ConsumerState<CommunityInfoScreen> {
                                 ),
                               ),
                             ),
-                            icon: const Icon(Icons.flag_outlined),
-                            label: Text(l10n.communityReport),
+                            leading: const Icon(Icons.flag_outlined),
+                            child: Text(l10n.communityReport),
                           ),
                           const SizedBox(height: 10),
-                          if (conversation.isOwner)
-                            OutlinedButton.icon(
-                              onPressed: _mutating ? null : _delete,
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Theme.of(
-                                  context,
-                                ).colorScheme.error,
-                              ),
-                              icon: const Icon(Icons.delete_outline_rounded),
-                              label: Text(l10n.communityDelete),
-                            )
-                          else
-                            OutlinedButton.icon(
-                              onPressed: _mutating ? null : _leave,
-                              style: OutlinedButton.styleFrom(
-                                foregroundColor: Theme.of(
-                                  context,
-                                ).colorScheme.error,
-                              ),
-                              icon: const Icon(Icons.logout_rounded),
-                              label: Text(l10n.communityLeave),
+                          shadcn.Button(
+                            style: const shadcn.ButtonStyle.outline()
+                                .withForegroundColor(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
+                            onPressed: _mutating
+                                ? null
+                                : conversation.isOwner
+                                ? _delete
+                                : _leave,
+                            leading: Icon(
+                              conversation.isOwner
+                                  ? Icons.delete_outline_rounded
+                                  : Icons.logout_rounded,
                             ),
+                            child: Text(
+                              conversation.isOwner
+                                  ? l10n.communityDelete
+                                  : l10n.communityLeave,
+                            ),
+                          ),
                         ],
                       ],
                     ),
@@ -364,7 +360,7 @@ class _CommunityInfoScreenState extends ConsumerState<CommunityInfoScreen> {
                   if (_loading || _mutating)
                     const Align(
                       alignment: AlignmentDirectional.topCenter,
-                      child: LinearProgressIndicator(minHeight: 2),
+                      child: shadcn.LinearProgressIndicator(minHeight: 2),
                     ),
                 ],
               ),
@@ -373,7 +369,9 @@ class _CommunityInfoScreenState extends ConsumerState<CommunityInfoScreen> {
   }
 
   Widget _buildMissingContent() {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) {
+      return const Center(child: shadcn.CircularProgressIndicator());
+    }
     return CommunityStateMessage(
       icon: Icons.cloud_off_rounded,
       title: context.l10n.communityLoadOneError,
@@ -390,26 +388,26 @@ class _CommunityInfoScreenState extends ConsumerState<CommunityInfoScreen> {
       final canJoin =
           conversation.type == CommunityType.channel ||
           accountRole == UserRole.student;
-      return FilledButton.icon(
+      return shadcn.PrimaryButton(
         onPressed: canJoin && !_mutating ? _join : null,
-        icon: const Icon(Icons.login_rounded),
-        label: Text(
+        leading: const Icon(Icons.login_rounded),
+        child: Text(
           canJoin ? l10n.communityJoinAction : l10n.communityCannotJoin,
         ),
       );
     }
     final open = widget.onOpenConversation;
     if (open == null) {
-      return FilledButton.tonalIcon(
+      return shadcn.SecondaryButton(
         onPressed: null,
-        icon: const Icon(Icons.forum_outlined),
-        label: Text(l10n.communityChatUnavailable),
+        leading: const Icon(Icons.forum_outlined),
+        child: Text(l10n.communityChatUnavailable),
       );
     }
-    return FilledButton.icon(
+    return shadcn.PrimaryButton(
       onPressed: () => open(conversation.id),
-      icon: const Icon(Icons.forum_rounded),
-      label: Text(l10n.communityOpenChat),
+      leading: const Icon(Icons.forum_rounded),
+      child: Text(l10n.communityOpenChat),
     );
   }
 }
@@ -433,9 +431,8 @@ class _CommunityHeader extends StatelessWidget {
               child: Text(
                 communityTitle(context, conversation),
                 textAlign: TextAlign.center,
-                style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                  fontWeight: FontWeight.w700,
-                ),
+                style: Theme.of(context).textTheme.headlineSmall
+                    ?.copyWith(fontWeight: FontWeight.w700),
               ),
             ),
             if (conversation.isProfessorChannel) ...[
@@ -449,9 +446,8 @@ class _CommunityHeader extends StatelessWidget {
           Text(
             '@${conversation.handle}',
             textDirection: TextDirection.ltr,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Theme.of(context).colorScheme.primary,
-            ),
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: Theme.of(context).colorScheme.primary),
           ),
         ],
         if (description != null && description.isNotEmpty) ...[
@@ -468,23 +464,23 @@ class _CommunityHeader extends StatelessWidget {
           spacing: 8,
           runSpacing: 8,
           children: [
-            Chip(
-              avatar: Icon(
+            shadcn.SecondaryBadge(
+              leading: Icon(
                 conversation.type == CommunityType.group
                     ? Icons.groups_rounded
                     : Icons.campaign_rounded,
                 size: 18,
               ),
-              label: Text(
+              child: Text(
                 conversation.type == CommunityType.group
                     ? context.l10n.group
                     : context.l10n.channel,
               ),
             ),
             if (conversation.isProfessorChannel)
-              Chip(
-                avatar: const Icon(Icons.school_rounded, size: 18),
-                label: Text(context.l10n.professor),
+              shadcn.OutlineBadge(
+                leading: const Icon(Icons.school_rounded, size: 18),
+                child: Text(context.l10n.professor),
               ),
           ],
         ),

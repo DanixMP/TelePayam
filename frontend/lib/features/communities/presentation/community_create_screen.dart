@@ -1,6 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/widgets/app_form_fields.dart';
+import 'package:university_messenger/core/widgets/app_tabs.dart';
+import 'package:university_messenger/core/widgets/async_primary_button.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/communities/data/community_api.dart';
 import 'package:university_messenger/features/communities/domain/community_models.dart';
@@ -102,7 +107,7 @@ class _CommunityCreateScreenState extends ConsumerState<CommunityCreateScreen> {
       );
     }
     return Scaffold(
-      appBar: AppBar(
+      appBar: IslandAppBar(
         title: Text(
           _kind == CommunityCreationKind.group
               ? l10n.communityCreateStudentGroup
@@ -116,85 +121,59 @@ class _CommunityCreateScreenState extends ConsumerState<CommunityCreateScreen> {
             padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 32),
             children: [
               if (canCreateGroup)
-                SegmentedButton<CommunityCreationKind>(
-                  segments: [
-                    ButtonSegment(
-                      value: CommunityCreationKind.group,
-                      icon: const Icon(Icons.groups_rounded),
-                      label: Text(l10n.communityStudentGroup),
-                    ),
-                    ButtonSegment(
-                      value: CommunityCreationKind.channel,
-                      icon: const Icon(Icons.campaign_rounded),
-                      label: Text(l10n.channel),
-                    ),
-                  ],
-                  selected: {_kind},
-                  onSelectionChanged: (selection) =>
-                      setState(() => _kind = selection.first),
+                AppTabs(
+                  tabs: [Text(l10n.communityStudentGroup), Text(l10n.channel)],
+                  index: _kind.index,
+                  onChanged: (index) => setState(
+                    () => _kind = CommunityCreationKind.values[index],
+                  ),
                 ),
               if (canCreateGroup) const SizedBox(height: 24),
-              TextFormField(
+              AppTextFormField(
                 controller: _titleController,
                 autofocus: true,
                 maxLength: 180,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  labelText: l10n.name,
-                  prefixIcon: const Icon(Icons.title_rounded),
-                ),
+                label: l10n.name,
                 validator: (value) => value == null || value.trim().isEmpty
                     ? l10n.enterName
                     : null,
               ),
               const SizedBox(height: 12),
-              TextFormField(
+              AppTextFormField(
                 controller: _descriptionController,
                 maxLength: 1000,
                 minLines: 3,
                 maxLines: 5,
                 textCapitalization: TextCapitalization.sentences,
-                decoration: InputDecoration(
-                  labelText: l10n.descriptionOptional,
-                  alignLabelWithHint: true,
-                  prefixIcon: const Icon(Icons.notes_rounded),
-                ),
+                label: l10n.descriptionOptional,
               ),
               const SizedBox(height: 4),
-              DropdownButtonFormField<CommunityVisibility>(
-                initialValue: _visibility,
-                decoration: InputDecoration(
-                  labelText: l10n.visibility,
-                  prefixIcon: const Icon(Icons.visibility_rounded),
-                ),
-                items: [
-                  DropdownMenuItem(
-                    value: CommunityVisibility.public,
-                    child: Text(l10n.publicVisibility),
-                  ),
-                  DropdownMenuItem(
-                    value: CommunityVisibility.private,
-                    child: Text(l10n.privateVisibility),
-                  ),
-                ],
+              AppSelect<CommunityVisibility>(
+                value: _visibility,
+                label: l10n.visibility,
+                options: CommunityVisibility.values,
+                optionLabel: (visibility) =>
+                    visibility == CommunityVisibility.public
+                    ? l10n.publicVisibility
+                    : l10n.privateVisibility,
                 onChanged: (value) =>
                     setState(() => _visibility = value ?? _visibility),
               ),
               const SizedBox(height: 20),
-              TextFormField(
+              AppTextFormField(
                 controller: _handleController,
                 maxLength: 32,
                 autocorrect: false,
                 textCapitalization: TextCapitalization.none,
-                decoration: InputDecoration(
-                  labelText: _visibility == CommunityVisibility.public
-                      ? l10n.username
-                      : l10n.handleOptional,
-                  prefixText: '@',
-                  helperText: _visibility == CommunityVisibility.public
-                      ? l10n.communityHandleRequired
-                      : null,
-                ),
+                textDirection: TextDirection.ltr,
+                leading: const Text('@'),
+                label: _visibility == CommunityVisibility.public
+                    ? l10n.username
+                    : l10n.handleOptional,
+                description: _visibility == CommunityVisibility.public
+                    ? l10n.communityHandleRequired
+                    : null,
                 validator: (value) {
                   final handle = value?.trim() ?? '';
                   if (_visibility == CommunityVisibility.public &&
@@ -207,30 +186,20 @@ class _CommunityCreateScreenState extends ConsumerState<CommunityCreateScreen> {
               if (_kind == CommunityCreationKind.channel &&
                   role == UserRole.professor) ...[
                 const SizedBox(height: 4),
-                Card(
-                  elevation: 0,
-                  color: Theme.of(context).colorScheme.tertiaryContainer,
-                  child: ListTile(
-                    leading: const Icon(Icons.verified_rounded),
-                    title: Text(l10n.communityProfessorChannel),
-                    subtitle: Text(l10n.communityProfessorChannelHelp),
-                  ),
+                shadcn.Alert(
+                  leading: const Icon(Icons.verified_rounded),
+                  title: Text(l10n.communityProfessorChannel),
+                  content: Text(l10n.communityProfessorChannelHelp),
                 ),
               ],
               const SizedBox(height: 28),
-              FilledButton.icon(
-                onPressed: _submitting ? null : _submit,
-                icon: _submitting
-                    ? const SizedBox.square(
-                        dimension: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2),
-                      )
-                    : const Icon(Icons.add_rounded),
-                label: Text(
-                  _kind == CommunityCreationKind.group
-                      ? l10n.createGroup
-                      : l10n.createChannel,
-                ),
+              AsyncPrimaryButton(
+                onPressed: _submit,
+                isLoading: _submitting,
+                icon: Icons.add_rounded,
+                label: _kind == CommunityCreationKind.group
+                    ? l10n.createGroup
+                    : l10n.createChannel,
               ),
             ],
           ),

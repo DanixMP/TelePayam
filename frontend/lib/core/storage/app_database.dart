@@ -14,6 +14,7 @@ class CachedUsers extends Table {
   TextColumn get avatarId => text().nullable()();
   TextColumn get bio => text().nullable()();
   TextColumn get correctionNote => text().nullable()();
+  TextColumn get profileDetails => text().withDefault(const Constant('{}'))();
   IntColumn get updatedAt => integer()();
 
   @override
@@ -35,6 +36,7 @@ class Conversations extends Table {
   IntColumn get memberCount => integer().withDefault(const Constant(0))();
   IntColumn get lastSequence => integer().withDefault(const Constant(0))();
   IntColumn get lastReadSequence => integer().withDefault(const Constant(0))();
+  IntColumn get lastMessageSequence => integer().nullable()();
   TextColumn get lastMessageBody => text().nullable()();
   TextColumn get lastMessageType => text().nullable()();
   IntColumn get lastMessageAt => integer().nullable()();
@@ -75,6 +77,8 @@ class Messages extends Table {
   TextColumn get forwardFrom => text().nullable()();
   TextColumn get attachmentIds => text().withDefault(const Constant('[]'))();
   TextColumn get reactionCounts => text().withDefault(const Constant('{}'))();
+  TextColumn get myReaction => text().nullable()();
+  IntColumn get reactionVersion => integer().nullable()();
   TextColumn get poll => text().nullable()();
   BoolColumn get silent => boolean().withDefault(const Constant(false))();
   IntColumn get editedAt => integer().nullable()();
@@ -203,7 +207,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openAppDatabase());
 
   @override
-  int get schemaVersion => 5;
+  int get schemaVersion => 8;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -293,6 +297,44 @@ class AppDatabase extends _$AppDatabase {
             WHERE id = 'demo-sara' AND last_sequence = 2
               AND last_message_body = 'See you at the library.'
           ''');
+        });
+      }
+      if (from >= 2 && from < 6) {
+        await transaction(() async {
+          await migrator.addColumn(
+            conversations,
+            conversations.lastMessageSequence,
+          );
+          await customStatement('''
+            UPDATE conversations SET last_message_sequence = last_sequence
+            WHERE last_message_at IS NOT NULL OR last_message_body IS NOT NULL
+              OR last_message_type IS NOT NULL
+          ''');
+          // An inbox refresh could cache the deletion before history caught up.
+          await customStatement(
+            '''
+            UPDATE messages AS m SET body = NULL, deleted_at = ?
+            WHERE m.deleted_at IS NULL AND EXISTS (
+              SELECT 1 FROM conversations AS c
+              WHERE c.id = m.conversation_id AND c.last_message_type = 'deleted'
+                AND c.last_message_sequence = m.sequence
+            )
+          ''',
+            [DateTime.now().millisecondsSinceEpoch],
+          );
+          await customStatement('''
+            UPDATE conversations SET last_message_body = NULL
+            WHERE last_message_type = 'deleted'
+          ''');
+        });
+      }
+      if (from < 7) {
+        await migrator.addColumn(cachedUsers, cachedUsers.profileDetails);
+      }
+      if (from >= 2 && from < 8) {
+        await transaction(() async {
+          await migrator.addColumn(messages, messages.myReaction);
+          await migrator.addColumn(messages, messages.reactionVersion);
         });
       }
     },

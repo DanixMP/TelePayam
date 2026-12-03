@@ -1,10 +1,13 @@
+from datetime import date
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, field_validator
+from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.core.security import valid_iranian_national_id
-from app.modules.common import UserSelf
+from app.core.security import utcnow, valid_iranian_national_id
+from app.modules.common import PresenceUserPublic, UserSelf
+
+BannerPreset = Literal["blue_hour", "night_study", "terracotta", "garden", "paper"]
 
 
 class StudentRegistration(BaseModel):
@@ -33,6 +36,47 @@ class ProfessorCompletion(BaseModel):
 class ProfileUpdate(BaseModel):
     bio: str | None = Field(default=None, max_length=500)
     avatar_id: UUID | None = None
+    banner_media_id: UUID | None = None
+    banner_preset: BannerPreset | None = None
+    birthday: date | None = None
+    hide_presence: bool = False
+    share_birthday: bool = False
+    share_profile_media: bool = True
+
+    @field_validator("birthday")
+    @classmethod
+    def validate_birthday(cls, value: date | None) -> date | None:
+        if value is not None and not date(1900, 1, 1) <= value <= utcnow().date():
+            raise ValueError("Birthday must be between 1900 and today")
+        return value
+
+    @model_validator(mode="after")
+    def validate_banner(self):
+        if self.banner_media_id is not None and self.banner_preset is not None:
+            raise ValueError("Choose either a banner preset or a custom image")
+        return self
+
+
+class ProfileSelf(UserSelf):
+    profile_photo_ids: list[UUID]
+    banner_media_id: UUID | None
+    banner_preset: BannerPreset | None
+    birthday: date | None
+    hide_presence: bool
+    share_birthday: bool
+    share_profile_media: bool
+
+
+class PublicBirthday(BaseModel):
+    month: int
+    day: int
+
+
+class PeerProfile(PresenceUserPublic):
+    profile_photo_ids: list[UUID]
+    banner_media_id: UUID | None
+    banner_preset: BannerPreset | None
+    birthday: PublicBirthday | None
 
 
 class StudentSelf(UserSelf):

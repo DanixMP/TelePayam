@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/theme/app_tokens.dart';
 import 'package:university_messenger/features/services/domain/service_models.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
@@ -41,13 +42,18 @@ class ServiceStatusChip extends StatelessWidget {
         Icons.schedule_rounded,
       ),
     };
-    return Chip(
-      avatar: Icon(icon, size: 18, color: foreground),
-      label: Text(serviceStatusLabel(context.l10n, status)),
-      labelStyle: TextStyle(color: foreground, fontWeight: FontWeight.w700),
-      backgroundColor: background,
-      side: BorderSide.none,
-      visualDensity: VisualDensity.compact,
+    return shadcn.SecondaryBadge(
+      style:
+          const shadcn.ButtonStyle.secondary(
+                density: shadcn.ButtonDensity.compact,
+              )
+              .withBackgroundColor(color: background, disabledColor: background)
+              .withForegroundColor(
+                color: foreground,
+                disabledColor: foreground,
+              ),
+      leading: Icon(icon, size: 16),
+      child: Text(serviceStatusLabel(context.l10n, status)),
     );
   }
 }
@@ -115,10 +121,10 @@ class ServiceErrorState extends StatelessWidget {
     icon: Icons.cloud_off_rounded,
     title: title,
     body: serviceErrorMessage(context.l10n, error),
-    action: FilledButton.tonalIcon(
+    action: shadcn.SecondaryButton(
       onPressed: onRetry,
-      icon: const Icon(Icons.refresh_rounded),
-      label: Text(context.l10n.retry),
+      leading: const Icon(Icons.refresh_rounded),
+      child: Text(context.l10n.retry),
     ),
   );
 }

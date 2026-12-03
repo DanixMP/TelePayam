@@ -1,9 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/network/api_exception.dart';
 import 'package:university_messenger/core/utils/validators.dart';
+import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_form_fields.dart';
+import 'package:university_messenger/core/widgets/app_icon_button.dart';
+import 'package:university_messenger/core/widgets/async_primary_button.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/admin/admin_api.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/settings/settings_screen.dart';
@@ -97,27 +103,31 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
     final superAdmin = account!.role == UserRole.superAdmin;
     final queue = ref.watch(studentRequestsProvider);
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
+      appBar: IslandAppBar(
+        stackTitle: CenteredToolbar.needsStack(
+          MediaQuery.sizeOf(context).width,
+          3,
+        ),
+        leading: AppIconButton(
           tooltip: l.chats,
           icon: const Icon(Icons.forum_outlined),
           onPressed: () => context.go('/home'),
         ),
         title: Text(superAdmin ? l.superAdminPanel : l.adminPanel),
         actions: [
-          IconButton(
+          AppIconButton(
             tooltip: l.settings,
             icon: const Icon(Icons.settings_outlined),
             onPressed: () => context.push(SettingsScreen.path),
           ),
-          IconButton(
+          AppIconButton(
             tooltip: l.refreshRequests,
             icon: const Icon(Icons.refresh),
             onPressed: queue.isLoading
                 ? null
                 : () => ref.invalidate(studentRequestsProvider),
           ),
-          IconButton(
+          AppIconButton(
             tooltip: l.logout,
             icon: const Icon(Icons.logout),
             onPressed: ref.read(authControllerProvider).logout,
@@ -131,36 +141,49 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
             child: CustomScrollView(
               slivers: [
                 if (superAdmin)
-                  SliverToBoxAdapter(
-                    child: ExpansionTile(
-                      leading: const Icon(Icons.person_add_alt_1_outlined),
-                      title: Text(l.addAdmin),
-                      childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-                      expandedCrossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Text(l.newAdminHint),
-                        const SizedBox(height: 12),
-                        TextField(
-                          controller: _phone,
-                          enabled: !_adding,
-                          keyboardType: TextInputType.phone,
-                          textDirection: TextDirection.ltr,
-                          textInputAction: TextInputAction.done,
-                          decoration: InputDecoration(
-                            labelText: l.phoneLabel,
-                            errorText: _phoneError,
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    sliver: SliverToBoxAdapter(
+                      child: shadcn.Accordion(
+                        items: [
+                          shadcn.AccordionItem(
+                            trigger: shadcn.AccordionTrigger(
+                              child: Row(
+                                spacing: 10,
+                                children: [
+                                  const Icon(Icons.person_add_alt_1_outlined),
+                                  Flexible(child: Text(l.addAdmin)),
+                                ],
+                              ),
+                            ),
+                            content: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              spacing: 12,
+                              children: [
+                                Text(l.newAdminHint),
+                                AppTextFormField(
+                                  label: l.phoneLabel,
+                                  errorText: _phoneError,
+                                  controller: _phone,
+                                  enabled: !_adding,
+                                  keyboardType: TextInputType.phone,
+                                  textDirection: TextDirection.ltr,
+                                  textInputAction: TextInputAction.done,
+                                  onSubmitted: (_) => _create(),
+                                ),
+                                Align(
+                                  alignment: AlignmentDirectional.centerEnd,
+                                  child: AsyncPrimaryButton(
+                                    label: l.createAdmin,
+                                    isLoading: _adding,
+                                    onPressed: _create,
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
-                          onSubmitted: (_) => _create(),
-                        ),
-                        const SizedBox(height: 8),
-                        Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: FilledButton(
-                            onPressed: _adding ? null : _create,
-                            child: Text(l.createAdmin),
-                          ),
-                        ),
-                      ],
+                        ],
+                      ),
                     ),
                   ),
                 SliverToBoxAdapter(
@@ -175,13 +198,13 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
                 queue.when(
                   skipLoadingOnRefresh: false,
                   loading: () => const SliverToBoxAdapter(
-                    child: LinearProgressIndicator(),
+                    child: shadcn.LinearProgressIndicator(),
                   ),
                   error: (_, _) => SliverToBoxAdapter(
                     child: Column(
                       children: [
                         Text(l.genericError),
-                        TextButton(
+                        shadcn.GhostButton(
                           onPressed: () =>
                               ref.invalidate(studentRequestsProvider),
                           child: Text(l.retry),
@@ -202,14 +225,22 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
                             final student = items[index];
                             return Column(
                               children: [
-                                ListTile(
-                                  title: Text(
-                                    student.name.isEmpty
-                                        ? student.universityId
-                                        : student.name,
+                                Padding(
+                                  padding: const EdgeInsets.fromLTRB(
+                                    16,
+                                    10,
+                                    16,
+                                    6,
                                   ),
-                                  subtitle: Text(
-                                    '${localizedDegree(l, student.degree)} · ${student.department}\n${l.universityId}: \u2066${student.universityId}\u2069\n${l.nationalId}: \u2066${student.maskedNationalId}\u2069',
+                                  child: AppItemRow(
+                                    title: Text(
+                                      student.name.isEmpty
+                                          ? student.universityId
+                                          : student.name,
+                                    ),
+                                    subtitle: Text(
+                                      '${localizedDegree(l, student.degree)} · ${student.department}\n${l.universityId}: \u2066${student.universityId}\u2069\n${l.nationalId}: \u2066${student.maskedNationalId}\u2069',
+                                    ),
                                   ),
                                 ),
                                 Padding(
@@ -219,7 +250,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
                                   ),
                                   child: Align(
                                     alignment: AlignmentDirectional.centerEnd,
-                                    child: FilledButton.tonal(
+                                    child: shadcn.SecondaryButton(
                                       onPressed: _approving == null
                                           ? () => _approve(student)
                                           : null,
@@ -227,7 +258,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
                                     ),
                                   ),
                                 ),
-                                const Divider(height: 1),
+                                const shadcn.Divider(),
                               ],
                             );
                           },

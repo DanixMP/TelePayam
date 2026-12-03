@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:university_messenger/app/theme/app_tokens.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/core/widgets/messenger_mark.dart';
 import 'package:university_messenger/core/widgets/verification_thread.dart';
 
@@ -46,10 +47,12 @@ class AuthScaffold extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
+                      spacing: 8,
                       children: [
                         const MessengerMark(size: 68),
                         const Spacer(),
-                        ...actions,
+                        for (final action in actions)
+                          ToolbarAction(child: action),
                       ],
                     ),
                     const Spacer(),
@@ -57,9 +60,8 @@ class AuthScaffold extends StatelessWidget {
                     const SizedBox(height: 22),
                     Text(
                       title,
-                      style: Theme.of(
-                        context,
-                      ).textTheme.displaySmall?.copyWith(color: Colors.white),
+                      style: Theme.of(context).textTheme.displaySmall
+                          ?.copyWith(color: Colors.white),
                     ),
                     const SizedBox(height: 16),
                     Text(
@@ -91,10 +93,11 @@ class AuthScaffold extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.fromLTRB(24, 18, 24, 0),
               child: Row(
+                spacing: 8,
                 children: [
                   const MessengerMark(size: 52),
                   const Spacer(),
-                  ...actions,
+                  for (final action in actions) ToolbarAction(child: action),
                 ],
               ),
             ),

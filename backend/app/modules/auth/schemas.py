@@ -3,7 +3,8 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field
 
-from app.modules.common import ORMModel, UserSelf
+from app.modules.common import ORMModel
+from app.modules.users.schemas import ProfileSelf
 
 
 class OtpRequest(BaseModel):
@@ -33,7 +34,7 @@ class TokenPair(BaseModel):
     refresh_token: str
     token_type: str = "bearer"
     expires_in: int
-    user: UserSelf
+    user: ProfileSelf
 
 
 class DeviceOut(ORMModel):

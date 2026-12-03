@@ -9,6 +9,7 @@ enum UserRole {
 
   bool get isAdmin => this == admin || this == superAdmin;
   bool get canChat => this == student || this == professor;
+  bool get canUseUniversityServices => this == student || this == staff;
   String get wireValue => this == superAdmin ? 'super_admin' : name;
 
   static UserRole fromJson(String value) => UserRole.values.firstWhere(
@@ -49,6 +50,7 @@ class Account {
     this.avatarId,
     this.bio,
     this.correctionNote,
+    this.profile = const ProfileDetails(),
   });
 
   factory Account.fromJson(Map<String, dynamic> json) => Account(
@@ -65,6 +67,7 @@ class Account {
     avatarId: json['avatar_id']?.toString(),
     bio: json['bio']?.toString(),
     correctionNote: json['correction_note']?.toString(),
+    profile: ProfileDetails.fromJson(json),
   );
 
   final String id;
@@ -78,6 +81,10 @@ class Account {
   final String? avatarId;
   final String? bio;
   final String? correctionNote;
+  final ProfileDetails profile;
+
+  List<String> get profilePhotoIds =>
+      profile.photoIds.isEmpty ? [?avatarId] : profile.photoIds;
 
   String get displayName => [
     firstName,
@@ -101,7 +108,50 @@ class Account {
     avatarId: avatarId,
     bio: bio,
     correctionNote: correctionNote,
+    profile: profile,
   );
+}
+
+class ProfileDetails {
+  const ProfileDetails({
+    this.photoIds = const [],
+    this.bannerMediaId,
+    this.bannerPreset,
+    this.birthday,
+    this.hidePresence = false,
+    this.shareBirthday = false,
+    this.shareProfileMedia = true,
+  });
+
+  factory ProfileDetails.fromJson(Map<String, dynamic> json) => ProfileDetails(
+    photoIds: List.unmodifiable(
+      (json['profile_photo_ids'] as List?)?.whereType<String>() ?? const [],
+    ),
+    bannerMediaId: json['banner_media_id'] as String?,
+    bannerPreset: json['banner_preset'] as String?,
+    birthday: DateTime.tryParse(json['birthday'] as String? ?? ''),
+    hidePresence: json['hide_presence'] == true,
+    shareBirthday: json['share_birthday'] == true,
+    shareProfileMedia: json['share_profile_media'] != false,
+  );
+
+  final List<String> photoIds;
+  final String? bannerMediaId;
+  final String? bannerPreset;
+  final DateTime? birthday;
+  final bool hidePresence;
+  final bool shareBirthday;
+  final bool shareProfileMedia;
+
+  Map<String, dynamic> toJson() => {
+    'profile_photo_ids': photoIds,
+    'banner_media_id': bannerMediaId,
+    'banner_preset': bannerPreset,
+    'birthday': birthday?.toIso8601String().split('T').first,
+    'hide_presence': hidePresence,
+    'share_birthday': shareBirthday,
+    'share_profile_media': shareProfileMedia,
+  };
 }
 
 class AuthSession {

@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/app/theme/app_tokens.dart';
 import 'package:university_messenger/core/widgets/async_primary_button.dart';
@@ -71,9 +72,12 @@ class _PendingScreenState extends ConsumerState<PendingScreen> {
             ),
           ],
           const SizedBox(height: 8),
-          TextButton(
-            onPressed: state.isBusy ? null : controller.logout,
-            child: Text(l10n.logout),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: shadcn.GhostButton(
+              onPressed: state.isBusy ? null : controller.logout,
+              child: Text(l10n.logout),
+            ),
           ),
         ],
       ),

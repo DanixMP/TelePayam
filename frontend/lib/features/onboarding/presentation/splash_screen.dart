@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/widgets/messenger_mark.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
@@ -25,9 +26,8 @@ class SplashScreen extends ConsumerWidget {
                 const SizedBox(height: 24),
                 Text(
                   context.l10n.appTitle,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.titleLarge?.copyWith(color: scheme.onPrimary),
+                  style: Theme.of(context).textTheme.titleLarge
+                      ?.copyWith(color: scheme.onPrimary),
                 ),
                 const SizedBox(height: 28),
                 if (hasError) ...[
@@ -37,15 +37,18 @@ class SplashScreen extends ConsumerWidget {
                     style: TextStyle(color: scheme.onPrimary),
                   ),
                   const SizedBox(height: 16),
-                  FilledButton.tonal(
-                    onPressed: controller.retryBootstrap,
-                    child: Text(context.l10n.tryAgain),
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: shadcn.SecondaryButton(
+                      onPressed: controller.retryBootstrap,
+                      child: Text(context.l10n.tryAgain),
+                    ),
                   ),
                 ] else
                   SizedBox(
                     width: 28,
                     height: 28,
-                    child: CircularProgressIndicator(
+                    child: shadcn.CircularProgressIndicator(
                       strokeWidth: 2.5,
                       color: scheme.onPrimary,
                     ),

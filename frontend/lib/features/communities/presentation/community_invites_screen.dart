@@ -3,7 +3,13 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/core/utils/validators.dart';
+import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_dialog.dart';
+import 'package:university_messenger/core/widgets/app_form_fields.dart';
+import 'package:university_messenger/core/widgets/app_icon_button.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/communities/data/community_api.dart';
 import 'package:university_messenger/features/communities/domain/community_models.dart';
 import 'package:university_messenger/features/communities/presentation/community_widgets.dart';
@@ -81,7 +87,7 @@ class _CommunityInvitesScreenState
     await showDialog<void>(
       context: context,
       barrierDismissible: false,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(context.l10n.communityInviteCreated),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -97,7 +103,7 @@ class _CommunityInvitesScreenState
           ],
         ),
         actions: [
-          TextButton.icon(
+          shadcn.GhostButton(
             onPressed: () async {
               await Clipboard.setData(ClipboardData(text: token));
               if (context.mounted) {
@@ -107,10 +113,10 @@ class _CommunityInvitesScreenState
                 );
               }
             },
-            icon: const Icon(Icons.copy_rounded),
-            label: Text(context.l10n.copy),
+            leading: const Icon(Icons.copy_rounded),
+            child: Text(context.l10n.copy),
           ),
-          FilledButton(
+          shadcn.PrimaryButton(
             onPressed: () => Navigator.pop(context),
             child: Text(context.l10n.done),
           ),
@@ -151,10 +157,10 @@ class _CommunityInvitesScreenState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
+    appBar: IslandAppBar(
       title: Text(context.l10n.communityInviteLinks),
       actions: [
-        IconButton(
+        AppIconButton(
           tooltip: context.l10n.communityCreateInvite,
           onPressed: _creating ? null : _create,
           icon: const Icon(Icons.add_link_rounded),
@@ -163,27 +169,30 @@ class _CommunityInvitesScreenState
       bottom: _loading
           ? const PreferredSize(
               preferredSize: Size.fromHeight(2),
-              child: LinearProgressIndicator(minHeight: 2),
+              child: shadcn.LinearProgressIndicator(minHeight: 2),
             )
           : null,
     ),
     body: CommunityContent(child: _buildBody()),
-    floatingActionButton: FloatingActionButton.extended(
-      onPressed: _creating ? null : _create,
-      icon: _creating
-          ? const SizedBox.square(
-              dimension: 18,
-              child: CircularProgressIndicator(strokeWidth: 2),
-            )
-          : const Icon(Icons.add_link_rounded),
-      label: Text(context.l10n.communityCreateInvite),
+    floatingActionButton: ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 48),
+      child: shadcn.PrimaryButton(
+        onPressed: _creating ? null : _create,
+        leading: _creating
+            ? const SizedBox.square(
+                dimension: 18,
+                child: shadcn.CircularProgressIndicator(strokeWidth: 2),
+              )
+            : const Icon(Icons.add_link_rounded),
+        child: Text(context.l10n.communityCreateInvite),
+      ),
     ),
   );
 
   Widget _buildBody() {
     final l10n = context.l10n;
     if (_loading && _invites == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: shadcn.CircularProgressIndicator());
     }
     if (_error != null && _invites == null) {
       return CommunityStateMessage(
@@ -214,10 +223,9 @@ class _CommunityInvitesScreenState
           final active =
               !invite.isRevoked && !invite.isExpired && !invite.isExhausted;
           final revoking = _revoking.contains(invite.id);
-          return Card(
-            elevation: 0,
-            color: Theme.of(context).colorScheme.surfaceContainerLow,
-            child: ListTile(
+          return shadcn.Card(
+            padding: const EdgeInsets.all(12),
+            child: AppItemRow(
               leading: CircleAvatar(
                 child: Icon(
                   active ? Icons.link_rounded : Icons.link_off_rounded,
@@ -225,14 +233,15 @@ class _CommunityInvitesScreenState
               ),
               title: Text(_inviteStatus(context, invite)),
               subtitle: Text(_inviteDetails(context, invite)),
-              isThreeLine: true,
               trailing: active
                   ? revoking
                         ? const SizedBox.square(
                             dimension: 22,
-                            child: CircularProgressIndicator(strokeWidth: 2),
+                            child: shadcn.CircularProgressIndicator(
+                              strokeWidth: 2,
+                            ),
                           )
-                        : IconButton(
+                        : AppIconButton(
                             tooltip: l10n.communityRevokeInvite,
                             onPressed: () => _revoke(invite),
                             icon: const Icon(Icons.link_off_rounded),
@@ -253,6 +262,17 @@ class _InviteOptions {
   final int? maxUses;
 }
 
+enum _InviteExpiry {
+  day(24),
+  week(168),
+  month(720),
+  never(null);
+
+  const _InviteExpiry(this.hours);
+
+  final int? hours;
+}
+
 class _CreateInviteDialog extends StatefulWidget {
   const _CreateInviteDialog();
 
@@ -262,7 +282,7 @@ class _CreateInviteDialog extends StatefulWidget {
 
 class _CreateInviteDialogState extends State<_CreateInviteDialog> {
   final _usesController = TextEditingController();
-  int? _expiresInHours = 168;
+  _InviteExpiry _expiry = _InviteExpiry.week;
   bool _usesInvalid = false;
 
   @override
@@ -281,60 +301,52 @@ class _CreateInviteDialogState extends State<_CreateInviteDialog> {
     }
     Navigator.pop(
       context,
-      _InviteOptions(expiresInHours: _expiresInHours, maxUses: uses),
+      _InviteOptions(expiresInHours: _expiry.hours, maxUses: uses),
     );
   }
 
   @override
-  Widget build(BuildContext context) => AlertDialog(
+  Widget build(BuildContext context) => AppDialog(
     title: Text(context.l10n.communityCreateInvite),
     content: Column(
       mainAxisSize: MainAxisSize.min,
+      spacing: 16,
       children: [
-        DropdownButtonFormField<int?>(
-          initialValue: _expiresInHours,
-          decoration: InputDecoration(
-            labelText: context.l10n.communityExpiresAfter,
-          ),
-          items: [
-            DropdownMenuItem(
-              value: 24,
-              child: Text(context.l10n.communityExpiryOneDay),
-            ),
-            DropdownMenuItem(
-              value: 168,
-              child: Text(context.l10n.communityExpiryOneWeek),
-            ),
-            DropdownMenuItem(
-              value: 720,
-              child: Text(context.l10n.communityExpiryThirtyDays),
-            ),
-            DropdownMenuItem(
-              value: null,
-              child: Text(context.l10n.communityNeverExpires),
-            ),
-          ],
-          onChanged: (value) => setState(() => _expiresInHours = value),
+        AppSelect<_InviteExpiry>(
+          label: context.l10n.communityExpiresAfter,
+          value: _expiry,
+          options: _InviteExpiry.values,
+          optionLabel: (option) => switch (option) {
+            _InviteExpiry.day => context.l10n.communityExpiryOneDay,
+            _InviteExpiry.week => context.l10n.communityExpiryOneWeek,
+            _InviteExpiry.month => context.l10n.communityExpiryThirtyDays,
+            _InviteExpiry.never => context.l10n.communityNeverExpires,
+          },
+          onChanged: (value) {
+            if (value != null) setState(() => _expiry = value);
+          },
         ),
-        const SizedBox(height: 16),
-        TextField(
+        AppTextFormField(
+          label: context.l10n.communityMaxUses,
           controller: _usesController,
           keyboardType: TextInputType.number,
-          decoration: InputDecoration(
-            labelText: context.l10n.communityMaxUses,
-            errorText: _usesInvalid
-                ? context.l10n.communityMaxUsesInvalid
-                : null,
-          ),
+          textDirection: TextDirection.ltr,
+          errorText: _usesInvalid ? context.l10n.communityMaxUsesInvalid : null,
+          onChanged: (_) {
+            if (_usesInvalid) setState(() => _usesInvalid = false);
+          },
         ),
       ],
     ),
     actions: [
-      TextButton(
+      shadcn.GhostButton(
         onPressed: () => Navigator.pop(context),
         child: Text(context.l10n.cancel),
       ),
-      FilledButton(onPressed: _submit, child: Text(context.l10n.create)),
+      shadcn.PrimaryButton(
+        onPressed: _submit,
+        child: Text(context.l10n.create),
+      ),
     ],
   );
 }
@@ -357,9 +369,8 @@ String _inviteDetails(BuildContext context, CommunityInvite invite) {
   final expiry = expiresAt == null
       ? l10n.communityNeverExpires
       : l10n.communityInviteExpires(
-          MaterialLocalizations.of(
-            context,
-          ).formatMediumDate(expiresAt.toLocal()),
+          MaterialLocalizations.of(context)
+              .formatMediumDate(expiresAt.toLocal()),
         );
   return '$uses\n$expiry';
 }

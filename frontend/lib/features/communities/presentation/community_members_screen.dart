@@ -2,8 +2,15 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/media/media_thumbnail.dart';
+import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_dialog.dart';
+import 'package:university_messenger/core/widgets/app_form_fields.dart';
+import 'package:university_messenger/core/widgets/app_icon_button.dart';
+import 'package:university_messenger/core/widgets/app_menu_button.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/communities/data/community_api.dart';
 import 'package:university_messenger/features/communities/domain/community_models.dart';
 import 'package:university_messenger/features/communities/presentation/community_widgets.dart';
@@ -134,34 +141,31 @@ class _CommunityMembersScreenState
   }
 
   Future<void> _addMember() async {
-    final controller = TextEditingController();
+    var username = '';
     final handle = await showDialog<String>(
       context: context,
-      builder: (context) => AlertDialog(
+      builder: (context) => AppDialog(
         title: Text(context.l10n.communityAddMember),
-        content: TextField(
-          controller: controller,
+        content: AppTextFormField(
+          label: context.l10n.username,
           autofocus: true,
           autocorrect: false,
           textDirection: TextDirection.ltr,
-          decoration: InputDecoration(
-            labelText: context.l10n.username,
-            prefixText: '@',
-          ),
+          leading: const Text('@'),
+          onChanged: (value) => username = value.trim(),
         ),
         actions: [
-          TextButton(
+          shadcn.GhostButton(
             onPressed: () => Navigator.pop(context),
             child: Text(context.l10n.cancel),
           ),
-          FilledButton(
-            onPressed: () => Navigator.pop(context, controller.text.trim()),
+          shadcn.PrimaryButton(
+            onPressed: () => Navigator.pop(context, username),
             child: Text(context.l10n.add),
           ),
         ],
       ),
     );
-    controller.dispose();
     if (!mounted || handle == null || handle.isEmpty) return;
     setState(() => _loading = true);
     try {
@@ -189,16 +193,16 @@ class _CommunityMembersScreenState
 
   @override
   Widget build(BuildContext context) => Scaffold(
-    appBar: AppBar(
+    appBar: IslandAppBar(
       title: Text(context.l10n.members),
       actions: [
         if (widget.conversation.canManage)
-          IconButton(
+          AppIconButton(
             tooltip: context.l10n.communityAddMember,
             onPressed: _loading ? null : _addMember,
             icon: const Icon(Icons.person_add_alt_1_rounded),
           ),
-        IconButton(
+        AppIconButton(
           tooltip: context.l10n.refresh,
           onPressed: _loading ? null : _load,
           icon: const Icon(Icons.refresh_rounded),
@@ -211,7 +215,7 @@ class _CommunityMembersScreenState
   Widget _buildBody() {
     final l10n = context.l10n;
     if (_loading && _members == null) {
-      return const Center(child: CircularProgressIndicator());
+      return const Center(child: shadcn.CircularProgressIndicator());
     }
     if (_error != null && _members == null) {
       return CommunityStateMessage(
@@ -236,52 +240,54 @@ class _CommunityMembersScreenState
         physics: const AlwaysScrollableScrollPhysics(),
         padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 8, 24),
         itemCount: members.length,
-        separatorBuilder: (_, _) => const Divider(height: 1, indent: 72),
+        separatorBuilder: (context, _) => Padding(
+          padding: const EdgeInsetsDirectional.only(start: 72),
+          child: shadcn.Divider(),
+        ),
         itemBuilder: (context, index) {
           final member = members[index];
           final actions = _actionsFor(member);
           final mutating = _mutating.contains(member.user.id);
-          return ListTile(
-            minTileHeight: 72,
-            leading: PresenceAvatar(
-              userId: member.user.id,
-              id: member.user.avatarId,
-              isOnline: member.user.isOnline,
-              fallback: CircleAvatar(
-                child: Text(
-                  member.user.displayName.characters.first.toUpperCase(),
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+            child: AppItemRow(
+              leading: PresenceAvatar(
+                userId: member.user.id,
+                id: member.user.avatarId,
+                isOnline: member.user.isOnline,
+                fallback: CircleAvatar(
+                  child: Text(
+                    member.user.displayName.characters.first.toUpperCase(),
+                  ),
                 ),
               ),
-            ),
-            title: Text(
-              member.user.displayName,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
-            subtitle: Text(_roleLabel(l10n, member.role)),
-            trailing: mutating
-                ? const SizedBox.square(
-                    dimension: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  )
-                : actions.isEmpty
-                ? null
-                : PopupMenuButton<_MemberAction>(
-                    tooltip: l10n.communityManageMember,
-                    onSelected: (action) => _perform(member, action),
-                    itemBuilder: (context) => actions
-                        .map(
-                          (action) => PopupMenuItem(
+              title: Text(
+                member.user.displayName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: Text(_roleLabel(l10n, member.role)),
+              trailing: mutating
+                  ? const SizedBox.square(
+                      dimension: 22,
+                      child: shadcn.CircularProgressIndicator(strokeWidth: 2),
+                    )
+                  : actions.isEmpty
+                  ? null
+                  : AppMenuButton<_MemberAction>(
+                      tooltip: l10n.communityManageMember,
+                      icon: const Icon(Icons.more_vert_rounded),
+                      onSelected: (action) => _perform(member, action),
+                      items: [
+                        for (final action in actions)
+                          (
                             value: action,
-                            child: ListTile(
-                              contentPadding: EdgeInsets.zero,
-                              leading: Icon(_actionIcon(action)),
-                              title: Text(_actionLabel(context.l10n, action)),
-                            ),
+                            icon: _actionIcon(action),
+                            label: _actionLabel(l10n, action),
                           ),
-                        )
-                        .toList(),
-                  ),
+                      ],
+                    ),
+            ),
           );
         },
       ),

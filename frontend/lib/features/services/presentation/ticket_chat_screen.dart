@@ -3,8 +3,13 @@ import 'dart:math' as math;
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/media/authenticated_media.dart';
+import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_icon_button.dart';
+import 'package:university_messenger/core/widgets/chat_backdrop.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/services/domain/service_models.dart';
 import 'package:university_messenger/features/services/presentation/service_widgets.dart';
 import 'package:university_messenger/features/services/services_providers.dart';
@@ -98,10 +103,10 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
     final messages = ref.watch(ticketMessagesProvider(widget.requestId));
     final accountId = ref.watch(authControllerProvider).state.account?.id;
     return Scaffold(
-      appBar: AppBar(
+      appBar: IslandAppBar(
         title: Text(l10n.serviceTicketChat),
         actions: [
-          IconButton(
+          AppIconButton(
             onPressed: () =>
                 ref.invalidate(ticketMessagesProvider(widget.requestId)),
             tooltip: l10n.refresh,
@@ -114,11 +119,10 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
         child: Column(
           children: [
             Expanded(
-              child: ColoredBox(
-                color: Theme.of(context).colorScheme.surfaceContainerLow,
+              child: ChatBackdrop(
                 child: messages.when(
                   loading: () =>
-                      const Center(child: CircularProgressIndicator()),
+                      const Center(child: shadcn.CircularProgressIndicator()),
                   error: (error, _) => ServiceErrorState(
                     title: l10n.serviceLoadMessagesError,
                     error: error,
@@ -179,20 +183,25 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
               ),
             ),
             if (_attachmentId != null)
-              Material(
+              ColoredBox(
                 color: Theme.of(context).colorScheme.secondaryContainer,
-                child: ListTile(
-                  dense: true,
-                  leading: const Icon(Icons.attach_file_rounded),
-                  title: Text(l10n.attachment),
-                  subtitle: Directionality(
-                    textDirection: TextDirection.ltr,
-                    child: Text(_attachmentId!),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 4,
                   ),
-                  trailing: IconButton(
-                    onPressed: () => setState(() => _attachmentId = null),
-                    tooltip: l10n.serviceRemoveAttachment,
-                    icon: const Icon(Icons.close_rounded),
+                  child: AppItemRow(
+                    leading: const Icon(Icons.attach_file_rounded),
+                    title: Text(l10n.attachment),
+                    subtitle: Text(
+                      _attachmentId!,
+                      textDirection: TextDirection.ltr,
+                    ),
+                    trailing: AppIconButton(
+                      onPressed: () => setState(() => _attachmentId = null),
+                      tooltip: l10n.serviceRemoveAttachment,
+                      icon: const Icon(Icons.close_rounded),
+                    ),
                   ),
                 ),
               ),
@@ -219,9 +228,8 @@ class _DateLabel extends StatelessWidget {
     padding: const EdgeInsets.symmetric(vertical: 12),
     child: Text(
       MaterialLocalizations.of(context).formatMediumDate(date),
-      style: Theme.of(context).textTheme.labelMedium?.copyWith(
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
+      style: Theme.of(context).textTheme.labelMedium
+          ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
     ),
   );
 }
@@ -235,12 +243,8 @@ class _TicketBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final rtl = Directionality.of(context) == TextDirection.rtl;
-    final tailOnLeft = mine ? rtl : !rtl;
     return Align(
-      alignment: mine
-          ? AlignmentDirectional.centerEnd
-          : AlignmentDirectional.centerStart,
+      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
         constraints: BoxConstraints(
           maxWidth: math.min(560, MediaQuery.sizeOf(context).width * 0.76),
@@ -248,12 +252,12 @@ class _TicketBubble extends StatelessWidget {
         margin: const EdgeInsets.only(bottom: 6),
         padding: const EdgeInsetsDirectional.fromSTEB(13, 10, 10, 7),
         decoration: BoxDecoration(
-          color: mine ? scheme.primaryContainer : scheme.surface,
+          color: ChatBackdrop.bubbleColor(context, mine: mine),
           borderRadius: BorderRadius.only(
             topLeft: const Radius.circular(16),
             topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(tailOnLeft ? 4 : 16),
-            bottomRight: Radius.circular(tailOnLeft ? 16 : 4),
+            bottomLeft: Radius.circular(mine ? 16 : 4),
+            bottomRight: Radius.circular(mine ? 4 : 16),
           ),
         ),
         child: Column(
@@ -278,9 +282,8 @@ class _TicketBubble extends StatelessWidget {
                   context,
                 ),
               ),
-              style: Theme.of(
-                context,
-              ).textTheme.labelSmall?.copyWith(color: scheme.onSurfaceVariant),
+              style: Theme.of(context).textTheme.labelSmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ],
         ),
@@ -303,7 +306,7 @@ class _TicketComposer extends StatelessWidget {
   final VoidCallback onSend;
 
   @override
-  Widget build(BuildContext context) => Material(
+  Widget build(BuildContext context) => ColoredBox(
     color: Theme.of(context).colorScheme.surface,
     child: SafeArea(
       top: false,
@@ -311,38 +314,57 @@ class _TicketComposer extends StatelessWidget {
         padding: const EdgeInsetsDirectional.fromSTEB(8, 8, 8, 10),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.end,
+          spacing: 6,
           children: [
-            IconButton(
+            AppIconButton(
               onPressed: sending ? null : onAttach,
               tooltip: context.l10n.serviceAddAttachment,
               icon: const Icon(Icons.attach_file_rounded),
             ),
             Expanded(
-              child: TextField(
-                controller: controller,
-                enabled: !sending,
-                minLines: 1,
-                maxLines: 6,
-                maxLength: 10000,
-                textCapitalization: TextCapitalization.sentences,
-                keyboardType: TextInputType.multiline,
-                decoration: InputDecoration(
-                  hintText: context.l10n.messageHint,
-                  counterText: '',
+              child: Semantics(
+                label: context.l10n.messageHint,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 48),
+                  child: shadcn.TextField(
+                    controller: controller,
+                    enabled: !sending,
+                    minLines: 1,
+                    maxLines: 6,
+                    maxLength: 10000,
+                    textCapitalization: TextCapitalization.sentences,
+                    keyboardType: TextInputType.multiline,
+                    textInputAction: TextInputAction.newline,
+                    placeholder: ExcludeSemantics(
+                      child: Text(context.l10n.messageHint),
+                    ),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    onSubmitted: (_) => onSend(),
+                  ),
                 ),
-                onSubmitted: (_) => onSend(),
               ),
             ),
-            const SizedBox(width: 6),
-            IconButton.filled(
+            AppIconButton(
+              style: const shadcn.ButtonStyle.primary(
+                density: shadcn.ButtonDensity.icon,
+              ),
               onPressed: sending ? null : onSend,
               tooltip: context.l10n.send,
               icon: sending
                   ? const SizedBox.square(
                       dimension: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: shadcn.CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(Icons.send_rounded),
+                  : Transform.flip(
+                      flipX: Directionality.of(context) == TextDirection.rtl,
+                      child: const Icon(
+                        shadcn.LucideIcons.sendHorizontal,
+                        size: 22,
+                      ),
+                    ),
             ),
           ],
         ),

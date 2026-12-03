@@ -1,7 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_icon_button.dart';
+import 'package:university_messenger/core/widgets/app_tabs.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/services/domain/service_models.dart';
 import 'package:university_messenger/features/services/presentation/service_widgets.dart';
@@ -17,7 +22,9 @@ class ServicesHomeScreen extends ConsumerStatefulWidget {
 }
 
 class _ServicesHomeScreenState extends ConsumerState<ServicesHomeScreen> {
-  var _selectedIndex = 0;
+  int _tab = 0;
+
+  void _selectTab(int tab) => setState(() => _tab = tab);
 
   @override
   Widget build(BuildContext context) {
@@ -39,66 +46,56 @@ class _ServicesHomeScreenState extends ConsumerState<ServicesHomeScreen> {
     final wide = MediaQuery.sizeOf(context).width >= 760;
     final pages = [
       const ServiceCatalogScreen(),
-      StudentRequestListScreen(
-        onBrowseCatalog: () => setState(() => _selectedIndex = 0),
-      ),
+      StudentRequestListScreen(onBrowseCatalog: () => _selectTab(0)),
     ];
+    final labels = [l10n.serviceCatalog, l10n.serviceMyRequests];
     final destinations = [
-      NavigationRailDestination(
-        icon: const Icon(Icons.widgets_outlined),
-        selectedIcon: const Icon(Icons.widgets_rounded),
-        label: Text(l10n.serviceCatalog),
-      ),
-      NavigationRailDestination(
-        icon: const Icon(Icons.receipt_long_outlined),
-        selectedIcon: const Icon(Icons.receipt_long_rounded),
-        label: Text(l10n.serviceMyRequests),
-      ),
+      _tab == 0 ? Icons.widgets_rounded : Icons.widgets_outlined,
+      _tab == 1 ? Icons.receipt_long_rounded : Icons.receipt_long_outlined,
     ];
     return Scaffold(
       appBar: _ServicesAppBar(title: l10n.services),
       body: SafeArea(
         top: false,
-        child: wide
-            ? Row(
+        child: Row(
+          children: [
+            if (wide) ...[
+              shadcn.NavigationRail(
+                alignment: shadcn.NavigationRailAlignment.start,
+                labelType: shadcn.NavigationLabelType.all,
+                selectedKey: ValueKey(_tab),
+                onSelected: (key) {
+                  if (key case ValueKey<int>(:final value)) _selectTab(value);
+                },
                 children: [
-                  NavigationRail(
-                    selectedIndex: _selectedIndex,
-                    labelType: NavigationRailLabelType.all,
-                    destinations: destinations,
-                    onDestinationSelected: (index) =>
-                        setState(() => _selectedIndex = index),
-                  ),
-                  VerticalDivider(
-                    width: 1,
-                    color: Theme.of(context).colorScheme.outlineVariant,
-                  ),
+                  for (var i = 0; i < labels.length; i++)
+                    shadcn.NavigationItem(
+                      key: ValueKey(i),
+                      label: Text(labels[i]),
+                      child: Icon(destinations[i]),
+                    ),
+                ],
+              ),
+              const shadcn.VerticalDivider(),
+            ],
+            Expanded(
+              child: Column(
+                children: [
+                  if (!wide)
+                    AppTabs(
+                      index: _tab,
+                      onChanged: _selectTab,
+                      tabs: [for (final label in labels) Text(label)],
+                    ),
                   Expanded(
-                    child: IndexedStack(index: _selectedIndex, children: pages),
+                    child: IndexedStack(index: _tab, children: pages),
                   ),
                 ],
-              )
-            : IndexedStack(index: _selectedIndex, children: pages),
-      ),
-      bottomNavigationBar: wide
-          ? null
-          : NavigationBar(
-              selectedIndex: _selectedIndex,
-              destinations: [
-                NavigationDestination(
-                  icon: const Icon(Icons.widgets_outlined),
-                  selectedIcon: const Icon(Icons.widgets_rounded),
-                  label: l10n.serviceCatalog,
-                ),
-                NavigationDestination(
-                  icon: const Icon(Icons.receipt_long_outlined),
-                  selectedIcon: const Icon(Icons.receipt_long_rounded),
-                  label: l10n.serviceMyRequests,
-                ),
-              ],
-              onDestinationSelected: (index) =>
-                  setState(() => _selectedIndex = index),
+              ),
             ),
+          ],
+        ),
+      ),
     );
   }
 }
@@ -111,7 +108,7 @@ class ServiceCatalogScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final catalog = ref.watch(serviceCatalogProvider);
     return catalog.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const Center(child: shadcn.CircularProgressIndicator()),
       error: (error, _) => ServiceErrorState(
         title: l10n.serviceLoadServicesError,
         error: error,
@@ -177,54 +174,50 @@ class _ServiceCatalogItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final l10n = context.l10n;
-    return Card(
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(18),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+    return shadcn.Button(
+      style: const shadcn.ButtonStyle.outline()
+          .withBackgroundColor(color: scheme.surfaceContainerLow)
+          .withPadding(padding: const EdgeInsets.all(18)),
+      onPressed: onTap,
+      alignment: AlignmentDirectional.topStart,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
             children: [
-              Row(
-                children: [
-                  Icon(Icons.description_outlined, color: scheme.primary),
-                  const Spacer(),
-                  Icon(
-                    Icons.arrow_forward_rounded,
-                    color: scheme.onSurfaceVariant,
-                    textDirection: Directionality.of(context),
-                  ),
-                ],
+              Icon(Icons.description_outlined, color: scheme.primary),
+              const Spacer(),
+              Icon(
+                Icons.arrow_forward_rounded,
+                color: scheme.onSurfaceVariant,
+                textDirection: Directionality.of(context),
               ),
-              const SizedBox(height: 14),
-              Text(
-                service.name,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.titleLarge,
-              ),
-              const SizedBox(height: 6),
-              Expanded(
-                child: Text(
-                  service.description ?? l10n.serviceFieldHelp,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-              if (service.slaHours case final hours?)
-                Text(
-                  l10n.serviceEstimatedTime(hours),
-                  style: Theme.of(
-                    context,
-                  ).textTheme.labelMedium?.copyWith(color: scheme.primary),
-                ),
             ],
           ),
-        ),
+          const SizedBox(height: 14),
+          Text(
+            service.name,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: Theme.of(context).textTheme.titleLarge,
+          ),
+          const SizedBox(height: 6),
+          Expanded(
+            child: Text(
+              service.description ?? l10n.serviceFieldHelp,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+              style: Theme.of(context).textTheme.bodyMedium
+                  ?.copyWith(color: scheme.onSurfaceVariant),
+            ),
+          ),
+          if (service.slaHours case final hours?)
+            Text(
+              l10n.serviceEstimatedTime(hours),
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(color: scheme.primary),
+            ),
+        ],
       ),
     );
   }
@@ -241,7 +234,7 @@ class StudentRequestListScreen extends ConsumerWidget {
     final requests = ref.watch(serviceRequestsProvider);
     final catalog = ref.watch(serviceCatalogProvider).valueOrNull ?? const [];
     return requests.when(
-      loading: () => const Center(child: CircularProgressIndicator()),
+      loading: () => const Center(child: shadcn.CircularProgressIndicator()),
       error: (error, _) => ServiceErrorState(
         title: l10n.serviceLoadRequestsError,
         error: error,
@@ -253,11 +246,11 @@ class StudentRequestListScreen extends ConsumerWidget {
             icon: Icons.receipt_long_outlined,
             title: l10n.serviceNoRequests,
             body: l10n.serviceNoRequestsBody,
-            action: FilledButton.icon(
+            action: shadcn.PrimaryButton(
               onPressed:
                   onBrowseCatalog ?? () => context.push(ServiceRoutes.root),
-              icon: const Icon(Icons.add_rounded),
-              label: Text(l10n.serviceNewRequest),
+              leading: const Icon(Icons.add_rounded),
+              child: Text(l10n.serviceNewRequest),
             ),
           );
         }
@@ -286,6 +279,7 @@ class _StaffQueueScreenState extends ConsumerState<StaffQueueScreen> {
   String? _claimingId;
 
   Future<void> _claim(ServiceRequest request) async {
+    if (_claimingId != null) return;
     setState(() => _claimingId = request.id);
     try {
       await ref.read(servicesApiProvider).claim(request.id);
@@ -319,28 +313,19 @@ class _StaffQueueScreenState extends ConsumerState<StaffQueueScreen> {
           children: [
             Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(16, 12, 16, 8),
-              child: SegmentedButton<int>(
-                expandedInsets: EdgeInsets.zero,
-                segments: [
-                  ButtonSegment(
-                    value: 0,
-                    icon: const Icon(Icons.inbox_outlined),
-                    label: Text(l10n.serviceAvailable),
-                  ),
-                  ButtonSegment(
-                    value: 1,
-                    icon: const Icon(Icons.assignment_ind_outlined),
-                    label: Text(l10n.serviceAssignedToMe),
-                  ),
+              child: AppTabs(
+                tabs: [
+                  Text(l10n.serviceAvailable),
+                  Text(l10n.serviceAssignedToMe),
                 ],
-                selected: {_tab},
-                onSelectionChanged: (value) =>
-                    setState(() => _tab = value.first),
+                index: _tab,
+                onChanged: (value) => setState(() => _tab = value),
               ),
             ),
             Expanded(
               child: requests.when(
-                loading: () => const Center(child: CircularProgressIndicator()),
+                loading: () =>
+                    const Center(child: shadcn.CircularProgressIndicator()),
                 error: (error, _) => ServiceErrorState(
                   title: l10n.serviceLoadRequestsError,
                   error: error,
@@ -375,20 +360,29 @@ class _StaffQueueScreenState extends ConsumerState<StaffQueueScreen> {
                     onTap: (request) => request.isAssigned
                         ? context.push(ServiceRoutes.requestDetail(request.id))
                         : _claim(request),
-                    trailing: (request) => request.isAssigned
-                        ? const Icon(Icons.arrow_forward_rounded)
-                        : FilledButton.tonal(
-                            onPressed: _claimingId == null
-                                ? () => _claim(request)
-                                : null,
-                            child: _claimingId == request.id
-                                ? const SizedBox.square(
-                                    dimension: 20,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
+                    action: (request) => request.isAssigned
+                        ? null
+                        : ConstrainedBox(
+                            constraints: const BoxConstraints(
+                              minHeight: 48,
+                              maxWidth: 128,
+                            ),
+                            child: shadcn.SecondaryButton(
+                              onPressed: _claimingId == null
+                                  ? () => _claim(request)
+                                  : null,
+                              child: _claimingId == request.id
+                                  ? const SizedBox.square(
+                                      dimension: 20,
+                                      child: shadcn.CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    )
+                                  : Text(
+                                      l10n.serviceClaimRequest,
+                                      textAlign: TextAlign.center,
                                     ),
-                                  )
-                                : Text(l10n.serviceClaimRequest),
+                            ),
                           ),
                   );
                 },
@@ -408,7 +402,7 @@ class _RequestList extends StatelessWidget {
     required this.onRefresh,
     required this.onTap,
     this.title,
-    this.trailing,
+    this.action,
   });
 
   final List<ServiceRequest> requests;
@@ -416,7 +410,7 @@ class _RequestList extends StatelessWidget {
   final Future<void> Function() onRefresh;
   final ValueChanged<ServiceRequest> onTap;
   final String? title;
-  final Widget Function(ServiceRequest request)? trailing;
+  final Widget? Function(ServiceRequest request)? action;
 
   @override
   Widget build(BuildContext context) {
@@ -429,7 +423,7 @@ class _RequestList extends StatelessWidget {
         itemCount: requests.length + (title == null ? 0 : 1),
         separatorBuilder: (_, index) => index == 0 && title != null
             ? const SizedBox(height: 12)
-            : Divider(color: Theme.of(context).colorScheme.outlineVariant),
+            : const shadcn.Divider(height: 16),
         itemBuilder: (context, index) {
           if (title != null && index == 0) {
             return Padding(
@@ -441,11 +435,9 @@ class _RequestList extends StatelessWidget {
             );
           }
           final request = requests[index - (title == null ? 0 : 1)];
-          return ListTile(
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: 8,
-              vertical: 6,
-            ),
+          final endAction = action?.call(request);
+          final row = AppActionRow(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             leading: CircleAvatar(
               backgroundColor: Theme.of(context).colorScheme.primaryContainer,
               child: const Icon(Icons.description_outlined),
@@ -465,11 +457,20 @@ class _RequestList extends StatelessWidget {
                 Text(formatServiceDate(context, request.updatedAt)),
               ],
             ),
-            trailing:
-                trailing?.call(request) ??
-                const Icon(Icons.arrow_forward_rounded),
-            onTap: () => onTap(request),
+            trailing: endAction == null
+                ? const Icon(Icons.arrow_forward_rounded)
+                : null,
+            onPressed: () => onTap(request),
           );
+          return endAction == null
+              ? row
+              : Row(
+                  spacing: 6,
+                  children: [
+                    Expanded(child: row),
+                    endAction,
+                  ],
+                );
         },
       ),
     );
@@ -480,10 +481,14 @@ class _ServicesAppBar extends StatelessWidget implements PreferredSizeWidget {
   const _ServicesAppBar({required this.title});
 
   final String title;
+  @override
+  Size get preferredSize => const Size.fromHeight(IslandAppBar.height);
 
   @override
-  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
-
-  @override
-  Widget build(BuildContext context) => AppBar(title: Text(title));
+  Widget build(BuildContext context) => IslandAppBar(
+    title: Text(title),
+    leading: MediaQuery.sizeOf(context).width >= 900 && !context.canPop()
+        ? AppBackButton(onPressed: () => context.go('/home'))
+        : null,
+  );
 }

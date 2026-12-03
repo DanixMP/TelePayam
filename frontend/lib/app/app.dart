@@ -6,6 +6,7 @@ import 'package:university_messenger/app/app_locale.dart'
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/app/router.dart';
 import 'package:university_messenger/app/theme/app_theme.dart';
+import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/calls/calls_feature.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
@@ -17,6 +18,8 @@ class UniversityMessengerApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsControllerProvider);
+    final preset = settings.themePreset;
+    final themeMode = settings.effectiveThemeMode;
     final router = ref.watch(routerProvider);
     final active =
         ref.watch(authControllerProvider).state.account?.status ==
@@ -31,14 +34,14 @@ class UniversityMessengerApp extends ConsumerWidget {
         ...AppLocalizations.localizationsDelegates,
         shadcn.ShadcnLocalizations.delegate,
       ],
-      theme: AppTheme.light(),
-      darkTheme: AppTheme.dark(),
-      themeMode: settings.themeMode,
+      theme: AppTheme.material(preset, Brightness.light),
+      darkTheme: AppTheme.material(preset, Brightness.dark),
+      themeMode: themeMode,
       builder: (context, child) => shadcn.ShadcnLayer(
-        theme: AppTheme.shadcnLight,
-        darkTheme: AppTheme.shadcnDark,
+        theme: AppTheme.design(preset, Brightness.light),
+        darkTheme: AppTheme.design(preset, Brightness.dark),
         scaling: const shadcn.AdaptiveScaling(),
-        themeMode: switch (settings.themeMode) {
+        themeMode: switch (themeMode) {
           ThemeMode.system => shadcn.ThemeMode.system,
           ThemeMode.light => shadcn.ThemeMode.light,
           ThemeMode.dark => shadcn.ThemeMode.dark,
@@ -65,13 +68,11 @@ class UniversityMessengerApp extends ConsumerWidget {
                 alignment: Alignment.bottomCenter,
                 child: SafeArea(
                   minimum: const EdgeInsets.all(12),
-                  child: Material(
-                    color: Theme.of(context).colorScheme.secondaryContainer,
-                    elevation: 3,
-                    borderRadius: BorderRadius.circular(16),
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 560),
-                      child: ListTile(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 560),
+                    child: shadcn.Card(
+                      padding: const EdgeInsets.all(12),
+                      child: AppItemRow(
                         leading: Icon(
                           call.kind == CallKind.video
                               ? Icons.videocam_rounded

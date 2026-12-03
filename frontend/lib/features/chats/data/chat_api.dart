@@ -1,6 +1,7 @@
 import 'package:dio/dio.dart';
 import 'package:university_messenger/core/network/api_client.dart';
 import 'package:university_messenger/features/chats/domain/chat_models.dart';
+import 'package:university_messenger/features/chats/domain/chat_repository.dart';
 
 class ChatApi {
   ChatApi(this._client);
@@ -110,8 +111,9 @@ class ChatApi {
   }
 
   Future<ChatMessage> removeReaction(String messageId, String emoji) async {
+    final encoded = Uri.encodeComponent(emoji);
     final response = await _client.dio.delete<Map<String, dynamic>>(
-      '/messages/$messageId/reactions/$emoji',
+      '/messages/$messageId/reactions/$encoded',
     );
     return ChatMessage.fromJson(response.data!);
   }
@@ -192,13 +194,24 @@ class ChatApi {
   Future<void> markStickerRecent(String stickerId) =>
       _client.dio.put<void>('/stickers/$stickerId/recent');
 
-  Future<List<String>> listSavedGifs() async {
+  Future<void> addSticker(String mediaId) async {
+    await _client.post('/stickers/custom', data: {'media_id': mediaId});
+  }
+
+  Future<GifLibrary> listGifs() async {
     final lists = await Future.wait([
       _client.getList('/gifs'),
       _client.getList('/gifs/featured'),
     ]);
-    return {for (final list in lists) ...list.data!.cast<String>()}.toList();
+    return (
+      saved: lists[0].data!.cast<String>(),
+      featured: lists[1].data!.cast<String>(),
+    );
   }
+
+  Future<void> setGifSaved(String mediaId, bool saved) => saved
+      ? _client.dio.put<void>('/gifs/$mediaId')
+      : _client.dio.delete<void>('/gifs/$mediaId');
 
   Future<void> markRead(String conversationId, int sequence) =>
       _client.dio.put<void>(

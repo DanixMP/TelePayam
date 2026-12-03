@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_icon_button.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/calls/domain/call_models.dart';
 import 'package:university_messenger/features/calls/presentation/call_controller.dart';
 import 'package:university_messenger/features/calls/presentation/call_providers.dart';
@@ -20,12 +24,8 @@ class CallHistoryScreen extends ConsumerWidget {
     final accountId = ref.read(authControllerProvider).state.account?.id;
 
     return Scaffold(
-      appBar: AppBar(
-        leading: IconButton(
-          onPressed: onBack ?? () => Navigator.maybePop(context),
-          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          icon: const Icon(Icons.arrow_back_rounded),
-        ),
+      appBar: IslandAppBar(
+        leading: AppBackButton(onPressed: onBack),
         title: Text(context.l10n.callHistory),
       ),
       body: SafeArea(
@@ -39,7 +39,7 @@ class CallHistoryScreen extends ConsumerWidget {
                 onRetry: controller.refreshHistory,
               ),
             if (state.operation == CallOperation.loadingHistory)
-              const LinearProgressIndicator(minHeight: 2),
+              const shadcn.LinearProgressIndicator(minHeight: 2),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: controller.refreshHistory,
@@ -58,7 +58,7 @@ class CallHistoryScreen extends ConsumerWidget {
                                 start: 80,
                                 end: 16,
                               ),
-                              child: Divider(height: 1),
+                              child: shadcn.Divider(),
                             ),
                             itemBuilder: (context, index) => _CallHistoryTile(
                               call: state.history[index],
@@ -98,17 +98,15 @@ class _EmptyCallHistory extends StatelessWidget {
         Text(
           context.l10n.callNoCalls,
           textAlign: TextAlign.center,
-          style: Theme.of(
-            context,
-          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700),
+          style: Theme.of(context).textTheme.titleLarge
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
         const SizedBox(height: 8),
         Text(
           context.l10n.callNoCallsBody,
           textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context).colorScheme.onSurfaceVariant,
-          ),
+          style: Theme.of(context).textTheme.bodyMedium
+              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
         ),
       ],
     );
@@ -133,56 +131,65 @@ class _CallHistoryTile extends StatelessWidget {
         incoming &&
         (call.status == CallStatus.declined || call.startedAt == null);
     final scheme = Theme.of(context).colorScheme;
-    final title = call.kind == CallKind.video
-        ? context.l10n.callVideoCall
-        : context.l10n.callAudioCall;
+    final video = call.kind == CallKind.video;
+    final title = Text(
+      video ? context.l10n.callVideoCall : context.l10n.callAudioCall,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+    );
     final direction = incoming
         ? Icons.call_received_rounded
         : Icons.call_made_rounded;
     final detail = _historyDetail(context, call, missed);
-    return ListTile(
-      minTileHeight: 72,
-      contentPadding: const EdgeInsetsDirectional.fromSTEB(16, 6, 12, 6),
-      leading: CircleAvatar(
-        backgroundColor: missed
-            ? scheme.errorContainer
-            : scheme.primaryContainer,
-        foregroundColor: missed
-            ? scheme.onErrorContainer
-            : scheme.onPrimaryContainer,
-        child: Icon(
-          call.kind == CallKind.video
-              ? Icons.videocam_rounded
-              : Icons.call_rounded,
-        ),
-      ),
-      title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
-      subtitle: Row(
-        children: [
-          Icon(
-            direction,
-            size: 16,
-            color: missed ? scheme.error : scheme.onSurfaceVariant,
-          ),
-          const SizedBox(width: 6),
-          Expanded(
-            child: Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis),
-          ),
-        ],
-      ),
-      trailing: call.kind == CallKind.video
-          ? const Icon(Icons.videocam_outlined)
-          : const Icon(Icons.call_outlined),
-      onTap: onTap,
+    final leading = CircleAvatar(
+      backgroundColor: missed ? scheme.errorContainer : scheme.primaryContainer,
+      foregroundColor: missed
+          ? scheme.onErrorContainer
+          : scheme.onPrimaryContainer,
+      child: Icon(video ? Icons.videocam_rounded : Icons.call_rounded),
     );
+    final subtitle = Row(
+      children: [
+        Icon(
+          direction,
+          size: 16,
+          color: missed ? scheme.error : scheme.onSurfaceVariant,
+        ),
+        const SizedBox(width: 6),
+        Expanded(
+          child: Text(detail, maxLines: 1, overflow: TextOverflow.ellipsis),
+        ),
+      ],
+    );
+    final trailing = Icon(
+      video ? Icons.videocam_outlined : Icons.call_outlined,
+    );
+    const padding = EdgeInsetsDirectional.fromSTEB(16, 12, 12, 12);
+    return onTap == null
+        ? Padding(
+            padding: padding,
+            child: AppItemRow(
+              leading: leading,
+              title: title,
+              subtitle: subtitle,
+              trailing: trailing,
+            ),
+          )
+        : AppActionRow(
+            padding: padding,
+            onPressed: onTap,
+            leading: leading,
+            title: title,
+            subtitle: subtitle,
+            trailing: trailing,
+          );
   }
 }
 
 String _historyDetail(BuildContext context, CallSession call, bool missed) {
   final l10n = context.l10n;
-  final date = MaterialLocalizations.of(
-    context,
-  ).formatShortDate(call.createdAt.toLocal());
+  final date = MaterialLocalizations.of(context)
+      .formatShortDate(call.createdAt.toLocal());
   final time = MaterialLocalizations.of(context).formatTimeOfDay(
     TimeOfDay.fromDateTime(call.createdAt.toLocal()),
     alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
