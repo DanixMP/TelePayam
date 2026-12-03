@@ -156,20 +156,33 @@ if (-not $SkipMigrations) {
 
 # Flutter packages
 if (-not $SkipFlutter) {
-    $flutter = Get-Command flutter -ErrorAction SilentlyContinue
+    $sdkPathFile = Join-Path $Frontend ".flutter-sdk-path"
+    $flutter = $null
+    if (Test-Path -LiteralPath $sdkPathFile -PathType Leaf) {
+        $sdkPath = Get-Content -LiteralPath $sdkPathFile -TotalCount 1
+        if ($sdkPath) {
+            $flutter = Join-Path $sdkPath "bin\flutter.bat"
+            if (-not (Test-Path -LiteralPath $flutter -PathType Leaf)) {
+                Stop-Setup "frontend\.flutter-sdk-path must point to a Flutter SDK folder containing bin\flutter.bat."
+            }
+        }
+    }
+    if (-not $flutter) {
+        $flutter = Get-Command flutter -ErrorAction SilentlyContinue
+    }
     if ($flutter) {
         Write-Step "Fetching Flutter packages"
         Push-Location $Frontend
         try {
-            & flutter pub get
+            & $flutter pub get
             if ($LASTEXITCODE -ne 0) {
-                Stop-Setup "flutter pub get failed."
+                Stop-Setup "flutter pub get failed. Check the error above and use Flutter 3.47 or newer."
             }
         } finally {
             Pop-Location
         }
     } else {
-        Write-Host "WARNING: Flutter was not found on PATH. Install Flutter (Dart 3.10.8+) and run 'flutter pub get' in frontend\." -ForegroundColor Yellow
+        Write-Host "WARNING: Flutter was not found on PATH. Install Flutter 3.47+ with Dart 3.13+ and run 'flutter pub get' in frontend\." -ForegroundColor Yellow
     }
 } else {
     Write-Step "Skipping Flutter packages (-SkipFlutter)"
@@ -184,7 +197,7 @@ Write-Host "Setup complete." -ForegroundColor Green
 Write-Host ""
 Write-Host "Run everything (Windows):   .\Rub.bat"
 Write-Host "Backend only:               cd backend; .\.venv\Scripts\python.exe -m uvicorn app.main:app --reload"
-Write-Host "Frontend only:              cd frontend; flutter run -d chrome --web-port 3000 --dart-define=API_BASE_URL=http://localhost:8000/api/v1"
+Write-Host "Frontend only:              cd frontend; .\flutter.bat run -d chrome --web-port 3000 --dart-define=API_BASE_URL=http://localhost:8000/api/v1"
 Write-Host "API docs:                   http://localhost:8000/docs"
 Write-Host "Admin panel:                http://localhost:8000/admin/"
 Write-Host ""

@@ -121,7 +121,7 @@ if [ "$SKIP_FLUTTER" -eq 0 ]; then
     step "Fetching Flutter packages"
     (cd "$FRONTEND" && flutter pub get) || fail "flutter pub get failed."
   else
-    warn "Flutter was not found on PATH. Install Flutter (Dart 3.10.8+) and run 'flutter pub get' in frontend/."
+    warn "Flutter was not found on PATH. Install Flutter 3.47+ with Dart 3.13+ and run 'flutter pub get' in frontend/."
   fi
 else
   step "Skipping Flutter packages (--skip-flutter)"

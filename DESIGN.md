@@ -4,11 +4,11 @@
 
 ## Direction
 
-University Messenger uses a Telegram-familiar Material 3 interface with one product-specific signature: a verification thread connecting phone, identity, review, and access. Messaging screens prioritize recognition and speed over ornament. University identity appears through verified professor markers, clear role/state language, and restrained navy support colors rather than administrative portal styling.
+University Messenger uses shadcn_flutter for its Telegram-familiar interface, with a verification thread connecting phone, identity, review, and access. Flutter's Material navigation and controls share the palette and typography during the migration. Messaging screens prioritize recognition and speed over ornament. University identity appears through verified professor markers, clear role/state language, and restrained navy support colors rather than administrative portal styling.
 
 ## Color
 
-All application code consumes semantic `ColorScheme` roles. Brand and status values live in `AppTokens`.
+`AppTheme` defines the shadcn light and dark color schemes and maps their common roles to Material. Feature widgets consume semantic colors; app-specific identity and status values live in `AppTokens`.
 
 | Token | Light | Dark | Use |
 |---|---:|---:|---|
@@ -18,11 +18,11 @@ All application code consumes semantic `ColorScheme` roles. Brand and status val
 | Success | `#16885A` | `#72D6A1` | Completed verification state |
 | Warning | `#9A5B00` | `#FFD18A` | Pending/corrective attention |
 
-Chat surfaces use `surface`, `surfaceContainerLow`, `primaryContainer`, and `outlineVariant`; raw brand values should not be repeated in feature widgets.
+Chat surfaces use semantic background, card, selection, and border colors; raw brand values should not be repeated in feature widgets.
 
 ## Type
 
-Material display, headline, title, body, and label roles define the scale. Headlines use 700–800 weight with compact tracking; body copy uses 1.5–1.55 line height. The messenger bundles Vazirmatn Regular and Bold for Persian and Latin content, including offline web rendering. IDs, OTPs, phone numbers, and timestamps stay LTR/tabular inside an otherwise RTL-aware interface.
+The shadcn theme sets Vazirmatn as the UI font and defines the display and body styles mapped to Material's typography. Headlines use 700–800 weight with compact tracking; body copy uses 1.5–1.55 line height. The messenger bundles Vazirmatn Regular and Bold for Persian and Latin content, including offline web rendering. IDs, OTPs, phone numbers, and timestamps stay LTR/tabular inside an otherwise RTL-aware interface.
 
 ## Shape And Spacing
 
@@ -45,7 +45,8 @@ Compact widths show one task at a time. Chat list opens a full conversation rout
 - `ChatListPane`: local-stream inbox, unread counts, search, and refresh.
 - `ChatScreen`: header, sequence-backed history, local read updates, and composer.
 - Message bubble: mixed-direction text, optimistic state, sent ticks, failure retry.
-- `AsyncPrimaryButton` and `InlineError`: shared loading and recoverable error behavior.
+- `AsyncPrimaryButton` and `InlineError`: shared loading and recoverable error behavior using shadcn's primary button and destructive alert.
+- Phone, OTP, chat search, and composer: shadcn text fields with app-localized labels and input behavior.
 
 ## Motion And State
 

@@ -1,5 +1,6 @@
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:university_messenger/app/app.dart';
@@ -15,28 +16,29 @@ import 'package:university_messenger/features/calls/presentation/call_providers.
 import 'package:university_messenger/features/chats/data/local_first_chat_repository.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+  setUpAll(() async {
+    await Future.wait([
+      (FontLoader('Vazirmatn')
+            ..addFont(rootBundle.load('assets/fonts/Vazirmatn-Regular.ttf'))
+            ..addFont(rootBundle.load('assets/fonts/Vazirmatn-Bold.ttf')))
+          .load(),
+      (FontLoader(
+        'MaterialIcons',
+      )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load(),
+      (FontLoader('packages/shadcn_flutter/LucideIcons')..addFont(
+            rootBundle.load(
+              'packages/shadcn_flutter/lib/icons/LucideIcons.ttf',
+            ),
+          ))
+          .load(),
+    ]);
+  });
+
   testWidgets('desktop chat core golden', (tester) async {
     await _setViewport(tester, const Size(1280, 720));
     final harness = await _pumpActiveApp(tester);
     expect(find.text('See you at the library.'), findsOneWidget);
-    // A real-time demo seed changes bubble widths between e.g. 9:15 and 11:15.
-    // Give the screenshot fixed example times while keeping the date label "Today".
-    final today = DateTime.now();
-    await tester.runAsync(
-      () => harness.database.customStatement(
-        'UPDATE messages SET created_at = ? + sequence * 60000 WHERE conversation_id = ?',
-        [
-          DateTime(
-            today.year,
-            today.month,
-            today.day,
-            11,
-            15,
-          ).millisecondsSinceEpoch,
-          'demo-study',
-        ],
-      ),
-    );
     await tester.tap(find.text('Study Group · Algorithms'));
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
@@ -102,6 +104,20 @@ Future<({AppDatabase database, LocalFirstChatRepository chats})> _pumpActiveApp(
     accountId: () => auth.state.account?.id,
     demoMode: true,
   );
+  await tester.runAsync(() async {
+    await chats.initialize();
+    // The demo seed uses the current time, which changes label and bubble widths.
+    final timestamp = DateTime(2025, 1, 2, 11, 15).millisecondsSinceEpoch;
+    await database.customStatement(
+      'UPDATE messages SET created_at = ? + sequence * 60000',
+      [timestamp],
+    );
+    await database.customStatement(
+      'UPDATE conversations SET last_message_at = ? + last_sequence * 60000 '
+      'WHERE last_message_at IS NOT NULL',
+      [timestamp],
+    );
+  });
   final settings = SettingsController(
     store: MemoryAppSettingsStore({SettingsController.localeKey: 'en'}),
   );

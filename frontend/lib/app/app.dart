@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/app_locale.dart'
     if (dart.library.js_interop) 'package:university_messenger/app/app_locale_web.dart';
 import 'package:university_messenger/app/providers.dart';
@@ -26,69 +27,88 @@ class UniversityMessengerApp extends ConsumerWidget {
       routerConfig: router,
       locale: settings.locale,
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: const [
+        ...AppLocalizations.localizationsDelegates,
+        shadcn.ShadcnLocalizations.delegate,
+      ],
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: settings.themeMode,
-      builder: (context, child) {
-        final l10n = context.l10n;
-        updateAppLocale(l10n, Directionality.of(context));
-        if (!active || child == null) return child ?? const SizedBox.shrink();
-        final calls = ref.watch(callControllerProvider).state;
-        final call = calls.currentCall ?? calls.incomingCall;
-        if (call == null ||
-            (call.status != CallStatus.ringing &&
-                call.status != CallStatus.active)) {
-          return child;
-        }
-        final incoming =
-            calls.incomingCall?.id == call.id &&
-            calls.currentCall?.id != call.id;
-        return Stack(
-          children: [
-            Positioned.fill(child: child),
-            Align(
-              alignment: Alignment.bottomCenter,
-              child: SafeArea(
-                minimum: const EdgeInsets.all(12),
-                child: Material(
-                  color: Theme.of(context).colorScheme.secondaryContainer,
-                  elevation: 3,
-                  borderRadius: BorderRadius.circular(16),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 560),
-                    child: ListTile(
-                      leading: Icon(
-                        call.kind == CallKind.video
-                            ? Icons.videocam_rounded
-                            : Icons.call_rounded,
-                      ),
-                      title: Text(
-                        incoming ? l10n.callIncoming : l10n.callActive,
-                      ),
-                      subtitle: Text(
-                        call.status == CallStatus.active
-                            ? l10n.callConnected
-                            : l10n.callRinging,
-                      ),
-                      trailing: FilledButton.tonal(
-                        onPressed: () => incoming
-                            ? router.push(
-                                CallRoutes.incomingLocation(callId: call.id),
-                              )
-                            : router.push(CallRoutes.active),
-                        child: Text(
-                          incoming ? l10n.callAnswer : l10n.callReturn,
+      builder: (context, child) => shadcn.ShadcnLayer(
+        theme: AppTheme.shadcnLight,
+        darkTheme: AppTheme.shadcnDark,
+        scaling: const shadcn.AdaptiveScaling(),
+        themeMode: switch (settings.themeMode) {
+          ThemeMode.system => shadcn.ThemeMode.system,
+          ThemeMode.light => shadcn.ThemeMode.light,
+          ThemeMode.dark => shadcn.ThemeMode.dark,
+        },
+        child: child,
+        builder: (context, child) {
+          final l10n = context.l10n;
+          updateAppLocale(l10n, Directionality.of(context));
+          if (!active || child == null) return child ?? const SizedBox.shrink();
+          final calls = ref.watch(callControllerProvider).state;
+          final call = calls.currentCall ?? calls.incomingCall;
+          if (call == null ||
+              (call.status != CallStatus.ringing &&
+                  call.status != CallStatus.active)) {
+            return child;
+          }
+          final incoming =
+              calls.incomingCall?.id == call.id &&
+              calls.currentCall?.id != call.id;
+          return Stack(
+            children: [
+              Positioned.fill(child: child),
+              Align(
+                alignment: Alignment.bottomCenter,
+                child: SafeArea(
+                  minimum: const EdgeInsets.all(12),
+                  child: Material(
+                    color: Theme.of(context).colorScheme.secondaryContainer,
+                    elevation: 3,
+                    borderRadius: BorderRadius.circular(16),
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 560),
+                      child: ListTile(
+                        leading: Icon(
+                          call.kind == CallKind.video
+                              ? Icons.videocam_rounded
+                              : Icons.call_rounded,
+                        ),
+                        title: Text(
+                          incoming ? l10n.callIncoming : l10n.callActive,
+                        ),
+                        subtitle: Text(
+                          call.status == CallStatus.active
+                              ? l10n.callConnected
+                              : l10n.callRinging,
+                        ),
+                        trailing: ConstrainedBox(
+                          constraints: const BoxConstraints(minHeight: 48),
+                          child: shadcn.SecondaryButton(
+                            onPressed: () => incoming
+                                ? router.push(
+                                    CallRoutes.incomingLocation(
+                                      callId: call.id,
+                                    ),
+                                  )
+                                : router.push(CallRoutes.active),
+                            child: Text(
+                              incoming ? l10n.callAnswer : l10n.callReturn,
+                            ),
+                          ),
                         ),
                       ),
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
-        );
-      },
+            ],
+          );
+        },
+      ),
     );
   }
 }

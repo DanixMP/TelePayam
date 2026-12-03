@@ -6,13 +6,17 @@ set "BACKEND=%ROOT%backend"
 set "FRONTEND=%ROOT%frontend"
 set "PYTHON=python"
 
-if exist "%BACKEND%\.venv\Scripts\python.exe" set "PYTHON=%BACKEND%\.venv\Scripts\python.exe"
+if exist "%BACKEND%\.venv\pyvenv.cfg" if exist "%BACKEND%\.venv\Scripts\python.exe" set "PYTHON=%BACKEND%\.venv\Scripts\python.exe"
 
-where flutter >nul 2>nul
+echo Resolving Flutter dependencies...
+pushd "%FRONTEND%"
+call "%FRONTEND%\flutter.bat" pub get
 if errorlevel 1 (
-  echo Flutter was not found on PATH.
+  popd
+  echo Flutter dependencies could not be resolved. Check the error above and use Flutter 3.47 or newer.
   exit /b 1
 )
+popd
 
 "%PYTHON%" --version >nul 2>nul
 if errorlevel 1 (
@@ -46,7 +50,7 @@ if not errorlevel 1 (
 )
 
 echo Starting Flutter frontend in Chrome at http://localhost:3000 ...
-start "University Messenger Frontend" /D "%FRONTEND%" flutter run -d chrome --web-port 3000 --dart-define=API_BASE_URL=http://localhost:8000/api/v1
+start "University Messenger Frontend" /D "%FRONTEND%" "%FRONTEND%\flutter.bat" run --no-pub -d chrome --web-port 3000 --dart-define=API_BASE_URL=http://localhost:8000/api/v1
 
 echo Backend and frontend launch commands were started in separate windows.
 endlocal

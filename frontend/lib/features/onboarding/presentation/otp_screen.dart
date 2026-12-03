@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/utils/validators.dart';
 import 'package:university_messenger/core/widgets/async_primary_button.dart';
@@ -46,9 +47,8 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
   Future<void> _verify() async {
     final l10n = context.l10n;
     if (_codeController.text.length != 6) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l10n.invalidCode)));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(l10n.invalidCode)));
       return;
     }
     FocusScope.of(context).unfocus();
@@ -88,9 +88,16 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Directionality(
-            textDirection: TextDirection.ltr,
-            child: TextField(
+          ExcludeSemantics(
+            child: Text(
+              l10n.codeLabel,
+              style: Theme.of(context).textTheme.labelLarge,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Semantics(
+            label: l10n.codeLabel,
+            child: shadcn.TextField(
               controller: _codeController,
               autofocus: true,
               keyboardType: TextInputType.number,
@@ -98,18 +105,16 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
               autofillHints: const [AutofillHints.oneTimeCode],
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp(r'[0-9۰-۹٠-٩]')),
-                LengthLimitingTextInputFormatter(6),
               ],
+              textDirection: TextDirection.ltr,
               textAlign: TextAlign.center,
-              style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                letterSpacing: 12,
-                fontFeatures: const [FontFeature.tabularFigures()],
+              style: const TextStyle(
+                fontSize: 24,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 8,
+                fontFeatures: [FontFeature.tabularFigures()],
               ),
-              decoration: InputDecoration(
-                labelText: l10n.codeLabel,
-                prefixIcon: const Icon(Icons.password_rounded),
-                counterText: '',
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               maxLength: 6,
               onSubmitted: (_) => _verify(),
             ),
@@ -141,15 +146,24 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
             onPressed: _verify,
           ),
           const SizedBox(height: 8),
-          TextButton(
-            onPressed: _seconds == 0 && !auth.isBusy ? _resend : null,
-            child: Text(
-              _seconds == 0 ? l10n.resendCode : l10n.resendIn(_seconds),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: shadcn.GhostButton(
+              alignment: Alignment.center,
+              onPressed: _seconds == 0 && !auth.isBusy ? _resend : null,
+              child: Text(
+                _seconds == 0 ? l10n.resendCode : l10n.resendIn(_seconds),
+                textAlign: TextAlign.center,
+              ),
             ),
           ),
-          TextButton(
-            onPressed: auth.isBusy ? null : controller.restartPhoneEntry,
-            child: Text(l10n.changePhone),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: shadcn.GhostButton(
+              alignment: Alignment.center,
+              onPressed: auth.isBusy ? null : controller.restartPhoneEntry,
+              child: Text(l10n.changePhone, textAlign: TextAlign.center),
+            ),
           ),
         ],
       ),
