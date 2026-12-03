@@ -4,7 +4,8 @@ publish_to: 'none'
 version: 1.0.0+1
 
 environment:
-  sdk: ^3.10.8
+  sdk: ^3.13.0
+  flutter: '>=3.47.0'
 
 dependencies:
   flutter:
@@ -21,6 +22,7 @@ dependencies:
   livekit_client: 2.10.0
   path: ^1.9.1
   path_provider: ^2.1.6
+  shadcn_flutter: ^0.0.55
   sqlite3_flutter_libs: ^0.6.0+eol
   web: ^1.1.1
   web_socket_channel: ^3.0.3

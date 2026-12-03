@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/media/authenticated_media.dart';
 import 'package:university_messenger/core/media/media_thumbnail.dart';
@@ -100,8 +101,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       if (!mounted || run != _memberNamesRun) return;
       setState(() {
         _memberNames = {
-          for (final member in members)
-            member.user.id: member.user.displayName,
+          for (final member in members) member.user.id: member.user.displayName,
         };
         _memberNamesLoaded = true;
       });
@@ -622,10 +622,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Future<void> _jumpToMessage(String messageId) async {
     final chat = widget.conversationId;
     final repository = ref.read(chatRepositoryProvider);
-    var items = ref.read(messagesProvider(chat)).valueOrNull ?? const <ChatMessage>[];
+    var items =
+        ref.read(messagesProvider(chat)).valueOrNull ?? const <ChatMessage>[];
 
     // Older pinned/replied messages may not be in the currently loaded window.
-    for (var attempt = 0; attempt < 30 && !items.any((item) => item.id == messageId); attempt++) {
+    for (
+      var attempt = 0;
+      attempt < 30 && !items.any((item) => item.id == messageId);
+      attempt++
+    ) {
       if (items.isEmpty) break;
       final previousLength = items.length;
       await repository.loadOlderMessages(chat);
@@ -897,15 +902,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     }
     String? nonEmpty(String? value) =>
         value == null || value.isEmpty ? null : value;
-    String? senderLabelFor(ChatMessage message) =>
-        switch (conversation?.type) {
-          ConversationType.group =>
-            message.isMine(myId)
-                ? null
-                : nonEmpty(_memberNames[message.senderId]),
-          ConversationType.channel => nonEmpty(channelName),
-          _ => null,
-        };
+    String? senderLabelFor(ChatMessage message) => switch (conversation?.type) {
+      ConversationType.group =>
+        message.isMine(myId) ? null : nonEmpty(_memberNames[message.senderId]),
+      ConversationType.channel => nonEmpty(channelName),
+      _ => null,
+    };
     String? replyLabelFor(ChatMessage message) {
       final type = conversation?.type;
       if (type == null) return null;
@@ -1154,9 +1156,8 @@ class _ChatHeader extends StatelessWidget {
                   title,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    fontWeight: FontWeight.w700,
-                  ),
+                  style: Theme.of(context).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
                 ),
                 if (subtitle != null)
                   Text(
@@ -1289,10 +1290,10 @@ class _PinnedMessagesPage extends StatelessWidget {
             padding: const EdgeInsetsDirectional.only(end: 18),
             child: Center(
               child: Text(
-                MaterialLocalizations.of(context).formatDecimal(messages.length),
-                style: Theme.of(context).textTheme.labelLarge?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
+                MaterialLocalizations.of(context)
+                    .formatDecimal(messages.length),
+                style: Theme.of(context).textTheme.labelLarge
+                    ?.copyWith(color: scheme.onSurfaceVariant),
               ),
             ),
           ),
@@ -1310,8 +1311,9 @@ class _PinnedMessagesPage extends StatelessWidget {
                 final message = messages[index];
                 final time = MaterialLocalizations.of(context).formatTimeOfDay(
                   TimeOfDay.fromDateTime(message.createdAt.toLocal()),
-                  alwaysUse24HourFormat:
-                      MediaQuery.alwaysUse24HourFormatOf(context),
+                  alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(
+                    context,
+                  ),
                 );
                 return Row(
                   crossAxisAlignment: CrossAxisAlignment.center,
@@ -1367,10 +1369,7 @@ class _PinnedMessagesPage extends StatelessWidget {
                         Navigator.of(context).pop();
                         onOpenMessage(message.id);
                       },
-                      icon: Icon(
-                        Icons.reply_rounded,
-                        color: scheme.primary,
-                      ),
+                      icon: Icon(Icons.reply_rounded, color: scheme.primary),
                     ),
                   ],
                 );
@@ -1625,9 +1624,8 @@ class _MessageBubble extends StatelessWidget {
               forwardedBy == null || forwardedBy.isEmpty
                   ? l10n.chatForwardedMessage
                   : l10n.chatForwardedFrom('\u2068$forwardedBy\u2069'),
-              style: Theme.of(
-                context,
-              ).textTheme.labelMedium?.copyWith(color: scheme.primary),
+              style: Theme.of(context).textTheme.labelMedium
+                  ?.copyWith(color: scheme.primary),
             ),
           ),
         if (message.deletedAt != null)
@@ -1877,9 +1875,8 @@ class _PollContent extends StatelessWidget {
         children: [
           Text(
             poll.question,
-            style: Theme.of(
-              context,
-            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+            style: Theme.of(context).textTheme.titleSmall
+                ?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           for (var index = 0; index < poll.options.length; index++)
@@ -2158,9 +2155,9 @@ class _Composer extends StatelessWidget {
                             overflow: TextOverflow.ellipsis,
                             style: Theme.of(context).textTheme.bodySmall
                                 ?.copyWith(
-                                  color: Theme.of(
-                                    context,
-                                  ).colorScheme.onSurfaceVariant,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
                           ),
                         ],
@@ -2184,7 +2181,7 @@ class _Composer extends StatelessWidget {
                   PopupMenuButton<String>(
                     enabled: !busy && !editing,
                     tooltip: l10n.attach,
-                    icon: const Icon(Icons.add_circle_outline_rounded),
+                    icon: const Icon(shadcn.LucideIcons.circlePlus, size: 22),
                     onSelected: (value) {
                       if (value == 'file') onAttach();
                       if (value == 'poll') onPoll();
@@ -2215,28 +2212,48 @@ class _Composer extends StatelessWidget {
                     ],
                   ),
                   Expanded(
-                    child: TextField(
-                      controller: controller,
-                      focusNode: focusNode,
-                      minLines: 1,
-                      maxLines: 6,
-                      textCapitalization: TextCapitalization.sentences,
-                      keyboardType: TextInputType.multiline,
-                      decoration: InputDecoration(
-                        hintText: context.l10n.messageHint,
-                        contentPadding: const EdgeInsets.symmetric(
-                          horizontal: 16,
-                          vertical: 12,
+                    child: Semantics(
+                      label: l10n.messageHint,
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: shadcn.TextField(
+                          controller: controller,
+                          focusNode: focusNode,
+                          minLines: 1,
+                          maxLines: 6,
+                          textCapitalization: TextCapitalization.sentences,
+                          keyboardType: TextInputType.multiline,
+                          textInputAction: TextInputAction.newline,
+                          placeholder: ExcludeSemantics(
+                            child: Text(l10n.messageHint),
+                          ),
+                          style: shadcn.Theme.of(context).typography.base,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
+                          ),
+                          onChanged: onChanged,
                         ),
                       ),
-                      onChanged: onChanged,
                     ),
                   ),
                   const SizedBox(width: 6),
-                  IconButton.filled(
-                    onPressed: busy ? null : onSend,
-                    tooltip: context.l10n.sendMessage,
-                    icon: const Icon(Icons.send_rounded),
+                  Tooltip(
+                    message: l10n.sendMessage,
+                    child: SizedBox.square(
+                      dimension: 48,
+                      child: shadcn.IconButton.primary(
+                        onPressed: busy ? null : onSend,
+                        icon: Transform.flip(
+                          flipX:
+                              Directionality.of(context) == TextDirection.rtl,
+                          child: const Icon(
+                            shadcn.LucideIcons.sendHorizontal,
+                            size: 22,
+                          ),
+                        ),
+                      ),
+                    ),
                   ),
                 ],
               ),

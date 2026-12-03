@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/utils/validators.dart';
 import 'package:university_messenger/core/widgets/async_primary_button.dart';
@@ -47,28 +48,72 @@ class _PhoneScreenState extends ConsumerState<PhoneScreen> {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Directionality(
-              textDirection: TextDirection.ltr,
-              child: TextFormField(
-                controller: _phoneController,
-                autofocus: true,
-                keyboardType: TextInputType.phone,
-                textInputAction: TextInputAction.done,
-                autofillHints: const [AutofillHints.telephoneNumber],
-                inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9۰-۹٠-٩]')),
-                  LengthLimitingTextInputFormatter(11),
-                ],
-                decoration: InputDecoration(
-                  labelText: l10n.phoneLabel,
-                  hintText: l10n.phoneHint,
-                  prefixText: '+98  ',
-                  prefixIcon: const Icon(Icons.phone_android_rounded),
-                ),
-                validator: (value) =>
-                    isValidIranianPhone(value ?? '') ? null : l10n.invalidPhone,
-                onFieldSubmitted: (_) => _submit(),
-              ),
+            const SizedBox(height: 14),
+            FormField<String>(
+              validator: (value) =>
+                  isValidIranianPhone(value ?? '') ? null : l10n.invalidPhone,
+              builder: (field) {
+                final error = field.errorText;
+                final theme = shadcn.Theme.of(context);
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ExcludeSemantics(
+                      child: Text(
+                        l10n.phoneLabel,
+                        style: Theme.of(context).textTheme.labelLarge,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Semantics(
+                      label: l10n.phoneLabel,
+                      child: Directionality(
+                        textDirection: TextDirection.ltr,
+                        child: shadcn.TextField(
+                          controller: _phoneController,
+                          autofocus: true,
+                          keyboardType: TextInputType.phone,
+                          textInputAction: TextInputAction.done,
+                          autofillHints: const [AutofillHints.telephoneNumber],
+                          inputFormatters: [
+                            FilteringTextInputFormatter.allow(
+                              RegExp(r'[0-9۰-۹٠-٩]'),
+                            ),
+                          ],
+                          maxLength: 11,
+                          hintText: l10n.phoneHint,
+                          placeholder: Text(l10n.phoneHint),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          style: theme.typography.base,
+                          features: const [
+                            shadcn.InputLeadingFeature(Text('+98')),
+                          ],
+                          border: field.hasError
+                              ? Border.all(color: theme.colorScheme.destructive)
+                              : null,
+                          onChanged: field.didChange,
+                          onSubmitted: (_) => _submit(),
+                        ),
+                      ),
+                    ),
+                    if (error != null) ...[
+                      const SizedBox(height: 8),
+                      Semantics(
+                        liveRegion: true,
+                        child: Text(
+                          error,
+                          style: TextStyle(
+                            color: theme.colorScheme.destructive,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ],
+                );
+              },
             ),
             const SizedBox(height: 14),
             InlineError(message: localizedAuthError(l10n, auth.errorCode)),

@@ -82,7 +82,7 @@ The backend is a modular monolith. Each domain under `backend/app/modules` owns 
 ## Prerequisites
 
 - Python 3.11+ (the Docker image uses 3.12).
-- Flutter with Dart SDK `^3.10.8` (see `frontend/pubspec.yaml`).
+- Flutter 3.47 or newer with Dart SDK `^3.13.0` (see `frontend/pubspec.yaml`).
 - Git.
 - Optional: Docker with Compose for the PostgreSQL/Redis/Nginx stack.
 - Optional: `livekit-server` for audio and video calls.
@@ -98,6 +98,8 @@ Use the dedicated setup entry point for your platform. It is idempotent and neve
 .\setup.ps1
 ```
 
+If you have multiple Flutter installations, put the absolute path to your Flutter 3.47+ SDK folder (the folder containing `bin`) on the first line of `frontend/.flutter-sdk-path`. The frontend's `flutter.bat`, `Rub.bat`, and `setup.ps1` use that SDK before looking on `PATH`.
+
 ### macOS / Linux
 
 ```bash
@@ -112,7 +114,7 @@ The script performs the following:
 3. Installs the backend in editable mode with dev extras (`pip install -e ".[dev]"`).
 4. Creates `backend/.env` with a SQLite database and freshly generated `JWT_SECRET`, `DATA_HMAC_KEY`, and `DATA_ENCRYPTION_KEY` values.
 5. Applies Alembic migrations (`alembic upgrade head`).
-6. Runs `flutter pub get` when Flutter is on `PATH`.
+6. Runs `flutter pub get` when a Flutter SDK is available.
 
 Optional flags:
 
@@ -145,7 +147,7 @@ If you copy `.env.example` manually, the development defaults use SQLite and an 
 
 ### Windows all-in-one
 
-`Rub.bat` applies migrations, starts the backend with reload on `http://localhost:8000`, starts `livekit-server --dev` when available, and launches the Flutter web client on `http://localhost:3000`.
+`Rub.bat` resolves Flutter dependencies, applies migrations, starts the backend with reload on `http://localhost:8000`, starts `livekit-server --dev` when available, and launches the Flutter web client on `http://localhost:3000`.
 
 ```powershell
 .\Rub.bat
@@ -176,8 +178,14 @@ Useful endpoints:
 
 ### Frontend only
 
+In Windows Command Prompt, run `flutter` from `frontend` to use the project's `flutter.bat` and its configured SDK. In PowerShell, invoke `./flutter.bat` from `frontend` or set `PATH` for the session as shown below.
+
 ```powershell
 cd frontend
+if (Test-Path .flutter-sdk-path) {
+    $flutterSdk = Get-Content .flutter-sdk-path -TotalCount 1
+    $env:Path = "$flutterSdk\bin;$env:Path"
+}
 flutter pub get
 flutter run -d windows --dart-define=API_BASE_URL=http://localhost:8000/api/v1
 flutter run -d chrome --web-port 3000 --dart-define=API_BASE_URL=http://localhost:8000/api/v1

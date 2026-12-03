@@ -1,4 +1,5 @@
-import 'package:flutter/material.dart';
+import 'package:flutter/widgets.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
 class AsyncPrimaryButton extends StatelessWidget {
   const AsyncPrimaryButton({
@@ -16,27 +17,22 @@ class AsyncPrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return FilledButton(
-      onPressed: isLoading ? null : onPressed,
-      child: AnimatedSwitcher(
-        duration: const Duration(milliseconds: 180),
-        child: isLoading
-            ? const SizedBox.square(
-                key: ValueKey('loading'),
-                dimension: 22,
-                child: CircularProgressIndicator(strokeWidth: 2.5),
+    return ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 52),
+      child: shadcn.PrimaryButton(
+        onPressed: isLoading ? null : onPressed,
+        alignment: Alignment.center,
+        disableTransition: MediaQuery.disableAnimationsOf(context),
+        leading: isLoading
+            ? Builder(
+                builder: (context) => shadcn.CircularProgressIndicator(
+                  size: 18,
+                  color: IconTheme.of(context).color,
+                ),
               )
-            : Row(
-                key: const ValueKey('label'),
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(label),
-                  if (icon != null) ...[
-                    const SizedBox(width: 8),
-                    Icon(icon, size: 20),
-                  ],
-                ],
-              ),
+            : null,
+        trailing: !isLoading && icon != null ? Icon(icon, size: 20) : null,
+        child: Text(label, textAlign: TextAlign.center),
       ),
     );
   }
