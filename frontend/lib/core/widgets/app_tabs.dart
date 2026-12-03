@@ -1,9 +1,13 @@
+import 'dart:math' as math;
 import 'dart:ui' show SemanticsRole;
 
 import 'package:flutter/material.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
-/// A Shadcn tab strip for a swipeable view using [DefaultTabController].
+/// A flat tab strip for a swipeable view using [DefaultTabController].
+///
+/// The active tab is marked by colour and a straight underline, not by a
+/// filled pill, so the bar reads as a section header rather than a group of
+/// buttons.
 class AppSwipeTabs extends StatelessWidget {
   const AppSwipeTabs({required this.tabs, super.key});
 
@@ -75,79 +79,102 @@ class _AppTabsState extends State<AppTabs> {
         border: Border(bottom: BorderSide(color: colors.outlineVariant)),
       ),
       child: LayoutBuilder(
-        builder: (context, constraints) => SingleChildScrollView(
-          scrollDirection: Axis.horizontal,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minWidth: constraints.maxWidth),
-            child: Semantics(
-              role: SemanticsRole.tabBar,
-              container: true,
-              explicitChildNodes: true,
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                spacing: 4,
-                children: [
-                  for (var i = 0; i < widget.tabs.length; i++)
-                    Semantics(
-                      key: _keys[i],
-                      role: SemanticsRole.tab,
-                      selected: widget.index == i,
-                      child: Padding(
-                        padding: const EdgeInsets.only(bottom: 6),
-                        child: ConstrainedBox(
-                          constraints: const BoxConstraints(
-                            minWidth: 48,
-                            minHeight: 48,
-                          ),
-                          child: shadcn.Button(
-                            style: const shadcn.ButtonStyle.outline()
-                                .withBorderRadius(
-                                  borderRadius: const BorderRadius.all(
-                                    Radius.circular(28),
-                                  ),
-                                  hoverBorderRadius: const BorderRadius.all(
-                                    Radius.circular(28),
-                                  ),
-                                  focusBorderRadius: const BorderRadius.all(
-                                    Radius.circular(28),
-                                  ),
-                                )
-                                .withPadding(
-                                  padding: const EdgeInsets.symmetric(
-                                    horizontal: 7,
-                                    vertical: 4,
-                                  ),
-                                )
-                                .withBackgroundColor(
-                                  color: widget.index == i
-                                      ? colors.primaryContainer
-                                      : colors.surfaceContainerLow,
-                                  hoverColor: widget.index == i
-                                      ? colors.primaryContainer
-                                      : colors.surfaceContainerHighest,
-                                )
-                                .withForegroundColor(
-                                  color: widget.index == i
-                                      ? colors.onPrimaryContainer
-                                      : colors.onSurfaceVariant,
-                                ),
-                            disableTransition: MediaQuery.disableAnimationsOf(
-                              context,
-                            ),
-                            onPressed: () => widget.onChanged(i),
-                            child: DefaultTextStyle.merge(
-                              style: TextStyle(
-                                fontSize: theme.textTheme.labelMedium?.fontSize,
-                              ),
-                              child: widget.tabs[i],
-                            ),
-                          ),
-                        ),
+        builder: (context, constraints) {
+          final tabWidth = math.max(
+            96.0,
+            constraints.maxWidth / widget.tabs.length,
+          );
+          return SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minWidth: constraints.maxWidth),
+              child: Semantics(
+                role: SemanticsRole.tabBar,
+                container: true,
+                explicitChildNodes: true,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (var i = 0; i < widget.tabs.length; i++)
+                      _TabItem(
+                        key: _keys[i],
+                        width: tabWidth,
+                        selected: widget.index == i,
+                        onTap: () => widget.onChanged(i),
+                        child: widget.tabs[i],
                       ),
-                    ),
-                ],
+                  ],
+                ),
               ),
             ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _TabItem extends StatelessWidget {
+  const _TabItem({
+    required this.width,
+    required this.selected,
+    required this.onTap,
+    required this.child,
+    super.key,
+  });
+
+  final double width;
+  final bool selected;
+  final VoidCallback onTap;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final foreground = selected ? colors.primary : colors.onSurfaceVariant;
+    final duration = MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 160);
+    return Semantics(
+      role: SemanticsRole.tab,
+      selected: selected,
+      child: SizedBox(
+        width: width,
+        height: 58,
+        child: InkWell(
+          onTap: onTap,
+          borderRadius: BorderRadius.zero,
+          splashFactory: InkSparkle.splashFactory,
+          child: Column(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  child: IconTheme.merge(
+                    data: IconThemeData(color: foreground, size: 20),
+                    child: DefaultTextStyle.merge(
+                      style: theme.textTheme.labelMedium?.copyWith(
+                        color: foreground,
+                        fontWeight: selected
+                            ? FontWeight.w600
+                            : FontWeight.w500,
+                      ),
+                      textAlign: TextAlign.center,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      child: Center(child: child),
+                    ),
+                  ),
+                ),
+              ),
+              AnimatedContainer(
+                duration: duration,
+                curve: Curves.easeOutCubic,
+                height: 3,
+                color: selected ? colors.primary : Colors.transparent,
+              ),
+            ],
           ),
         ),
       ),

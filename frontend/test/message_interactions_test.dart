@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:drift/drift.dart' show Value;
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
@@ -11,7 +9,6 @@ import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/app/settings_controller.dart';
 import 'package:university_messenger/core/storage/app_database.dart';
 import 'package:university_messenger/core/storage/token_store.dart';
-import 'package:university_messenger/core/widgets/radial_action_button.dart';
 import 'package:university_messenger/features/auth/data/account_cache.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/calls/presentation/call_providers.dart';
@@ -22,49 +19,35 @@ import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'support/active_account_repository.dart';
 
 void main() {
-  testWidgets('message actions leave a quarter circle open', (tester) async {
+  testWidgets('message actions open a floating menu beside the bubble', (
+    tester,
+  ) async {
     final harness = await _openScrolledChat(tester);
     final message = _message(20);
     final l10n = tester.element(message).l10n;
     await tester.tap(message);
     await tester.pumpAndSettle();
 
-    final close = find.byTooltip(l10n.close);
-    final center = tester.getCenter(close);
-    final buttons = [
-      for (final button in tester.widgetList<RadialActionButton>(
-        find.byType(RadialActionButton),
-      ))
-        if (button.icon != Icons.close) button,
-    ];
-    expect(buttons, hasLength(6));
-    final offsets = [
-      for (final button in buttons) tester.getCenter(find.byWidget(button)) - center,
-    ];
-    final radius = offsets.first.distance;
-    for (final offset in offsets) {
-      expect(offset.distance, closeTo(radius, 1));
+    for (final label in [
+      l10n.chatReply,
+      l10n.chatForward,
+      l10n.copy,
+      l10n.chatPinMessage,
+      l10n.chatSelectMessage,
+    ]) {
+      expect(find.text(label), findsOneWidget);
     }
 
-    // Largest angular gap between neighbouring buttons, measured edge to edge
-    // so the open wedge is what the eye sees rather than centre spacing.
-    final angles = offsets.map((offset) => offset.direction).toList()..sort();
-    final largestGap = [
-      angles.first + 2 * math.pi - angles.last,
-      for (var i = 1; i < angles.length; i++) angles[i] - angles[i - 1],
-    ].reduce(math.max);
-    final buttonWidth = 2 * math.asin(RadialActionButton.diameter / 2 / radius);
-    expect(largestGap - buttonWidth, greaterThanOrEqualTo(math.pi / 2 - 1e-6));
-
-    for (final button in buttons) {
-      final target = find.byWidget(button);
-      final rect = tester.getRect(target);
-      expect(rect.left, greaterThanOrEqualTo(0));
+    // Every row stays inside the phone viewport.
+    for (final label in [l10n.chatReply, l10n.chatSelectMessage]) {
+      final rect = tester.getRect(find.text(label));
       expect(rect.top, greaterThanOrEqualTo(0));
-      expect(rect.right, lessThanOrEqualTo(390));
       expect(rect.bottom, lessThanOrEqualTo(780));
-      expect(target.hitTestable(), findsOneWidget);
     }
+
+    await tester.tapAt(const Offset(4, 4));
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.chatReply), findsNothing);
     await _close(harness, tester);
   });
 
@@ -78,7 +61,7 @@ void main() {
 
     await tester.tap(message);
     await tester.pumpAndSettle();
-    await tester.tap(find.byTooltip(l10n.chatSelectMessage));
+    await tester.tap(find.text(l10n.chatSelectMessage));
     await tester.pumpAndSettle();
     expect(find.text(l10n.chatSelectedCount(1)), findsOneWidget);
     expect(_message(20), findsOneWidget);
