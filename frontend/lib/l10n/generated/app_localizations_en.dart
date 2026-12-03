@@ -328,6 +328,44 @@ class AppLocalizationsEn extends AppLocalizations {
   String get directMessage => 'Direct message';
 
   @override
+  String get contacts => 'Contacts';
+
+  @override
+  String get profile => 'Profile';
+
+  @override
+  String get personalMessages => 'Personal Messages';
+
+  @override
+  String get groups => 'Groups';
+
+  @override
+  String get channels => 'Channels';
+
+  @override
+  String get academicChannels => 'Academic Channels';
+
+  @override
+  String get noGroups => 'No groups yet';
+
+  @override
+  String get noChannels => 'No channels yet';
+
+  @override
+  String get noAcademicChannels => 'No professor channels yet';
+
+  @override
+  String get noGroupsBody => 'Create a group to message classmates.';
+
+  @override
+  String get noChannelsBody =>
+      'Public channels appear here once they are created.';
+
+  @override
+  String get noAcademicChannelsBody =>
+      'Professor channels appear here when shared by your professors.';
+
+  @override
   String get online => 'Online';
 
   @override

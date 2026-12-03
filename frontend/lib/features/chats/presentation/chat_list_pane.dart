@@ -14,6 +14,9 @@ class ChatListPane extends ConsumerStatefulWidget {
     this.selectedConversationId,
     this.onMenu,
     this.searchOnly = false,
+    this.match,
+    this.emptyTitle,
+    this.emptyBody,
     super.key,
   });
 
@@ -21,6 +24,9 @@ class ChatListPane extends ConsumerStatefulWidget {
   final String? selectedConversationId;
   final VoidCallback? onMenu;
   final bool searchOnly;
+  final bool Function(ChatConversation)? match;
+  final String? emptyTitle;
+  final String? emptyBody;
 
   @override
   ConsumerState<ChatListPane> createState() => _ChatListPaneState();
@@ -183,15 +189,20 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
                       title: context.l10n.syncError,
                     ),
                     data: (items) {
-                      if (items.isEmpty) {
+                      final list = items.where((item) {
+                        return widget.match == null || widget.match!(item);
+                      }).toList();
+                      if (list.isEmpty) {
                         return _ListNotice(
                           icon: searching
                               ? Icons.search_off_rounded
                               : Icons.chat_bubble_outline_rounded,
                           title: searching
                               ? context.l10n.noSearchResults
-                              : context.l10n.noChats,
-                          body: searching ? null : context.l10n.noChatsBody,
+                              : (widget.emptyTitle ?? context.l10n.noChats),
+                          body: searching
+                              ? null
+                              : (widget.emptyBody ?? context.l10n.noChatsBody),
                         );
                       }
                       return RefreshIndicator(
@@ -200,9 +211,9 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
                             .refreshConversations,
                         child: ListView.builder(
                           physics: const AlwaysScrollableScrollPhysics(),
-                          itemCount: items.length,
+                          itemCount: list.length,
                           itemBuilder: (context, index) {
-                            final item = items[index];
+                            final item = list[index];
                             return _ConversationTile(
                               conversation: item,
                               selected:

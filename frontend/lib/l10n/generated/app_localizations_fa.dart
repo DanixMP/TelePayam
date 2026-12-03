@@ -322,6 +322,44 @@ class AppLocalizationsFa extends AppLocalizations {
   String get directMessage => 'گفت‌وگوی خصوصی';
 
   @override
+  String get contacts => 'مخاطبان';
+
+  @override
+  String get profile => 'پروفایل';
+
+  @override
+  String get personalMessages => 'پیام‌های شخصی';
+
+  @override
+  String get groups => 'گروه‌ها';
+
+  @override
+  String get channels => 'کانال‌ها';
+
+  @override
+  String get academicChannels => 'کانال‌های استادان';
+
+  @override
+  String get noGroups => 'هنوز گروهی وجود ندارد';
+
+  @override
+  String get noChannels => 'هنوز کانالی وجود ندارد';
+
+  @override
+  String get noAcademicChannels => 'هنوز کانالی از استادان وجود ندارد';
+
+  @override
+  String get noGroupsBody => 'برای پیام‌رسانی با همکلاسی‌ها یک گروه بسازید.';
+
+  @override
+  String get noChannelsBody =>
+      'کانال‌های عمومی پس از ایجاد در اینجا نمایش داده می‌شوند.';
+
+  @override
+  String get noAcademicChannelsBody =>
+      'کانال‌های استادان پس از به اشتراک گذاشتن توسط استادان در اینجا نمایش داده می‌شوند.';
+
+  @override
   String get online => 'آنلاین';
 
   @override

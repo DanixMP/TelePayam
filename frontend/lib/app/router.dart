@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:university_messenger/app/main_shell.dart';
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/features/admin/admin_screen.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
@@ -42,95 +43,25 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ),
     routes: [
+      // Authentication and account-state screens are full-screen flows
+      // without the messenger bottom navigation.
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
-      GoRoute(
-        path: SettingsScreen.path,
-        builder: (_, _) => const SettingsScreen(),
-      ),
       GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
       GoRoute(path: '/phone', builder: (_, _) => const PhoneScreen()),
       GoRoute(path: '/otp', builder: (_, _) => const OtpScreen()),
       GoRoute(path: AdminScreen.path, builder: (_, _) => const AdminScreen()),
-      GoRoute(path: '/home/profile', builder: (_, _) => const ProfileScreen()),
-      GoRoute(
-        path: '/home/search',
-        builder: (_, _) => const ChatSearchScreen(),
-      ),
-      GoRoute(
-        path: '/home/find',
-        builder: (_, state) =>
-            DirectoryScreen(initialQuery: state.uri.queryParameters['q'] ?? ''),
-      ),
       GoRoute(
         path: '/register/student',
         builder: (_, _) => const StudentProfileScreen(),
       ),
       GoRoute(
-        path: '/home/communities',
-        builder: (context, _) => CommunityDiscoverScreen(
-          onOpenConversation: (id) => context.go('/home/chat/$id'),
-        ),
-      ),
-      GoRoute(
-        path: '/home/communities/create',
-        builder: (_, state) => CommunityCreateScreen(
-          initialKind: state.uri.queryParameters['kind'] == 'group'
-              ? CommunityCreationKind.group
-              : CommunityCreationKind.channel,
-        ),
-      ),
-      GoRoute(
-        path: '/home/communities/:conversationId',
-        builder: (context, state) => CommunityInfoScreen(
-          conversationId: state.pathParameters['conversationId']!,
-          onOpenConversation: (id) => context.go('/home/chat/$id'),
-        ),
-      ),
-      GoRoute(
-        path: '/home/reports',
-        builder: (_, _) => const MyReportsScreen(),
-      ),
-      GoRoute(
-        path: '/home/moderation',
-        builder: (_, _) => const ModeratorQueueScreen(),
-      ),
-      ...ServiceRoutes.routes,
-      GoRoute(
-        path: CallRoutes.history,
-        name: CallRoutes.historyName,
-        builder: (_, _) => const CallHistoryScreen(),
-      ),
-      GoRoute(
-        path: CallRoutes.outgoing,
-        name: CallRoutes.outgoingName,
-        builder: (_, state) => OutgoingCallScreen(
-          conversationId: state.uri.queryParameters['conversationId'] ?? '',
-          kind: CallKind.fromJson(state.uri.queryParameters['kind']),
-          peerName: state.uri.queryParameters['peerName'],
-        ),
-      ),
-      GoRoute(
-        path: CallRoutes.incoming,
-        name: CallRoutes.incomingName,
-        builder: (_, state) => IncomingCallScreen(
-          callId: state.uri.queryParameters['callId'],
-          peerName: state.uri.queryParameters['peerName'],
-        ),
-      ),
-      GoRoute(
-        path: CallRoutes.active,
-        name: CallRoutes.activeName,
-        builder: (_, state) =>
-            ActiveCallScreen(peerName: state.uri.queryParameters['peerName']),
+        path: '/register/professor',
+        builder: (_, _) => const ProfessorProfileScreen(),
       ),
       GoRoute(
         path: '/register/student/review',
         builder: (_, _) =>
             const RegistrationReviewScreen(role: UserRole.student),
-      ),
-      GoRoute(
-        path: '/register/professor',
-        builder: (_, _) => const ProfessorProfileScreen(),
       ),
       GoRoute(
         path: '/register/professor/review',
@@ -140,15 +71,100 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/pending', builder: (_, _) => const PendingScreen()),
       GoRoute(path: '/rejected', builder: (_, _) => const RejectedScreen()),
       GoRoute(path: '/blocked', builder: (_, _) => const BlockedScreen()),
-      GoRoute(
-        path: '/home',
-        builder: (_, _) => const HomeScreen(),
+      ShellRoute(
+        builder: (context, _, child) => MainShell(
+          key: const ValueKey('main-shell'),
+          initialIndex: 0,
+          child: child,
+        ),
         routes: [
           GoRoute(
-            path: 'chat/:conversationId',
-            builder: (_, state) => HomeScreen(
-              selectedConversationId: state.pathParameters['conversationId'],
+            path: '/home',
+            builder: (_, _) => const HomeScreen(),
+            routes: [
+              GoRoute(
+                path: 'chat/:conversationId',
+                builder: (_, state) => HomeScreen(
+                  selectedConversationId:
+                      state.pathParameters['conversationId'],
+                ),
+              ),
+            ],
+          ),
+          GoRoute(
+            path: SettingsScreen.path,
+            builder: (_, _) => const SettingsScreen(),
+          ),
+          GoRoute(
+            path: '/home/profile',
+            builder: (_, _) => const ProfileScreen(),
+          ),
+          GoRoute(
+            path: '/home/search',
+            builder: (_, _) => const ChatSearchScreen(),
+          ),
+          GoRoute(
+            path: '/home/find',
+            builder: (context, state) =>
+                DirectoryScreen(initialQuery: state.uri.queryParameters['q'] ?? ''),
+          ),
+          GoRoute(
+            path: '/home/communities',
+            builder: (context, _) => CommunityDiscoverScreen(
+              onOpenConversation: (id) => context.go('/home/chat/$id'),
             ),
+          ),
+          GoRoute(
+            path: '/home/communities/create',
+            builder: (_, state) => CommunityCreateScreen(
+              initialKind: state.uri.queryParameters['kind'] == 'group'
+                  ? CommunityCreationKind.group
+                  : CommunityCreationKind.channel,
+            ),
+          ),
+          GoRoute(
+            path: '/home/communities/:conversationId',
+            builder: (context, state) => CommunityInfoScreen(
+              conversationId: state.pathParameters['conversationId']!,
+              onOpenConversation: (id) => context.go('/home/chat/$id'),
+            ),
+          ),
+          GoRoute(
+            path: '/home/reports',
+            builder: (_, _) => const MyReportsScreen(),
+          ),
+          GoRoute(
+            path: '/home/moderation',
+            builder: (_, _) => const ModeratorQueueScreen(),
+          ),
+          ...ServiceRoutes.routes,
+          GoRoute(
+            path: CallRoutes.history,
+            name: CallRoutes.historyName,
+            builder: (_, _) => const CallHistoryScreen(),
+          ),
+          GoRoute(
+            path: CallRoutes.outgoing,
+            name: CallRoutes.outgoingName,
+            builder: (_, state) => OutgoingCallScreen(
+              conversationId: state.uri.queryParameters['conversationId'] ?? '',
+              kind: CallKind.fromJson(state.uri.queryParameters['kind']),
+              peerName: state.uri.queryParameters['peerName'],
+            ),
+          ),
+          GoRoute(
+            path: CallRoutes.incoming,
+            name: CallRoutes.incomingName,
+            builder: (_, state) => IncomingCallScreen(
+              callId: state.uri.queryParameters['callId'],
+              peerName: state.uri.queryParameters['peerName'],
+            ),
+          ),
+          GoRoute(
+            path: CallRoutes.active,
+            name: CallRoutes.activeName,
+            builder: (_, state) =>
+                ActiveCallScreen(peerName: state.uri.queryParameters['peerName']),
           ),
         ],
       ),

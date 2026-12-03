@@ -638,6 +638,78 @@ abstract class AppLocalizations {
   /// **'Direct message'**
   String get directMessage;
 
+  /// No description provided for @contacts.
+  ///
+  /// In en, this message translates to:
+  /// **'Contacts'**
+  String get contacts;
+
+  /// No description provided for @profile.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile'**
+  String get profile;
+
+  /// No description provided for @personalMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal Messages'**
+  String get personalMessages;
+
+  /// No description provided for @groups.
+  ///
+  /// In en, this message translates to:
+  /// **'Groups'**
+  String get groups;
+
+  /// No description provided for @channels.
+  ///
+  /// In en, this message translates to:
+  /// **'Channels'**
+  String get channels;
+
+  /// No description provided for @academicChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'Academic Channels'**
+  String get academicChannels;
+
+  /// No description provided for @noGroups.
+  ///
+  /// In en, this message translates to:
+  /// **'No groups yet'**
+  String get noGroups;
+
+  /// No description provided for @noChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'No channels yet'**
+  String get noChannels;
+
+  /// No description provided for @noAcademicChannels.
+  ///
+  /// In en, this message translates to:
+  /// **'No professor channels yet'**
+  String get noAcademicChannels;
+
+  /// No description provided for @noGroupsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Create a group to message classmates.'**
+  String get noGroupsBody;
+
+  /// No description provided for @noChannelsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Public channels appear here once they are created.'**
+  String get noChannelsBody;
+
+  /// No description provided for @noAcademicChannelsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Professor channels appear here when shared by your professors.'**
+  String get noAcademicChannelsBody;
+
   /// No description provided for @online.
   ///
   /// In en, this message translates to:

@@ -8,71 +8,188 @@ import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/calls/calls_feature.dart';
 import 'package:university_messenger/features/chats/presentation/chat_list_pane.dart';
 import 'package:university_messenger/features/chats/presentation/chat_screen.dart';
+import 'package:university_messenger/features/chats/domain/chat_models.dart';
 import 'package:university_messenger/features/settings/settings_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
-class HomeScreen extends ConsumerWidget {
+class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({this.selectedConversationId, super.key});
 
   final String? selectedConversationId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<HomeScreen> createState() => _HomeScreenState();
+}
+
+class _HomeScreenState extends ConsumerState<HomeScreen>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabController;
+
+  @override
+  void initState() {
+    super.initState();
+    _tabController = TabController(length: 4, vsync: this);
+  }
+
+  @override
+  void dispose() {
+    _tabController.dispose();
+    super.dispose();
+  }
+
+  bool _matchPersonal(ChatConversation conversation) =>
+      conversation.type == ConversationType.dm &&
+      !conversation.isSavedMessages;
+
+  bool _matchGroups(ChatConversation conversation) =>
+      conversation.type == ConversationType.group;
+
+  bool _matchChannels(ChatConversation conversation) =>
+      conversation.type == ConversationType.channel &&
+      !conversation.isProfessorChannel;
+
+  bool _matchAcademic(ChatConversation conversation) =>
+      conversation.isProfessorChannel;
+
+  bool Function(ChatConversation) _tabFilter() {
+    return switch (_tabController.index) {
+      0 => _matchPersonal,
+      1 => _matchGroups,
+      2 => _matchChannels,
+      _ => _matchAcademic,
+    };
+  }
+
+  ({String? title, String? body}) _tabEmptyData(BuildContext context) {
+    final l10n = context.l10n;
+    return switch (_tabController.index) {
+      0 => (title: null, body: null),
+      1 => (title: l10n.noGroups, body: l10n.noGroupsBody),
+      2 => (title: l10n.noChannels, body: l10n.noChannelsBody),
+      _ => (title: l10n.noAcademicChannels, body: l10n.noAcademicChannelsBody),
+    };
+  }
+
+  IconData _tabIcon(int index, bool selected) {
+    return switch (index) {
+      0 => selected ? Icons.chat_bubble_rounded : Icons.chat_bubble_outline_rounded,
+      1 => Icons.group_rounded,
+      2 => Icons.campaign_rounded,
+      _ => Icons.school_rounded,
+    };
+  }
+
+  Widget _chatPane(BuildContext paneContext) {
+    final l10n = context.l10n;
+    final isWide = MediaQuery.sizeOf(paneContext).width >= 900;
+    final empty = _tabEmptyData(paneContext);
+    return Column(
+      children: [
+        TabBar(
+          controller: _tabController,
+          isScrollable: true,
+          tabAlignment: TabAlignment.center,
+          tabs: [
+            Tab(
+              icon: Icon(_tabIcon(0, _tabController.index == 0), size: 20),
+              text: l10n.personalMessages,
+            ),
+            Tab(
+              icon: Icon(_tabIcon(1, _tabController.index == 1), size: 20),
+              text: l10n.groups,
+            ),
+            Tab(
+              icon: Icon(_tabIcon(2, _tabController.index == 2), size: 20),
+              text: l10n.channels,
+            ),
+            Tab(
+              icon: Icon(_tabIcon(3, _tabController.index == 3), size: 20),
+              text: l10n.academicChannels,
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Expanded(
+          child: ChatListPane(
+            selectedConversationId: widget.selectedConversationId,
+            onMenu: () => Scaffold.of(paneContext).openDrawer(),
+            onSelected: (id) {
+              if (isWide) {
+                context.go('/home/chat/$id');
+              } else {
+                context.push('/home/chat/$id');
+              }
+            },
+            match: _tabFilter(),
+            emptyTitle: empty.title,
+            emptyBody: empty.body,
+          ),
+        ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final initialization = ref.watch(chatInitializationProvider);
     final width = MediaQuery.sizeOf(context).width;
     final isWide = width >= 900;
 
-    if (!isWide && selectedConversationId != null) {
-      return ChatScreen(conversationId: selectedConversationId!);
+    if (!isWide && widget.selectedConversationId != null) {
+      return ChatScreen(conversationId: widget.selectedConversationId!);
     }
 
     final role = ref.watch(authControllerProvider).state.account?.role;
+    final l10n = context.l10n;
+    final isPersonal = _tabController.index == 0;
+    final showFab = widget.selectedConversationId == null &&
+        ((role == UserRole.student && isPersonal) ||
+            (role == UserRole.professor && _tabController.index == 2));
+
     return Scaffold(
       drawer: _HomeDrawer(role: role),
-      floatingActionButton:
-          role == UserRole.student && selectedConversationId == null
+      floatingActionButton: showFab
           ? FloatingActionButton(
-              onPressed: () =>
-                  context.push('/home/communities/create?kind=group'),
-              tooltip: context.l10n.createGroup,
+              onPressed: () => context.push(
+                role == UserRole.student
+                    ? '/home/communities/create?kind=group'
+                    : '/home/communities/create?kind=channel',
+              ),
+              tooltip: role == UserRole.student
+                  ? l10n.createGroup
+                  : l10n.createChannel,
               child: const Icon(Icons.add_comment_outlined),
             )
           : null,
       body: SafeArea(
-        child: Row(
-          children: [
-            SizedBox(
-              width: isWide ? 390 : width,
-              child: Builder(
-                builder: (paneContext) => ChatListPane(
-                  selectedConversationId: selectedConversationId,
-                  onMenu: () => Scaffold.of(paneContext).openDrawer(),
-                  onSelected: (id) => isWide
-                      ? context.go('/home/chat/$id')
-                      : context.push('/home/chat/$id'),
-                ),
-              ),
-            ),
-            if (isWide) ...[
-              VerticalDivider(
-                width: 1,
-                color: Theme.of(context).colorScheme.outlineVariant,
-              ),
-              Expanded(
-                child: selectedConversationId == null
-                    ? _EmptySelection(
-                        hasSyncError: initialization.hasError,
-                        onRetry: () =>
-                            ref.invalidate(chatInitializationProvider),
-                      )
-                    : ChatScreen(
-                        conversationId: selectedConversationId!,
-                        embedded: true,
-                      ),
-              ),
-            ],
-          ],
-        ),
+        child: isWide
+            ? Row(
+                children: [
+                  SizedBox(
+                    width: 390,
+                    child: Builder(
+                      builder: (paneContext) => _chatPane(paneContext),
+                    ),
+                  ),
+                  VerticalDivider(
+                    width: 1,
+                    color: Theme.of(context).colorScheme.outlineVariant,
+                  ),
+                  Expanded(
+                    child: widget.selectedConversationId == null
+                        ? _EmptySelection(
+                            hasSyncError: initialization.hasError,
+                            onRetry: () =>
+                                ref.invalidate(chatInitializationProvider),
+                          )
+                        : ChatScreen(
+                            conversationId: widget.selectedConversationId!,
+                            embedded: true,
+                          ),
+                  ),
+                ],
+              )
+            : Builder(builder: (paneContext) => _chatPane(paneContext)),
       ),
     );
   }
@@ -248,11 +365,6 @@ class _HomeDrawer extends ConsumerWidget {
             title: Text(l10n.savedMessages),
             onTap: openSavedMessages,
           ),
-        ListTile(
-          leading: const Icon(Icons.account_circle_outlined),
-          title: Text(l10n.myProfile),
-          onTap: () => open('/home/profile'),
-        ),
         if (role?.canChat == true)
           ListTile(
             leading: const Icon(Icons.alternate_email),
