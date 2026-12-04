@@ -1,9 +1,86 @@
 import 'dart:math' as math;
-import 'dart:ui' show ImageFilter;
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:university_messenger/features/chats/presentation/message_receipts.dart';
+import 'package:flutter/rendering.dart';
+
+/// A sharp, pixel-exact copy of the tapped bubble.
+///
+/// It is captured right before the menu opens and painted above the blur, so
+/// the message stays perfectly sharp next to the menu on every platform
+/// (no reliance on clipping a BackdropFilter).
+class MessageMenuSnapshot {
+  MessageMenuSnapshot._(this.image, this.rect) : created = DateTime.now();
+
+  final ui.Image image;
+  final Rect rect; // global coordinates of the full bubble
+  final DateTime created;
+  static MessageMenuSnapshot? _current;
+
+  static Future<void> capture(GlobalKey key) async {
+    _current?.image.dispose();
+    _current = null;
+    try {
+      final context = key.currentContext;
+      final object = context?.findRenderObject();
+      if (context == null ||
+          object is! RenderRepaintBoundary ||
+          !object.hasSize) {
+        return;
+      }
+      final ratio = View.of(context).devicePixelRatio;
+      final image = await object.toImage(pixelRatio: ratio);
+      _current = MessageMenuSnapshot._(
+        image,
+        object.localToGlobal(Offset.zero) & object.size,
+      );
+    } catch (_) {
+      _current = null;
+    }
+  }
+
+  static MessageMenuSnapshot? _take(Rect anchor) {
+    final snapshot = _current;
+    _current = null;
+    if (snapshot == null) return null;
+    final fresh =
+        DateTime.now().difference(snapshot.created) <
+        const Duration(seconds: 3);
+    if (fresh && snapshot.rect.inflate(2).contains(anchor.center)) {
+      return snapshot;
+    }
+    snapshot.image.dispose();
+    return null;
+  }
+}
+
+class _SnapshotPainter extends CustomPainter {
+  const _SnapshotPainter(this.image, this.rect, this.clip);
+
+  final ui.Image image;
+  final Rect rect;
+  final Rect clip;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    canvas.save();
+    canvas.clipRect(clip);
+    paintImage(
+      canvas: canvas,
+      rect: rect,
+      image: image,
+      fit: BoxFit.fill,
+      filterQuality: FilterQuality.medium,
+    );
+    canvas.restore();
+  }
+
+  @override
+  bool shouldRepaint(covariant _SnapshotPainter old) =>
+      old.image != image || old.rect != rect || old.clip != clip;
+}
 
 /// One row in the floating message menu.
 class MessageMenuAction {
@@ -42,6 +119,28 @@ Future<void> showMessageActionsMenu(
   String? knownMyReaction,
 }) {
   HapticFeedback.selectionClick();
+  var snapshot = MessageMenuSnapshot._take(anchor);
+  // Convert the bubble rect from global to the dialog overlay's coordinates so
+  // the sharp "hole" always lines up with the bubble.
+  final overlayBox = Navigator.of(
+    context,
+    rootNavigator: true,
+  ).overlay?.context.findRenderObject();
+  if (overlayBox is RenderBox && overlayBox.hasSize) {
+    anchor = Rect.fromPoints(
+      overlayBox.globalToLocal(anchor.topLeft),
+      overlayBox.globalToLocal(anchor.bottomRight),
+    );
+    if (snapshot != null) {
+      snapshot = MessageMenuSnapshot._(
+        snapshot.image,
+        Rect.fromPoints(
+          overlayBox.globalToLocal(snapshot.rect.topLeft),
+          overlayBox.globalToLocal(snapshot.rect.bottomRight),
+        ),
+      );
+    }
+  }
   return showGeneralDialog<void>(
     context: context,
     barrierDismissible: true,
@@ -51,6 +150,7 @@ Future<void> showMessageActionsMenu(
     pageBuilder: (dialogContext, animation, _) => _MessageMenuLayer(
       animation: animation,
       anchor: anchor,
+      snapshot: snapshot,
       reactions: reactions,
       reactionLabel: reactionLabel,
       onReact: onReact,
@@ -68,6 +168,7 @@ class _MessageMenuLayer extends StatefulWidget {
   const _MessageMenuLayer({
     required this.animation,
     required this.anchor,
+    required this.snapshot,
     required this.reactions,
     required this.reactionLabel,
     required this.onReact,
@@ -81,6 +182,7 @@ class _MessageMenuLayer extends StatefulWidget {
 
   final Animation<double> animation;
   final Rect anchor;
+  final MessageMenuSnapshot? snapshot;
   final List<String> reactions;
   final String Function(String emoji) reactionLabel;
   final ValueChanged<String> onReact;
@@ -108,6 +210,12 @@ class _MessageMenuLayerState extends State<_MessageMenuLayer> {
   // null = the normal action list; otherwise the detail card on that tab.
   ReceiptsTab? _openTab;
   bool get _showReaders => _openTab != null;
+
+  @override
+  void dispose() {
+    widget.snapshot?.image.dispose();
+    super.dispose();
+  }
 
   Animation<double> get animation => widget.animation;
   Rect get anchor => widget.anchor;
@@ -239,20 +347,44 @@ class _MessageMenuLayerState extends State<_MessageMenuLayer> {
               child: GestureDetector(
                 behavior: HitTestBehavior.opaque,
                 onTap: () => _close(context),
-                child: FadeTransition(
-                  opacity: animation,
-                  child: ClipPath(
-                    clipper: _BubbleHoleClipper(a, _bubbleRadius),
-                    child: BackdropFilter(
-                      filter: ImageFilter.blur(sigmaX: 4, sigmaY: 4),
+                // No FadeTransition here: an opacity layer would limit what
+                // BackdropFilter can sample. Animate sigma/alpha instead.
+                child: AnimatedBuilder(
+                  animation: animation,
+                  builder: (context, _) {
+                    final t = animation.value.clamp(0.0, 1.0);
+                    // With a snapshot the whole screen is blurred and the
+                    // sharp bubble is painted on top; otherwise fall back to
+                    // punching a hole in the blur.
+                    final blur = BackdropFilter(
+                      filter: ui.ImageFilter.blur(sigmaX: 5 * t, sigmaY: 5 * t),
                       child: ColoredBox(
-                        color: Colors.black.withValues(alpha: 0.28),
+                        color: Colors.black.withValues(alpha: 0.28 * t),
                       ),
+                    );
+                    return widget.snapshot == null
+                        ? ClipPath(
+                            clipper: _BubbleHoleClipper(a, _bubbleRadius),
+                            child: blur,
+                          )
+                        : blur;
+                  },
+                ),
+              ),
+            ),
+            // The tapped message, sharp, exactly where it was.
+            if (widget.snapshot != null)
+              Positioned.fill(
+                child: IgnorePointer(
+                  child: CustomPaint(
+                    painter: _SnapshotPainter(
+                      widget.snapshot!.image,
+                      widget.snapshot!.rect,
+                      a,
                     ),
                   ),
                 ),
               ),
-            ),
             // Quick reactions.
             Positioned(
               top: barTop,
