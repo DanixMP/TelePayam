@@ -831,6 +831,27 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     });
   }
 
+  Future<void> _scrollToLatest() async {
+    if (!_scrollController.hasClients) return;
+    final position = _scrollController.position;
+    if (MediaQuery.disableAnimationsOf(context)) {
+      _scrollController.jumpTo(position.maxScrollExtent);
+      return;
+    }
+    await _scrollController.animateTo(
+      position.maxScrollExtent,
+      duration: const Duration(milliseconds: 280),
+      curve: Curves.easeOutCubic,
+    );
+    // Lazily built items can grow maxScrollExtent while animating; land on
+    // the true end.
+    if (mounted &&
+        _scrollController.hasClients &&
+        _scrollController.position.extentAfter > 1) {
+      _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+    }
+  }
+
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scrollController.hasClients) return;
@@ -1037,7 +1058,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
         // and the scroll position snaps back to the top of the conversation.
         Expanded(
           key: const ValueKey('chat-history'),
-          child: ChatBackdrop(
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+          ChatBackdrop(
             child: messages.when(
               loading: () =>
                   const Center(child: shadcn.CircularProgressIndicator()),
@@ -1122,6 +1146,17 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                 );
               },
             ),
+          ),
+              // Bottom-right "jump to latest" button (all chat types).
+              Positioned(
+                right: 12,
+                bottom: 12,
+                child: _ScrollToBottomButton(
+                  controller: _scrollController,
+                  onPressed: _scrollToLatest,
+                ),
+              ),
+            ],
           ),
         ),
         if (!selecting)
@@ -1868,36 +1903,37 @@ class _MessageBubble extends StatelessWidget {
     );
     return Column(
       children: [
-        Align(
+        // The interaction layer spans the full row width (so tapping the empty
+        // space beside a bubble opens its menu); the bubble itself keeps its
+        // own size and alignment inside it.
+        _MessageInteraction(
           alignment: alignment,
-          child: _MessageInteraction(
-            onActivate: switch ((sent, selecting)) {
-              (true, false) => onActions,
-              (true, true) => (_) => onSelect(),
-              (false, false) when failed && onRetry != null => (
-                _,
-              ) => onRetry!(),
-              _ => null,
-            },
-            onSecondaryTap: sent && !selecting ? onActions : null,
-            onSelect: sent ? onSelect : null,
-            onSwipeReply: sent && !selecting ? onReply : null,
-            selected: selecting && sent ? selected : null,
-            label: failed ? l10n.messageFailed : null,
-            borderRadius: radius,
-            child: selecting && sent
-                ? Row(
-                    textDirection: TextDirection.ltr,
-                    children: [
-                      if (mine) indicator,
-                      Expanded(
-                        child: Align(alignment: alignment, child: bubble),
-                      ),
-                      if (!mine) indicator,
-                    ],
-                  )
-                : bubble,
-          ),
+          onActivate: switch ((sent, selecting)) {
+            (true, false) => onActions,
+            (true, true) => (_) => onSelect(),
+            (false, false) when failed && onRetry != null => (
+              _,
+            ) => onRetry!(),
+            _ => null,
+          },
+          onSecondaryTap: sent && !selecting ? onActions : null,
+          onSelect: sent ? onSelect : null,
+          onSwipeReply: sent && !selecting ? onReply : null,
+          selected: selecting && sent ? selected : null,
+          label: failed ? l10n.messageFailed : null,
+          borderRadius: radius,
+          child: selecting && sent
+              ? Row(
+                  textDirection: TextDirection.ltr,
+                  children: [
+                    if (mine) indicator,
+                    Expanded(
+                      child: Align(alignment: alignment, child: bubble),
+                    ),
+                    if (!mine) indicator,
+                  ],
+                )
+              : bubble,
         ),
         if (sent)
           Align(
@@ -1916,6 +1952,7 @@ class _MessageBubble extends StatelessWidget {
 class _MessageInteraction extends StatefulWidget {
   const _MessageInteraction({
     required this.child,
+    required this.alignment,
     required this.borderRadius,
     this.label,
     this.selected,
@@ -1926,6 +1963,7 @@ class _MessageInteraction extends StatefulWidget {
   });
 
   final Widget child;
+  final AlignmentGeometry alignment;
   final BorderRadius borderRadius;
   final String? label;
   final bool? selected;
@@ -1944,9 +1982,12 @@ class _MessageInteractionState extends State<_MessageInteraction> {
   var _dragDistance = 0.0;
   var _dragging = false;
   var _showFocus = false;
+  final _bubbleKey = GlobalKey();
 
+  /// Rect of the bubble itself (not of the full-width tap area).
   Rect _bubbleRect() {
-    final box = context.findRenderObject() as RenderBox?;
+    final box =
+        (_bubbleKey.currentContext ?? context).findRenderObject() as RenderBox?;
     if (box == null || !box.hasSize) return Rect.zero;
     var rect = box.localToGlobal(Offset.zero) & box.size;
     final viewport = Scrollable.maybeOf(context)?.context.findRenderObject();
@@ -1959,7 +2000,17 @@ class _MessageInteractionState extends State<_MessageInteraction> {
     return rect;
   }
 
-  void _activateAtCenter() => widget.onActivate?.call(_bubbleRect());
+  /// Takes a sharp snapshot of the bubble first so the menu can keep the
+  /// message crisp above the blurred background, then runs [callback].
+  Future<void> _run(ValueChanged<Rect>? callback) async {
+    if (callback == null) return;
+    final rect = _bubbleRect();
+    await MessageMenuSnapshot.capture(_bubbleKey);
+    if (!mounted) return;
+    callback(rect);
+  }
+
+  void _activateAtCenter() => _run(widget.onActivate);
 
   void _resetSwipe() => setState(() {
     _dragging = false;
@@ -1998,12 +2049,10 @@ class _MessageInteractionState extends State<_MessageInteraction> {
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
           excludeFromSemantics: true,
-          onTapUp: canActivate
-              ? (_) => widget.onActivate!(_bubbleRect())
-              : null,
+          onTapUp: canActivate ? (_) => _run(widget.onActivate) : null,
           onSecondaryTapUp: widget.onSecondaryTap == null
               ? null
-              : (_) => widget.onSecondaryTap!(_bubbleRect()),
+              : (_) => _run(widget.onSecondaryTap),
           onLongPress: widget.onSelect,
           onHorizontalDragStart: canSwipe
               ? (_) => setState(() => _dragging = true)
@@ -2039,14 +2088,23 @@ class _MessageInteractionState extends State<_MessageInteraction> {
                     : const Duration(milliseconds: 130),
                 curve: Curves.easeOutCubic,
                 transform: Matrix4.translationValues(-swipe, 0, 0),
-                child: Container(
-                  foregroundDecoration: _showFocus && canActivate
-                      ? BoxDecoration(
-                          borderRadius: widget.borderRadius,
-                          border: Border.all(color: colors.primary, width: 2),
-                        )
-                      : null,
-                  child: widget.child,
+                child: Align(
+                  alignment: widget.alignment,
+                  child: RepaintBoundary(
+                    key: _bubbleKey,
+                    child: Container(
+                      foregroundDecoration: _showFocus && canActivate
+                          ? BoxDecoration(
+                              borderRadius: widget.borderRadius,
+                              border: Border.all(
+                                color: colors.primary,
+                                width: 2,
+                              ),
+                            )
+                          : null,
+                      child: widget.child,
+                    ),
+                  ),
                 ),
               ),
             ],
@@ -2471,3 +2529,75 @@ TextDirection _textDirection(String value) =>
     RegExp(r'[\u0600-\u06FF]').hasMatch(value)
     ? TextDirection.rtl
     : TextDirection.ltr;
+
+/// Round "scroll to latest" button shown once the list is scrolled away from
+/// the newest message.
+class _ScrollToBottomButton extends StatelessWidget {
+  const _ScrollToBottomButton({
+    required this.controller,
+    required this.onPressed,
+  });
+
+  final ScrollController controller;
+  final VoidCallback onPressed;
+
+  static const _showAfter = 240.0;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final label = Localizations.localeOf(context).languageCode == 'fa'
+        ? 'رفتن به آخرین پیام'
+        : 'Scroll to latest message';
+    final instant = MediaQuery.disableAnimationsOf(context);
+    final duration = instant ? Duration.zero : const Duration(milliseconds: 160);
+    return ListenableBuilder(
+      listenable: controller,
+      builder: (context, _) {
+        final visible =
+            controller.hasClients &&
+            controller.position.hasContentDimensions &&
+            controller.position.extentAfter > _showAfter;
+        return IgnorePointer(
+          ignoring: !visible,
+          child: AnimatedOpacity(
+            opacity: visible ? 1 : 0,
+            duration: duration,
+            child: AnimatedScale(
+              scale: visible ? 1 : 0.8,
+              duration: duration,
+              curve: Curves.easeOutBack,
+              child: Semantics(
+                button: true,
+                label: label,
+                excludeSemantics: true,
+                child: Tooltip(
+                  message: label,
+                  child: Material(
+                    color: scheme.surfaceContainerHigh,
+                    elevation: 4,
+                    shadowColor: Colors.black54,
+                    shape: const CircleBorder(),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: onPressed,
+                      child: SizedBox(
+                        width: 44,
+                        height: 44,
+                        child: Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          size: 28,
+                          color: scheme.onSurface,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}

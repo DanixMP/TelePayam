@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:math' as math;
+import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -132,17 +133,40 @@ class HomeMenu extends ConsumerWidget {
       transitionDuration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
           : const Duration(milliseconds: 220),
-      pageBuilder: (_, animation, _) => _MenuOverlay(
-        anchor: anchor,
-        animation: animation,
-        quickLinks: [
-          profile,
-          saved ?? services ?? calls,
-          appearance,
-          preferences,
+      pageBuilder: (dialogContext, animation, _) => Stack(
+        fit: StackFit.expand,
+        children: [
+          // Blur the page behind the menu so the logo and the actions stand
+          // out. Tapping the blurred area still dismisses the menu.
+          Positioned.fill(
+            child: GestureDetector(
+              behavior: HitTestBehavior.opaque,
+              onTap: () => Navigator.of(dialogContext).pop(),
+              child: AnimatedBuilder(
+                animation: animation,
+                builder: (context, _) {
+                  final t = animation.value.clamp(0.0, 1.0);
+                  return BackdropFilter(
+                    filter: ImageFilter.blur(sigmaX: 10 * t, sigmaY: 10 * t),
+                    child: const SizedBox.expand(),
+                  );
+                },
+              ),
+            ),
+          ),
+          _MenuOverlay(
+            anchor: anchor,
+            animation: animation,
+            quickLinks: [
+              profile,
+              saved ?? services ?? calls,
+              appearance,
+              preferences,
+            ],
+            entries: entries,
+            logout: logout,
+          ),
         ],
-        entries: entries,
-        logout: logout,
       ),
       transitionBuilder: (_, _, _, child) => child,
     );
