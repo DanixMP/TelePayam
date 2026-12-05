@@ -12,9 +12,16 @@ import 'package:university_messenger/features/services/services_routes.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
 class HomeScreen extends ConsumerWidget {
-  const HomeScreen({this.selectedConversationId, super.key});
+  const HomeScreen({
+    this.selectedConversationId,
+    this.initialMessageId,
+    super.key,
+  });
 
   final String? selectedConversationId;
+
+  /// Message to scroll to when [selectedConversationId] opens.
+  final String? initialMessageId;
 
   ChatCategory _initialCategory(WidgetRef ref) {
     if (selectedConversationId == null) return ChatCategory.personal;
@@ -78,7 +85,10 @@ class HomeScreen extends ConsumerWidget {
     final isWide = MediaQuery.sizeOf(context).width >= 900;
     final selectedId = selectedConversationId;
     if (!isWide && selectedId != null) {
-      return ChatScreen(conversationId: selectedId);
+      return ChatScreen(
+        conversationId: selectedId,
+        initialMessageId: initialMessageId,
+      );
     }
 
     final role = ref.watch(authControllerProvider).state.account?.role;
@@ -113,7 +123,11 @@ class HomeScreen extends ConsumerWidget {
                           onRetry: () =>
                               ref.invalidate(chatInitializationProvider),
                         )
-                      : ChatScreen(conversationId: selectedId, embedded: true),
+                      : ChatScreen(
+                          conversationId: selectedId,
+                          embedded: true,
+                          initialMessageId: initialMessageId,
+                        ),
                 ),
               ],
             )

@@ -503,6 +503,135 @@ class AppLocalizationsEn extends AppLocalizations {
       'You can keep up to 20 profile photos. Remove one to add another.';
 
   @override
+  String get sharedMedia => 'Shared media';
+
+  @override
+  String get sharedTabPhotos => 'Photos';
+
+  @override
+  String get sharedTabVideos => 'Videos';
+
+  @override
+  String get sharedTabFiles => 'Files';
+
+  @override
+  String get sharedTabMusic => 'Music';
+
+  @override
+  String get sharedTabLinks => 'Links';
+
+  @override
+  String get sharedTabGifs => 'GIFs';
+
+  @override
+  String get sharedMediaEmpty => 'Nothing here yet';
+
+  @override
+  String get sharedMediaLoadError => 'Couldn’t load this list.';
+
+  @override
+  String get copyUsername => 'Copy username';
+
+  @override
+  String get copyLink => 'Copy link';
+
+  @override
+  String get copiedToClipboard => 'Copied';
+
+  @override
+  String get goToMessage => 'Go to message';
+
+  @override
+  String sharedPhotosCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString photos',
+      one: '$countString photo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedVideosCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString videos',
+      one: '$countString video',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedFilesCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString files',
+      one: '$countString file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedAudioCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString audio files',
+      one: '$countString audio file',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedLinksCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString links',
+      one: '$countString link',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String sharedGifsCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString GIFs',
+      one: '$countString GIF',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get profileBanner => 'Profile banner';
 
   @override

@@ -950,6 +950,120 @@ abstract class AppLocalizations {
   /// **'You can keep up to 20 profile photos. Remove one to add another.'**
   String get profilePhotoLimit;
 
+  /// No description provided for @sharedMedia.
+  ///
+  /// In en, this message translates to:
+  /// **'Shared media'**
+  String get sharedMedia;
+
+  /// No description provided for @sharedTabPhotos.
+  ///
+  /// In en, this message translates to:
+  /// **'Photos'**
+  String get sharedTabPhotos;
+
+  /// No description provided for @sharedTabVideos.
+  ///
+  /// In en, this message translates to:
+  /// **'Videos'**
+  String get sharedTabVideos;
+
+  /// No description provided for @sharedTabFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Files'**
+  String get sharedTabFiles;
+
+  /// No description provided for @sharedTabMusic.
+  ///
+  /// In en, this message translates to:
+  /// **'Music'**
+  String get sharedTabMusic;
+
+  /// No description provided for @sharedTabLinks.
+  ///
+  /// In en, this message translates to:
+  /// **'Links'**
+  String get sharedTabLinks;
+
+  /// No description provided for @sharedTabGifs.
+  ///
+  /// In en, this message translates to:
+  /// **'GIFs'**
+  String get sharedTabGifs;
+
+  /// No description provided for @sharedMediaEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing here yet'**
+  String get sharedMediaEmpty;
+
+  /// No description provided for @sharedMediaLoadError.
+  ///
+  /// In en, this message translates to:
+  /// **'Couldn’t load this list.'**
+  String get sharedMediaLoadError;
+
+  /// No description provided for @copyUsername.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy username'**
+  String get copyUsername;
+
+  /// No description provided for @copyLink.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy link'**
+  String get copyLink;
+
+  /// No description provided for @copiedToClipboard.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied'**
+  String get copiedToClipboard;
+
+  /// No description provided for @goToMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to message'**
+  String get goToMessage;
+
+  /// No description provided for @sharedPhotosCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} photo} other{{count} photos}}'**
+  String sharedPhotosCount(int count);
+
+  /// No description provided for @sharedVideosCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} video} other{{count} videos}}'**
+  String sharedVideosCount(int count);
+
+  /// No description provided for @sharedFilesCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} file} other{{count} files}}'**
+  String sharedFilesCount(int count);
+
+  /// No description provided for @sharedAudioCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} audio file} other{{count} audio files}}'**
+  String sharedAudioCount(int count);
+
+  /// No description provided for @sharedLinksCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} link} other{{count} links}}'**
+  String sharedLinksCount(int count);
+
+  /// No description provided for @sharedGifsCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} GIF} other{{count} GIFs}}'**
+  String sharedGifsCount(int count);
+
   /// No description provided for @profileBanner.
   ///
   /// In en, this message translates to:

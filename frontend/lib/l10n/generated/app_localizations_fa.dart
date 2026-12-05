@@ -495,6 +495,99 @@ class AppLocalizationsFa extends AppLocalizations {
       'می‌توانید تا ۲۰ عکس پروفایل داشته باشید. برای افزودن عکس جدید، یکی را حذف کنید.';
 
   @override
+  String get sharedMedia => 'رسانه‌های مشترک';
+
+  @override
+  String get sharedTabPhotos => 'عکس‌ها';
+
+  @override
+  String get sharedTabVideos => 'ویدیوها';
+
+  @override
+  String get sharedTabFiles => 'فایل‌ها';
+
+  @override
+  String get sharedTabMusic => 'موسیقی';
+
+  @override
+  String get sharedTabLinks => 'لینک‌ها';
+
+  @override
+  String get sharedTabGifs => 'گیف‌ها';
+
+  @override
+  String get sharedMediaEmpty => 'هنوز چیزی اینجا نیست';
+
+  @override
+  String get sharedMediaLoadError => 'بارگذاری این فهرست ممکن نشد.';
+
+  @override
+  String get copyUsername => 'کپی نام کاربری';
+
+  @override
+  String get copyLink => 'کپی لینک';
+
+  @override
+  String get copiedToClipboard => 'کپی شد';
+
+  @override
+  String get goToMessage => 'رفتن به پیام';
+
+  @override
+  String sharedPhotosCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString عکس';
+  }
+
+  @override
+  String sharedVideosCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString ویدیو';
+  }
+
+  @override
+  String sharedFilesCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString فایل';
+  }
+
+  @override
+  String sharedAudioCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString فایل صوتی';
+  }
+
+  @override
+  String sharedLinksCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString لینک';
+  }
+
+  @override
+  String sharedGifsCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString گیف';
+  }
+
+  @override
   String get profileBanner => 'بنر پروفایل';
 
   @override

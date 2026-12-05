@@ -18,6 +18,8 @@ import 'package:university_messenger/features/onboarding/presentation/splash_scr
 import 'package:university_messenger/features/onboarding/presentation/welcome_screen.dart';
 import 'package:university_messenger/features/people/directory_screen.dart';
 import 'package:university_messenger/features/people/profile_screen.dart';
+import 'package:university_messenger/features/people/shared_media_api.dart';
+import 'package:university_messenger/features/people/shared_media_screen.dart';
 import 'package:university_messenger/features/registration/presentation/blocked_screen.dart';
 import 'package:university_messenger/features/registration/presentation/pending_screen.dart';
 import 'package:university_messenger/features/registration/presentation/professor_profile_screen.dart';
@@ -99,6 +101,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (_, state) => HomeScreen(
                   selectedConversationId:
                       state.pathParameters['conversationId'],
+                  initialMessageId: state.uri.queryParameters['message'],
                 ),
                 routes: [
                   GoRoute(
@@ -107,6 +110,19 @@ final routerProvider = Provider<GoRouter>((ref) {
                     builder: (_, state) => PeerProfileScreen(
                       conversationId: state.pathParameters['conversationId']!,
                     ),
+                    routes: [
+                      GoRoute(
+                        path: 'media',
+                        name: SharedMediaScreen.routeName,
+                        builder: (_, state) => SharedMediaScreen(
+                          conversationId:
+                              state.pathParameters['conversationId']!,
+                          initialKind: SharedMediaKind.fromId(
+                            state.uri.queryParameters['kind'],
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ],
               ),
