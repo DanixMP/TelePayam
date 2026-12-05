@@ -1,5 +1,4 @@
-# TelePayam (University Messenger)
-
+# TelePayam
 University-verified messenger for students, professors, and staff. This repository is a monorepo containing a FastAPI backend and a Flutter client.
 
 This README is the technical reference for contributors. Product and design context lives in [`PRODUCT.md`](PRODUCT.md), [`DESIGN.md`](DESIGN.md), [`BACKEND_PLAN.md`](BACKEND_PLAN.md), and [`FRONTEND_PLAN.md`](FRONTEND_PLAN.md). Component notes are in [`backend/README.md`](backend/README.md) and [`frontend/README.md`](frontend/README.md).
