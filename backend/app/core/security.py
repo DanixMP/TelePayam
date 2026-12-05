@@ -34,15 +34,6 @@ def normalize_phone(phone: str) -> str:
     return "+98" + digits
 
 
-def valid_iranian_national_id(value: str) -> bool:
-    if not re.fullmatch(r"\d{10}", value) or len(set(value)) == 1:
-        return False
-    check = int(value[-1])
-    remainder = sum(int(value[i]) * (10 - i) for i in range(9)) % 11
-    expected = remainder if remainder < 2 else 11 - remainder
-    return check == expected
-
-
 def _fernet(settings: Settings) -> Fernet:
     if settings.data_encryption_key:
         key = settings.data_encryption_key.encode()

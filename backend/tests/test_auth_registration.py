@@ -22,7 +22,7 @@ async def test_student_otp_and_registration(client, db):
         json={
             "first_name": "Sara",
             "last_name": "Ahmadi",
-            "national_id": "0084575948",
+            "national_id": "0084575949",
             "degree": "MSc",
             "department": "Computer Engineering",
             "university_id": "40310001",
@@ -47,8 +47,8 @@ async def test_student_otp_and_registration(client, db):
     db.expire_all()
     user = await db.scalar(select(User).where(User.phone == "+989121234567"))
     profile = await db.get(StudentProfile, user.id)
-    assert profile.national_id_enc != "0084575948"
-    assert profile.national_id_last4 == "5948"
+    assert profile.national_id_enc != "0084575949"
+    assert profile.national_id_last4 == "5949"
 
 
 async def test_wrong_otp_is_rejected(client):

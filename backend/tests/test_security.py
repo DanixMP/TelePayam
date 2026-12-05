@@ -3,14 +3,7 @@ from app.core.security import (
     decrypt_text,
     encrypt_text,
     normalize_phone,
-    valid_iranian_national_id,
 )
-
-
-def test_iranian_national_id_checksum():
-    assert valid_iranian_national_id("0084575948")
-    assert not valid_iranian_national_id("0084575949")
-    assert not valid_iranian_national_id("1111111111")
 
 
 def test_phone_normalization():

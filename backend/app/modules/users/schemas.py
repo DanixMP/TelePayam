@@ -4,7 +4,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-from app.core.security import utcnow, valid_iranian_national_id
+from app.core.security import utcnow
 from app.modules.common import PresenceUserPublic, UserSelf
 
 BannerPreset = Literal["blue_hour", "night_study", "terracotta", "garden", "paper"]
@@ -17,13 +17,6 @@ class StudentRegistration(BaseModel):
     degree: Literal["BSc", "MSc", "PhD", "other"]
     department: str = Field(min_length=1, max_length=120)
     university_id: str = Field(min_length=1, max_length=50)
-
-    @field_validator("national_id")
-    @classmethod
-    def validate_national_id(cls, value: str) -> str:
-        if not valid_iranian_national_id(value):
-            raise ValueError("Invalid Iranian National ID checksum")
-        return value
 
 
 class ProfessorCompletion(BaseModel):
