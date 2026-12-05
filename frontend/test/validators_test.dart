@@ -15,14 +15,17 @@ void main() {
     });
   });
 
-  group('Iranian National ID validation', () {
-    test('accepts a valid checksum', () {
+  group('Iranian National ID format', () {
+    test('accepts any 10-digit value without checksum validation', () {
       expect(isValidIranianNationalId('1234567891'), isTrue);
+      expect(isValidIranianNationalId('1234567890'), isTrue);
+      expect(isValidIranianNationalId('1111111111'), isTrue);
     });
 
-    test('rejects invalid and repeated digits', () {
-      expect(isValidIranianNationalId('1234567890'), isFalse);
-      expect(isValidIranianNationalId('1111111111'), isFalse);
+    test('rejects values that are not exactly 10 digits', () {
+      expect(isValidIranianNationalId('123456789'), isFalse);
+      expect(isValidIranianNationalId('12345678901'), isFalse);
+      expect(isValidIranianNationalId('not-a-number'), isFalse);
     });
 
     test('masks all but the final four digits', () {

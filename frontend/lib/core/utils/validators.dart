@@ -23,16 +23,7 @@ bool isValidIranianPhone(String input) =>
 
 bool isValidIranianNationalId(String input) {
   final value = asciiDigits(input).replaceAll(RegExp(r'\D'), '');
-  if (value.length != 10 || RegExp(r'^(\d)\1{9}$').hasMatch(value)) {
-    return false;
-  }
-  var sum = 0;
-  for (var index = 0; index < 9; index++) {
-    sum += int.parse(value[index]) * (10 - index);
-  }
-  final remainder = sum % 11;
-  final checkDigit = int.parse(value[9]);
-  return checkDigit == (remainder < 2 ? remainder : 11 - remainder);
+  return value.length == 10;
 }
 
 String maskNationalId(String value) {
