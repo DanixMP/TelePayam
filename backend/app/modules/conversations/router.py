@@ -38,10 +38,12 @@ from app.modules.conversations.schemas import (
     MemberUpdate,
     ReviewState,
 )
+from app.modules.conversations.shared_media import router as shared_media_router
 from app.modules.users.profile import peer_profile, visible_presence
 from app.modules.users.schemas import PeerProfile
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
+router.include_router(shared_media_router)
 
 
 async def active_review(db: Db, conversation_id: UUID) -> Report | None:

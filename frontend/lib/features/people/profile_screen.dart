@@ -2,6 +2,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show DateFormat;
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
@@ -16,6 +17,8 @@ import 'package:university_messenger/features/chats/chat_strings.dart';
 import 'package:university_messenger/features/chats/domain/chat_models.dart';
 import 'package:university_messenger/features/people/profile_api.dart';
 import 'package:university_messenger/features/people/profile_banner.dart';
+import 'package:university_messenger/features/people/shared_media_api.dart';
+import 'package:university_messenger/features/people/shared_media_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
@@ -383,6 +386,9 @@ class PeerProfileScreen extends ConsumerWidget {
                 : ref.watch(peerProfileProvider(conversationId));
             final profile = peer?.asData?.value;
             final photoIds = profile?.photoIds ?? const <String>[];
+            final shared = AppConfig.demoMode
+                ? null
+                : ref.watch(sharedMediaSummaryProvider(conversationId));
             return _ProfileList(
               children: [
                 _ProfileIdentity(
@@ -412,21 +418,19 @@ class PeerProfileScreen extends ConsumerWidget {
                   const shadcn.Divider(height: 32),
                   _PhotoGallery(photoIds: photoIds),
                 ],
-                const shadcn.Divider(height: 32),
-                if (profile?.birthday case final birthday?)
-                  AppItemRow(
-                    leading: const Icon(Icons.cake_outlined),
-                    title: Text(l10n.profileBirthday),
-                    subtitle: Text(
-                      DateFormat.MMMMd(
-                        Localizations.localeOf(context).languageCode,
-                      ).format(birthday),
-                    ),
+                const SizedBox(height: 24),
+                _PeerInfoCard(
+                  username: chat.handle,
+                  birthday: profile?.birthday,
+                  messengerId: peerId,
+                ),
+                if (shared != null) ...[
+                  const SizedBox(height: 24),
+                  _SharedMediaSection(
+                    conversationId: conversationId,
+                    summary: shared,
                   ),
-                if (chat.handle case final handle?)
-                  _ProfileIdentifier(l10n.username, '@$handle'),
-                if (peerId != null)
-                  _ProfileIdentifier(l10n.messengerId, peerId),
+                ],
               ],
             );
           },
@@ -434,6 +438,192 @@ class PeerProfileScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _PeerInfoCard extends StatelessWidget {
+  const _PeerInfoCard({this.username, this.birthday, this.messengerId});
+
+  final String? username;
+  final DateTime? birthday;
+  final String? messengerId;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colors = Theme.of(context).colorScheme;
+    final rows = <Widget>[
+      if (username case final handle?)
+        _InfoRow(
+          value: '@$handle',
+          label: l10n.username,
+          copyTooltip: l10n.copyUsername,
+          accent: true,
+        ),
+      if (birthday case final date?)
+        _InfoRow(
+          value: DateFormat.MMMMd(l10n.localeName).format(date),
+          label: l10n.profileBirthday,
+        ),
+      if (messengerId case final id?)
+        _InfoRow(value: id, label: l10n.messengerId, copyTooltip: l10n.copyId),
+    ];
+    if (rows.isEmpty) return const SizedBox.shrink();
+    return shadcn.Card(
+      theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (final (index, row) in rows.indexed) ...[
+            if (index > 0)
+              Divider(
+                height: 1,
+                thickness: 1,
+                indent: 16,
+                endIndent: 16,
+                color: colors.outlineVariant,
+              ),
+            row,
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// A value with its label underneath. Rows with a [copyTooltip] copy the value
+/// when tapped and show a copy icon, like the username in a chat app profile.
+class _InfoRow extends StatelessWidget {
+  const _InfoRow({
+    required this.value,
+    required this.label,
+    this.copyTooltip,
+    this.accent = false,
+  });
+
+  final String value;
+  final String label;
+  final String? copyTooltip;
+  final bool accent;
+
+  static const _padding = EdgeInsets.symmetric(horizontal: 16, vertical: 8);
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final tooltip = copyTooltip;
+    final title = Text(
+      value,
+      textDirection: tooltip == null ? null : TextDirection.ltr,
+      style: accent
+          ? TextStyle(color: colors.primary, fontWeight: FontWeight.w600)
+          : null,
+    );
+    if (tooltip == null) {
+      return ConstrainedBox(
+        constraints: const BoxConstraints(minHeight: 48),
+        child: Padding(
+          padding: _padding,
+          child: AppItemRow(title: title, subtitle: Text(label)),
+        ),
+      );
+    }
+    return AppActionRow(
+      padding: _padding,
+      title: title,
+      subtitle: Text(label),
+      trailing: Tooltip(
+        message: tooltip,
+        child: Icon(
+          Icons.copy_outlined,
+          size: 20,
+          color: colors.onSurfaceVariant,
+        ),
+      ),
+      onPressed: () => copyToClipboard(context, value),
+    );
+  }
+}
+
+/// Photo, video, file, music, link and GIF counts; each row opens its gallery.
+class _SharedMediaSection extends ConsumerWidget {
+  const _SharedMediaSection({
+    required this.conversationId,
+    required this.summary,
+  });
+
+  final String conversationId;
+  final AsyncValue<SharedMediaSummary> summary;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return summary.when(
+      loading: () => const SizedBox.shrink(),
+      error: (_, _) => shadcn.Card(
+        theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
+        child: AppActionRow(
+          leading: Icon(Icons.refresh, color: muted),
+          title: Text(l10n.sharedMediaLoadError),
+          subtitle: Text(l10n.retry),
+          onPressed: () =>
+              ref.invalidate(sharedMediaSummaryProvider(conversationId)),
+        ),
+      ),
+      data: (data) {
+        final kinds = data.available;
+        if (kinds.isEmpty) return const SizedBox.shrink();
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsetsDirectional.only(start: 4, bottom: 8),
+              child: Semantics(
+                header: true,
+                child: Text(
+                  l10n.sharedMedia,
+                  style: theme.textTheme.titleMedium,
+                ),
+              ),
+            ),
+            shadcn.Card(
+              theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  for (final kind in kinds)
+                    AppActionRow(
+                      leading: Icon(kind.icon, size: 22, color: muted),
+                      title: Text(kind.countLabel(l10n, data.countOf(kind))),
+                      trailing: const _RowChevron(),
+                      onPressed: () => context.pushNamed<void>(
+                        SharedMediaScreen.routeName,
+                        pathParameters: {'conversationId': conversationId},
+                        queryParameters: {'kind': kind.id},
+                      ),
+                    ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+}
+
+class _RowChevron extends StatelessWidget {
+  const _RowChevron();
+
+  @override
+  Widget build(BuildContext context) => Icon(
+    Directionality.of(context) == TextDirection.rtl
+        ? shadcn.LucideIcons.chevronLeft
+        : shadcn.LucideIcons.chevronRight,
+    size: 18,
+    color: Theme.of(context).colorScheme.onSurfaceVariant,
+  );
 }
 
 class _ProfileList extends StatelessWidget {

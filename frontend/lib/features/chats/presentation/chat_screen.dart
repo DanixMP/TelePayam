@@ -33,11 +33,16 @@ class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({
     required this.conversationId,
     this.embedded = false,
+    this.initialMessageId,
     super.key,
   });
 
   final String conversationId;
   final bool embedded;
+
+  /// A message to scroll to once the history is shown, e.g. when opened from
+  /// the shared media gallery of a profile.
+  final String? initialMessageId;
 
   @override
   ConsumerState<ChatScreen> createState() => _ChatScreenState();
@@ -51,6 +56,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   Timer? _typingTimer;
   var _typingSent = false;
   var _didInitialScroll = false;
+  String? _pendingMessageId;
   String? _lastVisibleMessageId;
   int _lastMarkedRead = 0;
   var _historyLoading = false;
@@ -72,6 +78,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   void initState() {
     super.initState();
+    _pendingMessageId = widget.initialMessageId;
     _focusComposerOnWeb();
     unawaited(_loadRecent());
   }
@@ -86,8 +93,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   @override
   void didUpdateWidget(covariant ChatScreen oldWidget) {
     super.didUpdateWidget(oldWidget);
-    if (oldWidget.conversationId == widget.conversationId) return;
+    if (oldWidget.conversationId == widget.conversationId) {
+      final target = widget.initialMessageId;
+      if (target != null && target != oldWidget.initialMessageId) {
+        if (_didInitialScroll) {
+          unawaited(_jumpToMessage(target));
+        } else {
+          _pendingMessageId = target;
+        }
+      }
+      return;
+    }
     _didInitialScroll = false;
+    _pendingMessageId = widget.initialMessageId;
     _lastVisibleMessageId = null;
     _lastMarkedRead = 0;
     _historyError = false;
@@ -1098,6 +1116,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
                       _scrollController.jumpTo(
                         _scrollController.position.maxScrollExtent,
                       );
+                    }
+                    final target = _pendingMessageId;
+                    if (target != null && mounted) {
+                      _pendingMessageId = null;
+                      unawaited(_jumpToMessage(target));
                     }
                   });
                 }
