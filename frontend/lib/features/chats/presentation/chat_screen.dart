@@ -1755,7 +1755,8 @@ class _MessageBubble extends StatelessWidget {
         bodyDirection == Directionality.of(context) &&
         message.poll == null &&
         hasText &&
-        message.attachmentIds.isEmpty;
+        message.attachmentIds.isEmpty &&
+        message.reactions.isEmpty;
 
     Widget meta() => Row(
       mainAxisSize: MainAxisSize.min,
@@ -1883,6 +1884,22 @@ class _MessageBubble extends StatelessWidget {
             ),
           ],
         ],
+        if (message.reactions.isNotEmpty) ...[
+          const SizedBox(height: 6),
+          Wrap(
+            spacing: 5,
+            runSpacing: 4,
+            children: [
+              for (final entry in message.reactions.entries)
+                _ReactionPill(
+                  emoji: entry.key,
+                  count: entry.value,
+                  mine: message.myReaction == entry.key,
+                  onTap: selecting ? null : () => onReaction(entry.key),
+                ),
+            ],
+          ),
+        ],
         if (!inlineTime) ...[
           const SizedBox(height: 3),
           ExcludeSemantics(child: Opacity(opacity: 0, child: meta())),
@@ -1958,15 +1975,9 @@ class _MessageBubble extends StatelessWidget {
                 )
               : bubble,
         ),
-        if (sent)
-          Align(
-            alignment: alignment,
-            child: _ReactionBar(
-              reactions: message.reactions,
-              myReaction: message.myReaction,
-              onReaction: selecting ? null : onReaction,
-            ),
-          ),
+        // Space between consecutive messages (sent bubbles have no bottom
+        // margin of their own, so the menu anchor stays exactly on the bubble).
+        if (sent) const SizedBox(height: 10),
       ],
     );
   }
@@ -2138,77 +2149,49 @@ class _MessageInteractionState extends State<_MessageInteraction> {
   }
 }
 
-class _ReactionBar extends StatelessWidget {
-  const _ReactionBar({
-    required this.reactions,
-    required this.myReaction,
-    required this.onReaction,
+/// A reaction chip inside the message bubble (Telegram style): emoji + count,
+/// filled with the primary colour when it is the current user's reaction.
+class _ReactionPill extends StatelessWidget {
+  const _ReactionPill({
+    required this.emoji,
+    required this.count,
+    required this.mine,
+    required this.onTap,
   });
 
-  final Map<String, int> reactions;
-  final String? myReaction;
-  final ValueChanged<String>? onReaction;
-  static const _choices = ['👍', '❤️', '👏', '😂', '🎉', '🙏'];
+  final String emoji;
+  final int count;
+  final bool mine;
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
+    final scheme = Theme.of(context).colorScheme;
     final l10n = context.l10n;
     final format = MaterialLocalizations.of(context).formatDecimal;
-    return Wrap(
-      spacing: 4,
-      crossAxisAlignment: WrapCrossAlignment.center,
-      children: [
-        for (final MapEntry(:key, :value) in reactions.entries)
-          FilterChip(
-            selected: myReaction == key,
-            tooltip: myReaction == key
-                ? l10n.chatRemoveReaction(key)
-                : l10n.chatReactWith(key),
-            label: Text('\u2068$key ${format(value)}\u2069'),
-            onSelected: onReaction == null ? null : (_) => onReaction!(key),
-            backgroundColor: colors.surface,
-            selectedColor: colors.secondaryContainer,
-            checkmarkColor: colors.onSecondaryContainer,
-            surfaceTintColor: Colors.transparent,
-            side: BorderSide(color: colors.outlineVariant),
-            labelStyle: theme.textTheme.labelMedium,
-            materialTapTargetSize: MaterialTapTargetSize.padded,
-          ),
-        PopupMenuButton<String>(
-          enabled: onReaction != null,
-          tooltip: l10n.chatReact,
-          position: PopupMenuPosition.under,
-          icon: Icon(
-            Icons.add_reaction_outlined,
-            size: 18,
-            color: colors.onSurfaceVariant,
-          ),
-          constraints: const BoxConstraints(minWidth: 64, maxWidth: 120),
-          color: colors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
-            side: BorderSide(color: colors.outlineVariant),
-          ),
-          onSelected: onReaction,
-          itemBuilder: (_) => [
-            for (final emoji in _choices)
-              PopupMenuItem(
-                value: emoji,
-                child: Center(
-                  child: Semantics(
-                    label: myReaction == emoji
-                        ? l10n.chatRemoveReaction(emoji)
-                        : l10n.chatReactWith(emoji),
-                    excludeSemantics: true,
-                    child: Text(emoji, style: const TextStyle(fontSize: 22)),
-                  ),
-                ),
+    return Semantics(
+      button: onTap != null,
+      selected: mine,
+      label: mine ? l10n.chatRemoveReaction(emoji) : l10n.chatReactWith(emoji),
+      excludeSemantics: true,
+      child: Material(
+        color: mine ? scheme.primary : scheme.secondaryContainer,
+        borderRadius: BorderRadius.circular(12),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
+            child: Text(
+              '\u2068$emoji ${format(count)}\u2069',
+              style: TextStyle(
+                color: mine ? scheme.onPrimary : scheme.onSecondaryContainer,
+                fontWeight: mine ? FontWeight.w600 : FontWeight.w500,
               ),
-          ],
+            ),
+          ),
         ),
-      ],
+      ),
     );
   }
 }

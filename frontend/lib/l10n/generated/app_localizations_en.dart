@@ -340,6 +340,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get profileUnavailable => 'This contact’s profile is unavailable.';
 
   @override
+  String get allMessages => 'All Messages';
+
+  @override
   String get personalMessages => 'Personal Messages';
 
   @override

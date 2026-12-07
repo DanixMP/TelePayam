@@ -9,6 +9,7 @@ import 'package:university_messenger/features/admin/admin_screen.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/auth/presentation/auth_controller.dart';
 import 'package:university_messenger/features/calls/calls_feature.dart';
+import 'package:university_messenger/features/chats/presentation/chat_list_pane.dart';
 import 'package:university_messenger/features/chats/presentation/chat_search_screen.dart';
 import 'package:university_messenger/features/chats/presentation/home_screen.dart';
 import 'package:university_messenger/features/communities/communities.dart';
@@ -102,6 +103,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                   selectedConversationId:
                       state.pathParameters['conversationId'],
                   initialMessageId: state.uri.queryParameters['message'],
+                  initialCategory: ChatCategory.values.asNameMap()[state.extra],
                 ),
                 routes: [
                   GoRoute(
