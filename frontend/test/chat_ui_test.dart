@@ -22,6 +22,7 @@ import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/auth/presentation/auth_controller.dart';
 import 'package:university_messenger/features/calls/presentation/call_providers.dart';
 import 'package:university_messenger/features/chats/data/local_first_chat_repository.dart';
+import 'package:university_messenger/features/chats/presentation/chat_list_pane.dart';
 import 'package:university_messenger/features/people/directory_screen.dart';
 import 'package:university_messenger/features/people/profile_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
@@ -127,10 +128,23 @@ void main() {
     final headerPosition = tester.getTopLeft(header);
     expect(tester.getCenter(header).dx, closeTo(screenWidth / 2, 0.1));
     final categoryBar = find.byType(AppSwipeTabs);
+    int selectedCategoryIndex() =>
+        DefaultTabController.of(tester.element(categoryBar)).index;
+    final allMessages = find.text('All Messages');
+    final personal = find.text('Personal Messages');
+    final studyGroup = find.text('Study Group · Algorithms').hitTestable();
+    final academicChannel = find.text('Professor Rahimi · Data Structures');
     expect(
       tester.getTopLeft(categoryBar).dy,
       greaterThan(tester.getBottomLeft(header).dy),
     );
+    expect(selectedCategoryIndex(), ChatCategory.all.index);
+    expect(
+      tester.getCenter(allMessages).dx,
+      lessThan(tester.getCenter(personal).dx),
+    );
+    expect(studyGroup, findsOneWidget);
+    expect(academicChannel.hitTestable(), findsOneWidget);
     final pageView = find.descendant(
       of: find.byType(TabBarView),
       matching: find.byType(PageView),
@@ -145,13 +159,22 @@ void main() {
     await swipe.moveBy(const Offset(-110, 0));
     await swipe.up();
     await tester.pumpAndSettle();
-    expect(find.text('Study Group · Algorithms').hitTestable(), findsOneWidget);
-    expect(DefaultTabController.of(tester.element(categoryBar)).index, 1);
+    expect(selectedCategoryIndex(), ChatCategory.personal.index);
+    expect(find.text('Sara Ahmadi').hitTestable(), findsOneWidget);
+    expect(studyGroup, findsNothing);
+
+    await tester.tap(find.text('Groups'));
+    await tester.pumpAndSettle();
+    expect(studyGroup, findsOneWidget);
+    expect(selectedCategoryIndex(), ChatCategory.groups.index);
 
     await tester.tap(find.text('Channels'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 80));
-    expect(pages.page, inExclusiveRange(1.0, 2.0));
+    expect(
+      pages.page,
+      inExclusiveRange(ChatCategory.groups.index, ChatCategory.channels.index),
+    );
     await tester.pumpAndSettle();
     expect(find.text('No channels yet'), findsOneWidget);
     expect(find.byTooltip('Create channel'), findsOneWidget);
@@ -181,7 +204,7 @@ void main() {
     await tester.tap(find.byType(AppBackButton));
     await tester.pumpAndSettle();
     expect(chatsTab, findsOneWidget);
-    expect(DefaultTabController.of(tester.element(categoryBar)).index, 2);
+    expect(selectedCategoryIndex(), ChatCategory.channels.index);
 
     final showPersianInbox = settings.setLocale(const Locale('fa'));
     await tester.pumpAndSettle();
@@ -195,12 +218,18 @@ void main() {
     await rtlSwipe.moveBy(const Offset(145, 0));
     await tester.pump();
     final rtlPages = tester.widget<PageView>(pageView).controller!;
-    expect(rtlPages.page, inExclusiveRange(2.0, 3.0));
+    expect(
+      rtlPages.page,
+      inExclusiveRange(
+        ChatCategory.channels.index,
+        ChatCategory.academic.index,
+      ),
+    );
     expect(tester.getCenter(rtlHeader), rtlHeaderPosition);
     await rtlSwipe.moveBy(const Offset(110, 0));
     await rtlSwipe.up();
     await tester.pumpAndSettle();
-    expect(DefaultTabController.of(tester.element(categoryBar)).index, 3);
+    expect(selectedCategoryIndex(), ChatCategory.academic.index);
     await tester.tap(find.text(persian.channels).hitTestable());
     await tester.pumpAndSettle();
     final showEnglishInbox = settings.setLocale(const Locale('en'));
@@ -446,9 +475,8 @@ void main() {
     await tester.tap(find.byTooltip('Back'));
     await tester.pumpAndSettle();
     expect(chatsTab, findsOneWidget);
-    expect(DefaultTabController.of(tester.element(categoryBar)).index, 2);
+    expect(selectedCategoryIndex(), ChatCategory.channels.index);
 
-    final personal = find.text('Personal Messages');
     await tester.ensureVisible(personal);
     await tester.pumpAndSettle();
     await tester.tap(personal);

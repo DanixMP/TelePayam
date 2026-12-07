@@ -15,6 +15,7 @@ class HomeScreen extends ConsumerWidget {
   const HomeScreen({
     this.selectedConversationId,
     this.initialMessageId,
+    this.initialCategory,
     super.key,
   });
 
@@ -23,21 +24,24 @@ class HomeScreen extends ConsumerWidget {
   /// Message to scroll to when [selectedConversationId] opens.
   final String? initialMessageId;
 
-  ChatCategory _initialCategory(WidgetRef ref) {
-    if (selectedConversationId == null) return ChatCategory.personal;
+  /// The inbox tab to keep selected when opening a chat in split view.
+  final ChatCategory? initialCategory;
 
-    // The wide conversation route has its own inbox pane. Keep the
-    // conversation just opened visible in its category there.
+  ChatCategory _categoryForSelectedConversation(WidgetRef ref) {
+    if (selectedConversationId == null) return ChatCategory.all;
+
+    // For a conversation opened outside the inbox, start in its category.
     final conversations = ref.read(conversationsProvider).valueOrNull;
     for (final conversation in conversations ?? const []) {
       if (conversation.id == selectedConversationId) {
         return ChatCategory.values.firstWhere(
-          (category) => category.matches(conversation),
-          orElse: () => ChatCategory.personal,
+          (category) =>
+              category != ChatCategory.all && category.matches(conversation),
+          orElse: () => ChatCategory.all,
         );
       }
     }
-    return ChatCategory.personal;
+    return ChatCategory.all;
   }
 
   Widget? _createCommunityButton(
@@ -46,7 +50,8 @@ class HomeScreen extends ConsumerWidget {
     ChatCategory category,
   ) {
     final canCreateGroup =
-        role == UserRole.student && category == ChatCategory.personal;
+        role == UserRole.student &&
+        (category == ChatCategory.all || category == ChatCategory.personal);
     final canCreateChannel =
         role == UserRole.professor && category == ChatCategory.channels;
     if (selectedConversationId != null ||
@@ -92,20 +97,27 @@ class HomeScreen extends ConsumerWidget {
     }
 
     final role = ref.watch(authControllerProvider).state.account?.role;
-    final inbox = ChatListPane(
-      selectedConversationId: selectedId,
-      navigationMenu: const HomeMenu(),
-      onUniversityServices:
-          isWide && selectedId == null && role?.canUseUniversityServices == true
-          ? () => context.push(ServiceRoutes.root)
-          : null,
-      onSelected: (id) {
-        if (isWide) {
-          context.go('/home/chat/$id');
-        } else {
-          context.push('/home/chat/$id');
-        }
-      },
+    final showServices =
+        isWide && selectedId == null && role?.canUseUniversityServices == true;
+    final inbox = Builder(
+      builder: (context) => ChatListPane(
+        selectedConversationId: selectedId,
+        navigationMenu: const HomeMenu(),
+        onUniversityServices: showServices
+            ? () => context.push(ServiceRoutes.root)
+            : null,
+        onSelected: (id) {
+          if (isWide) {
+            final tabs = DefaultTabController.of(context);
+            context.go(
+              '/home/chat/$id',
+              extra: ChatCategory.values[tabs.index].name,
+            );
+          } else {
+            context.push('/home/chat/$id');
+          }
+        },
+      ),
     );
     final body = SafeArea(
       // Keep the list viewport behind the island; ListView uses the bottom
@@ -136,7 +148,8 @@ class HomeScreen extends ConsumerWidget {
 
     return DefaultTabController(
       length: ChatCategory.values.length,
-      initialIndex: _initialCategory(ref).index,
+      initialIndex:
+          (initialCategory ?? _categoryForSelectedConversation(ref)).index,
       animationDuration: MediaQuery.disableAnimationsOf(context)
           ? Duration.zero
           : const Duration(milliseconds: 240),

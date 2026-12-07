@@ -1,3 +1,5 @@
+import 'dart:ui' show PointerDeviceKind;
+
 import 'package:drift/native.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -9,11 +11,13 @@ import 'package:university_messenger/app/settings_controller.dart';
 import 'package:university_messenger/core/storage/app_database.dart';
 import 'package:university_messenger/core/storage/token_store.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_tabs.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/auth/data/account_cache.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/calls/presentation/call_providers.dart';
 import 'package:university_messenger/features/chats/data/local_first_chat_repository.dart';
+import 'package:university_messenger/features/chats/presentation/chat_list_pane.dart';
 
 import 'support/active_account_repository.dart';
 
@@ -41,11 +45,13 @@ void main() {
     await _setViewport(tester, const Size(1280, 720));
     final harness = await _pumpActiveApp(tester, UserRole.professor);
     expect(find.text('See you at the library.'), findsOneWidget);
-    await tester.tap(find.text('Groups'));
-    await tester.pumpAndSettle();
     final group = find.widgetWithText(AppActionRow, 'Study Group · Algorithms');
     await tester.tap(group);
     await tester.pumpAndSettle();
+    final tabs = DefaultTabController.of(
+      tester.element(find.byType(AppSwipeTabs)),
+    );
+    expect(tabs.index, ChatCategory.all.index);
     expect(tester.widget<AppActionRow>(group).selected, isTrue);
     final toolbar = find.widgetWithText(
       CenteredToolbar,
@@ -63,6 +69,15 @@ void main() {
       find.byType(UniversityMessengerApp),
       matchesGoldenFile('goldens/chat_desktop.png'),
     );
+    await tester.drag(
+      find.byType(AppSwipeTabs),
+      const Offset(-120, 0),
+      kind: PointerDeviceKind.mouse,
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Academic Channels').hitTestable());
+    await tester.pumpAndSettle();
+    expect(tabs.index, ChatCategory.academic.index);
     await tester.pumpWidget(const SizedBox.shrink());
     await tester.pump(Duration.zero);
     await harness.chats.dispose();

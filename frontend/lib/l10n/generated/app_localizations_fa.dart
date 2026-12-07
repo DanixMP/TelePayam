@@ -334,6 +334,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get profileUnavailable => 'پروفایل این مخاطب در دسترس نیست.';
 
   @override
+  String get allMessages => 'همهٔ پیام‌ها';
+
+  @override
   String get personalMessages => 'پیام‌های شخصی';
 
   @override

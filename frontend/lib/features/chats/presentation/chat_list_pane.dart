@@ -14,6 +14,7 @@ import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
 enum ChatCategory {
+  all(Icons.forum_outlined),
   personal(Icons.chat_bubble_outline_rounded),
   groups(Icons.group_rounded),
   channels(Icons.campaign_rounded),
@@ -24,6 +25,7 @@ enum ChatCategory {
   final IconData icon;
 
   bool matches(ChatConversation conversation) => switch (this) {
+    all => true,
     personal =>
       conversation.type == ConversationType.dm && !conversation.isSavedMessages,
     groups => conversation.type == ConversationType.group,
@@ -34,6 +36,7 @@ enum ChatCategory {
   };
 
   String label(AppLocalizations l10n) => switch (this) {
+    all => l10n.allMessages,
     personal => l10n.personalMessages,
     groups => l10n.groups,
     channels => l10n.channels,
@@ -41,7 +44,7 @@ enum ChatCategory {
   };
 
   (String, String) emptyMessage(AppLocalizations l10n) => switch (this) {
-    personal => (l10n.noChats, l10n.noChatsBody),
+    all || personal => (l10n.noChats, l10n.noChatsBody),
     groups => (l10n.noGroups, l10n.noGroupsBody),
     channels => (l10n.noChannels, l10n.noChannelsBody),
     academic => (l10n.noAcademicChannels, l10n.noAcademicChannelsBody),
@@ -96,7 +99,7 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
         error: (_, _) =>
             _ListNotice(icon: Icons.cloud_off_rounded, title: l10n.syncError),
         data: (items) {
-          final list = category == null
+          final list = category == null || category == ChatCategory.all
               ? items
               : items.where(category.matches).toList();
           if (list.isEmpty) {

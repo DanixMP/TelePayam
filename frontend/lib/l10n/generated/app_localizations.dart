@@ -662,6 +662,12 @@ abstract class AppLocalizations {
   /// **'This contact’s profile is unavailable.'**
   String get profileUnavailable;
 
+  /// No description provided for @allMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'All Messages'**
+  String get allMessages;
+
   /// No description provided for @personalMessages.
   ///
   /// In en, this message translates to:

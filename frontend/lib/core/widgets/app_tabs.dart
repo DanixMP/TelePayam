@@ -1,5 +1,5 @@
 import 'dart:math' as math;
-import 'dart:ui' show SemanticsRole;
+import 'dart:ui' show PointerDeviceKind, SemanticsRole;
 
 import 'package:flutter/material.dart';
 
@@ -50,12 +50,21 @@ class _AppTabsState extends State<AppTabs> {
   );
 
   @override
+  void initState() {
+    super.initState();
+    if (widget.index != 0) _showSelectedTab();
+  }
+
+  @override
   void didUpdateWidget(AppTabs oldWidget) {
     super.didUpdateWidget(oldWidget);
     if (widget.tabs.length != _keys.length) {
       _keys = List.generate(widget.tabs.length, (_) => GlobalKey());
     }
-    if (widget.index == oldWidget.index) return;
+    if (widget.index != oldWidget.index) _showSelectedTab();
+  }
+
+  void _showSelectedTab() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
       final tabContext = _keys[widget.index].currentContext;
@@ -74,6 +83,7 @@ class _AppTabsState extends State<AppTabs> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final scrollBehavior = ScrollConfiguration.of(context);
     return DecoratedBox(
       decoration: BoxDecoration(
         border: Border(bottom: BorderSide(color: colors.outlineVariant)),
@@ -84,7 +94,7 @@ class _AppTabsState extends State<AppTabs> {
             96.0,
             constraints.maxWidth / widget.tabs.length,
           );
-          return SingleChildScrollView(
+          final scrollView = SingleChildScrollView(
             scrollDirection: Axis.horizontal,
             child: ConstrainedBox(
               constraints: BoxConstraints(minWidth: constraints.maxWidth),
@@ -107,6 +117,15 @@ class _AppTabsState extends State<AppTabs> {
                 ),
               ),
             ),
+          );
+          return ScrollConfiguration(
+            behavior: scrollBehavior.copyWith(
+              dragDevices: {
+                ...scrollBehavior.dragDevices,
+                PointerDeviceKind.mouse,
+              },
+            ),
+            child: scrollView,
           );
         },
       ),
