@@ -259,13 +259,19 @@ class _MessageMenuLayerState extends State<_MessageMenuLayer> {
         math.max(media.padding.bottom, media.viewInsets.bottom) -
         _edge;
 
-    final hasHeader = widget.receiptsMode != ReceiptsMode.none;
     final reactors = receipts?.reactions ?? const <MessageReactor>[];
-    // Everybody can see who reacted; only the author sees who read.
+    final canShowReactions =
+        widget.showReactions && (receipts?.reactionsAvailable ?? true);
+    final isDirect = widget.receiptsMode == ReceiptsMode.direct;
+    // One row only: once somebody reacted, "seen" and "reactions" merge into
+    // a single "2/7 Reactions" row; its detail card switches between both.
+    final combinedRow = canShowReactions && !isDirect && reactors.isNotEmpty;
+    final hasHeader = widget.receiptsMode != ReceiptsMode.none && !combinedRow;
     final hasReactionsRow =
-        widget.showReactions &&
-        (receipts?.reactionsAvailable ?? true) &&
-        (receiptsLoading || reactors.isNotEmpty);
+        combinedRow ||
+        (canShowReactions &&
+            receiptsLoading &&
+            widget.receiptsMode == ReceiptsMode.none);
     final headerExtra =
         (hasHeader ? ReceiptsHeader.height + _bandHeight : 0.0) +
         (hasReactionsRow ? ReactionsHeader.height + _bandHeight : 0.0);
@@ -293,12 +299,33 @@ class _MessageMenuLayerState extends State<_MessageMenuLayer> {
     final spaceAbove = a.top - top;
     final spaceBelow = bottom - a.bottom;
     final unitHeight = _barHeight + _gap + menuHeight;
+    final available = bottom - top;
+    // Smallest card worth showing (two rows); anything taller scrolls.
+    final minCard = math.min(menuHeight, _rowHeight * 2 + _menuPadding * 2);
+    final fullyVisible = anchor.top >= top && anchor.bottom <= bottom;
 
     double barTop;
     double menuTop;
+    // How far the message itself is slid so bar + message + card all fit.
+    var shift = 0.0;
     if (spaceAbove >= _barHeight + _gap && spaceBelow >= menuHeight + _gap) {
       barTop = a.top - _gap - _barHeight;
       menuTop = a.bottom + _gap;
+    } else if (widget.snapshot != null &&
+        fullyVisible &&
+        _barHeight + _gap + a.height + _gap + minCard <= available) {
+      // Short screen: slide the message (Telegram style) so the reaction bar,
+      // the message and the action card are all visible together.
+      final total = math.min(
+        _barHeight + _gap + a.height + _gap + menuHeight,
+        available,
+      );
+      final blockTop = (a.top - _gap - _barHeight)
+          .clamp(top, bottom - total)
+          .toDouble();
+      barTop = blockTop;
+      shift = blockTop + _barHeight + _gap - a.top;
+      menuTop = blockTop + _barHeight + _gap + a.height + _gap;
     } else {
       double unitTop;
       if (spaceBelow >= unitHeight + _gap) {
@@ -311,6 +338,8 @@ class _MessageMenuLayerState extends State<_MessageMenuLayer> {
       barTop = unitTop;
       menuTop = unitTop + _barHeight + _gap;
     }
+    // The card never runs past the bottom edge; it scrolls instead.
+    final menuMax = math.max(0.0, bottom - menuTop);
 
     // When the readers list is open the card may need more room.
     final readers = receipts?.readers ?? const <MessageReader>[];
@@ -376,12 +405,23 @@ class _MessageMenuLayerState extends State<_MessageMenuLayer> {
             if (widget.snapshot != null)
               Positioned.fill(
                 child: IgnorePointer(
-                  child: CustomPaint(
-                    painter: _SnapshotPainter(
-                      widget.snapshot!.image,
-                      widget.snapshot!.rect,
-                      a,
-                    ),
+                  child: AnimatedBuilder(
+                    animation: animation,
+                    builder: (context, _) {
+                      final dy =
+                          shift *
+                          Curves.easeOutCubic.transform(
+                            animation.value.clamp(0.0, 1.0),
+                          );
+                      final offset = Offset(0, dy);
+                      return CustomPaint(
+                        painter: _SnapshotPainter(
+                          widget.snapshot!.image,
+                          widget.snapshot!.rect.shift(offset),
+                          a.shift(offset),
+                        ),
+                      );
+                    },
                   ),
                 ),
               ),
@@ -472,7 +512,10 @@ class _MessageMenuLayerState extends State<_MessageMenuLayer> {
                               maxHeight: panelHeight,
                               onBack: () => setState(() => _openTab = null),
                             )
-                          : Column(
+                          : ConstrainedBox(
+                              constraints: BoxConstraints(maxHeight: menuMax),
+                              child: SingleChildScrollView(
+                                child: Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
                                 if (hasHeader) ...[
@@ -500,6 +543,11 @@ class _MessageMenuLayerState extends State<_MessageMenuLayer> {
                                     ReactionsHeader(
                                       reactions: reactors,
                                       myReaction: receipts?.myReaction,
+                                      seenCount:
+                                          widget.receiptsMode ==
+                                              ReceiptsMode.group
+                                          ? readers.length
+                                          : null,
                                       onOpen: () => setState(
                                         () => _openTab = ReceiptsTab.reactions,
                                       ),
@@ -530,6 +578,8 @@ class _MessageMenuLayerState extends State<_MessageMenuLayer> {
                                   ),
                                 ),
                               ],
+                            ),
+                              ),
                             ),
                     ),
                   ),

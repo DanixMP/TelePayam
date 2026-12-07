@@ -1748,15 +1748,60 @@ class _MessageBubble extends StatelessWidget {
     );
     final hasText = body != null && body.isNotEmpty;
     final bodyDirection = hasText ? _textDirection(body) : TextDirection.ltr;
-    // The time/ticks always sit at the same corner of the bubble (the end side
-    // of the app direction). Plain text messages whose direction matches it
-    // share the last text line; every other message reserves a row below.
-    final inlineTime =
-        bodyDirection == Directionality.of(context) &&
+    final bodyStyle = TextStyle(
+      color: failed ? scheme.onErrorContainer : null,
+      height: 1.35,
+    );
+    // Text, time and ticks share one row while the text takes at most two
+    // lines (counting the space the time needs on the last line) and the
+    // message has no reactions. Otherwise the time gets its own row below.
+    var inlineTime =
         message.poll == null &&
         hasText &&
         message.attachmentIds.isEmpty &&
         message.reactions.isEmpty;
+    if (inlineTime) {
+      final scaler = MediaQuery.textScalerOf(context);
+      final timeLabel = MaterialLocalizations.of(context).formatTimeOfDay(
+        TimeOfDay.fromDateTime(message.createdAt.toLocal()),
+        alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+      );
+      final metaPainter = TextPainter(
+        text: TextSpan(
+          text: message.editedAt != null
+              ? '$timeLabel · ${l10n.edited}'
+              : timeLabel,
+          style: const TextStyle(fontSize: 11),
+        ),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      )..layout();
+      final metaWidth = metaPainter.width + (mine ? 20 : 0) + 10;
+      final contentWidth =
+          MediaQuery.sizeOf(context).width.clamp(280, 760) * 0.72 - 21;
+      final measure = TextPainter(
+        text: TextSpan(
+          text: body,
+          style: DefaultTextStyle.of(context).style.merge(bodyStyle),
+          children: const [
+            WidgetSpan(
+              alignment: PlaceholderAlignment.bottom,
+              child: SizedBox.shrink(),
+            ),
+          ],
+        ),
+        textDirection: bodyDirection,
+        textScaler: scaler,
+      )
+        ..setPlaceholderDimensions([
+          PlaceholderDimensions(
+            size: Size(metaWidth, 14),
+            alignment: PlaceholderAlignment.bottom,
+          ),
+        ])
+        ..layout(maxWidth: contentWidth);
+      inlineTime = measure.computeLineMetrics().length <= 2;
+    }
 
     Widget meta() => Row(
       mainAxisSize: MainAxisSize.min,
@@ -1808,11 +1853,6 @@ class _MessageBubble extends StatelessWidget {
           ],
         ],
       ],
-    );
-
-    final bodyStyle = TextStyle(
-      color: failed ? scheme.onErrorContainer : null,
-      height: 1.35,
     );
 
     final column = Column(
@@ -1909,7 +1949,17 @@ class _MessageBubble extends StatelessWidget {
     final stacked = Stack(
       children: [
         column,
-        PositionedDirectional(bottom: 0, end: 0, child: meta()),
+        // Inline: the time sits at the end of the text's own direction so it
+        // never overlaps the text. Otherwise: the end side of the app.
+        if (inlineTime)
+          Positioned(
+            bottom: 0,
+            left: bodyDirection == TextDirection.rtl ? 0 : null,
+            right: bodyDirection == TextDirection.ltr ? 0 : null,
+            child: meta(),
+          )
+        else
+          PositionedDirectional(bottom: 0, end: 0, child: meta()),
       ],
     );
 
@@ -1977,7 +2027,7 @@ class _MessageBubble extends StatelessWidget {
         ),
         // Space between consecutive messages (sent bubbles have no bottom
         // margin of their own, so the menu anchor stays exactly on the bubble).
-        if (sent) const SizedBox(height: 10),
+        if (sent) const SizedBox(height: 6),
       ],
     );
   }
