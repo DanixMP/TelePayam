@@ -1,3 +1,4 @@
+import 'dart:math' as math;
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:university_messenger/core/media/media_thumbnail.dart';
@@ -246,7 +247,12 @@ class ReceiptsHeader extends StatelessWidget {
               ),
             ),
             if (mode == ReceiptsMode.group && seen) ...[
-              _AvatarStack(readers: readers.take(3).toList()),
+              _AvatarStack(
+                people: [
+                  for (final reader in readers.take(3))
+                    (avatarId: reader.avatarId, name: reader.name),
+                ],
+              ),
               const SizedBox(width: 2),
               Icon(
                 Icons.chevron_right_rounded,
@@ -264,9 +270,9 @@ class ReceiptsHeader extends StatelessWidget {
 }
 
 class _AvatarStack extends StatelessWidget {
-  const _AvatarStack({required this.readers});
+  const _AvatarStack({required this.people});
 
-  final List<MessageReader> readers;
+  final List<({String? avatarId, String name})> people;
 
   @override
   Widget build(BuildContext context) {
@@ -274,11 +280,11 @@ class _AvatarStack extends StatelessWidget {
     const overlap = 15.0;
     final surface = Theme.of(context).colorScheme.surfaceContainerHigh;
     return SizedBox(
-      width: radius * 2 + overlap * (readers.length - 1),
+      width: radius * 2 + overlap * (people.length - 1),
       height: radius * 2 + 4,
       child: Stack(
         children: [
-          for (var i = readers.length - 1; i >= 0; i--)
+          for (var i = people.length - 1; i >= 0; i--)
             PositionedDirectional(
               start: i * overlap,
               top: 2,
@@ -287,7 +293,11 @@ class _AvatarStack extends StatelessWidget {
                   shape: BoxShape.circle,
                   border: Border.all(color: surface, width: 1.5),
                 ),
-                child: _readerAvatar(readers[i], radius - 1.5),
+                child: _personAvatar(
+                  people[i].avatarId,
+                  people[i].name,
+                  radius - 1.5,
+                ),
               ),
             ),
         ],
@@ -296,13 +306,15 @@ class _AvatarStack extends StatelessWidget {
   }
 }
 
-/// A compact row on the message menu: "Reactions" + the emojis used.
-/// Opens the full list of who reacted with what.
+/// One row on the message menu (Telegram style): a heart, "2/7 Reactions"
+/// (reactions / people who saw it) and the avatars of who reacted. Opens the
+/// detail card, which can switch between the reactions and the seen list.
 class ReactionsHeader extends StatelessWidget {
   const ReactionsHeader({
     required this.reactions,
     required this.myReaction,
     required this.onOpen,
+    this.seenCount,
     super.key,
   });
 
@@ -312,13 +324,26 @@ class ReactionsHeader extends StatelessWidget {
   final String? myReaction;
   final VoidCallback onOpen;
 
+  /// How many people saw the message (only known to the author in a group).
+  final int? seenCount;
+
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final l10n = context.l10n;
-    final emojis = <String>[];
+    final format = MaterialLocalizations.of(context).formatDecimal;
+    final reacted = reactions.length;
+    final seen = seenCount ?? 0;
+    final count = seen > 0
+        ? '${format(reacted)}/${format(math.max(seen, reacted))}'
+        : format(reacted);
+    final people = <({String? avatarId, String name})>[];
+    final seenIds = <String>{};
     for (final item in reactions) {
-      if (!emojis.contains(item.emoji)) emojis.add(item.emoji);
+      if (seenIds.add(item.userId)) {
+        people.add((avatarId: item.avatarId, name: item.name));
+      }
+      if (people.length == 3) break;
     }
     return InkWell(
       onTap: onOpen,
@@ -329,23 +354,20 @@ class ReactionsHeader extends StatelessWidget {
           child: Row(
             children: [
               Icon(
-                Icons.emoji_emotions_outlined,
+                Icons.favorite_border_rounded,
                 size: 22,
                 color: scheme.onSurfaceVariant,
               ),
               const SizedBox(width: 16),
               Expanded(
                 child: Text(
-                  '${l10n.chatReactions} · ${MaterialLocalizations.of(context).formatDecimal(reactions.length)}',
+                  '$count ${l10n.chatReactions}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: Theme.of(context).textTheme.bodyLarge,
                 ),
               ),
-              Text(
-                emojis.take(3).join(' '),
-                style: const TextStyle(fontSize: 16),
-              ),
+              _AvatarStack(people: people),
               const SizedBox(width: 2),
               Icon(
                 Icons.chevron_right_rounded,
