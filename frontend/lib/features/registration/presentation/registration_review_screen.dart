@@ -4,10 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/utils/validators.dart';
-import 'package:university_messenger/core/widgets/async_primary_button.dart';
+import 'package:university_messenger/core/widgets/auth_form_widgets.dart';
 import 'package:university_messenger/core/widgets/auth_scaffold.dart';
-import 'package:university_messenger/core/widgets/auth_steps.dart';
-import 'package:university_messenger/core/widgets/inline_error.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
@@ -32,50 +30,86 @@ class RegistrationReviewScreen extends ConsumerWidget {
       description: isStudent
           ? l10n.studentReviewBody
           : l10n.professorReviewBody,
-      steps: authSteps(l10n),
       currentStep: 2,
+      leading: const AuthStageIcon(shadcn.LucideIcons.clipboardCheck),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (validDraft) ...[
-            _ReviewRow(
-              label: l10n.firstName,
-              value: isStudent ? student!.firstName : professor!.firstName,
+            AuthSection(
+              icon: shadcn.LucideIcons.idCard,
+              title: l10n.authPersonalDetails,
+              child: _ReviewDetails(
+                rows: [
+                  _ReviewRow(
+                    label: l10n.firstName,
+                    value: isStudent
+                        ? student!.firstName
+                        : professor!.firstName,
+                  ),
+                  _ReviewRow(
+                    label: l10n.lastName,
+                    value: isStudent ? student!.lastName : professor!.lastName,
+                  ),
+                  if (isStudent)
+                    _ReviewRow(
+                      label: l10n.nationalId,
+                      value: maskNationalId(student!.nationalId),
+                      forceLtr: true,
+                    ),
+                ],
+              ),
             ),
-            _ReviewRow(
-              label: l10n.lastName,
-              value: isStudent ? student!.lastName : professor!.lastName,
+            const SizedBox(height: 24),
+            AuthSection(
+              icon: shadcn.LucideIcons.graduationCap,
+              title: l10n.authAcademicDetails,
+              child: _ReviewDetails(
+                rows: isStudent
+                    ? [
+                        _ReviewRow(
+                          label: l10n.degree,
+                          value: localizedDegree(l10n, student!.degree),
+                        ),
+                        _ReviewRow(
+                          label: l10n.department,
+                          value: student.department,
+                        ),
+                        _ReviewRow(
+                          label: l10n.universityId,
+                          value: student.universityId,
+                          forceLtr: true,
+                        ),
+                      ]
+                    : [
+                        _ReviewRow(
+                          label: l10n.department,
+                          value: professor!.department,
+                        ),
+                        _ReviewRow(
+                          label: l10n.academicTitle,
+                          value: professor.title,
+                        ),
+                      ],
+              ),
             ),
-            if (isStudent) ...[
-              _ReviewRow(
-                label: l10n.nationalId,
-                value: maskNationalId(student!.nationalId),
-                forceLtr: true,
-              ),
-              _ReviewRow(
-                label: l10n.degree,
-                value: localizedDegree(l10n, student.degree),
-              ),
-              _ReviewRow(label: l10n.department, value: student.department),
-              _ReviewRow(
-                label: l10n.universityId,
-                value: student.universityId,
-                forceLtr: true,
-              ),
-            ] else ...[
-              _ReviewRow(label: l10n.department, value: professor!.department),
-              _ReviewRow(label: l10n.academicTitle, value: professor.title),
-            ],
           ] else
-            Text(l10n.genericError),
-          const SizedBox(height: 14),
-          InlineError(message: localizedAuthError(l10n, state.errorCode)),
-          if (state.errorCode != null) const SizedBox(height: 14),
-          AsyncPrimaryButton(
+            AuthNotice(
+              icon: shadcn.LucideIcons.info,
+              message: l10n.authMissingDraft,
+            ),
+          if (state.errorCode != null) ...[
+            const SizedBox(height: 16),
+            AuthError(message: localizedAuthError(l10n, state.errorCode)),
+          ],
+          const SizedBox(height: 28),
+          AuthPrimaryButton(
             label: isStudent ? l10n.submitForReview : l10n.activateProfile,
+            icon: Icons.check_rounded,
             isLoading: state.isBusy,
             onPressed: validDraft
                 ? () async {
+                    if (controller.state.isBusy) return;
                     if (isStudent) {
                       await controller.submitStudentProfile();
                     } else {
@@ -85,14 +119,38 @@ class RegistrationReviewScreen extends ConsumerWidget {
                 : null,
           ),
           const SizedBox(height: 8),
-          ConstrainedBox(
-            constraints: const BoxConstraints(minHeight: 48),
-            child: shadcn.GhostButton(
-              onPressed: state.isBusy ? null : () => context.go(editPath),
-              leading: const Icon(Icons.edit_outlined),
-              child: Text(l10n.edit),
-            ),
+          AuthSecondaryButton(
+            label: l10n.authBackToEdit,
+            icon: shadcn.LucideIcons.pencil,
+            onPressed: state.isBusy ? null : () => context.go(editPath),
           ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ReviewDetails extends StatelessWidget {
+  const _ReviewDetails({required this.rows});
+
+  final List<_ReviewRow> rows;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: scheme.surfaceContainerLow,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: scheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          for (var i = 0; i < rows.length; i++) ...[
+            if (i != 0) const Divider(height: 1),
+            rows[i],
+          ],
         ],
       ),
     );
@@ -112,39 +170,47 @@ class _ReviewRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      decoration: BoxDecoration(
-        border: Border(
-          bottom: BorderSide(
-            color: Theme.of(context).colorScheme.outlineVariant,
-          ),
-        ),
-      ),
-      child: Row(
-        children: [
-          Expanded(
-            child: Text(
-              label,
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+    final theme = Theme.of(context);
+    final direction = Directionality.of(context);
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final stack =
+              constraints.maxWidth < 260 ||
+              MediaQuery.textScalerOf(context).scale(14) > 19;
+          final labelText = Text(
+            label,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
             ),
-          ),
-          const SizedBox(width: 16),
-          Flexible(
-            child: Directionality(
-              textDirection: forceLtr
-                  ? TextDirection.ltr
-                  : Directionality.of(context),
-              child: Text(
-                value,
-                textAlign: TextAlign.end,
-                style: const TextStyle(fontWeight: FontWeight.w700),
-              ),
+          );
+          final alignRight = stack
+              ? direction == TextDirection.rtl
+              : direction == TextDirection.ltr;
+          final valueText = Text(
+            value,
+            textDirection: forceLtr ? TextDirection.ltr : direction,
+            textAlign: alignRight ? TextAlign.right : TextAlign.left,
+            style: theme.textTheme.bodyMedium?.copyWith(
+              fontWeight: FontWeight.w700,
             ),
-          ),
-        ],
+          );
+          return stack
+              ? Column(
+                  spacing: 4,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [labelText, valueText],
+                )
+              : Row(
+                  spacing: 16,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Flexible(child: labelText),
+                    Expanded(child: valueText),
+                  ],
+                );
+        },
       ),
     );
   }

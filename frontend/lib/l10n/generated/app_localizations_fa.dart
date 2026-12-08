@@ -10,6 +10,9 @@ class AppLocalizationsFa extends AppLocalizations {
   AppLocalizationsFa([String locale = 'fa']) : super(locale);
 
   @override
+  String get editPhone => 'ویرایش شماره تلفن';
+
+  @override
   String get appTitle => 'پیام‌رسان دانشگاه';
 
   @override
@@ -27,6 +30,26 @@ class AppLocalizationsFa extends AppLocalizations {
       'با هویت تأییدشده دانشگاهی به همکلاسی‌ها و استادان پیام بدهید.';
 
   @override
+  String get authBrandName => 'تله‌پیام';
+
+  @override
+  String get authWelcomeTitle => 'ورود به تله‌پیام';
+
+  @override
+  String get authWelcomeBody =>
+      'برای ورود یا ثبت‌نام، با تأیید شماره همراه خود شروع کنید.';
+
+  @override
+  String get authRestoringTitle => 'در حال بررسی نشست';
+
+  @override
+  String get authRestoringBody =>
+      'برای ادامه، وضعیت نشست شما را بررسی می‌کنیم.';
+
+  @override
+  String get authRestoreFailedTitle => 'بازیابی نشست ممکن نشد';
+
+  @override
   String get continueLabel => 'ادامه';
 
   @override
@@ -36,10 +59,10 @@ class AppLocalizationsFa extends AppLocalizations {
   String get english => 'انگلیسی';
 
   @override
-  String get phoneTitle => 'شماره تلفن خود را وارد کنید';
+  String get phoneTitle => 'به دانشگاه مسنجر خوش آمدید';
 
   @override
-  String get phoneBody => 'برای تأیید این شماره، یک کد شش‌رقمی می‌فرستیم.';
+  String get phoneBody => 'برای شروع، شماره تلفن همراه خود را وارد کنید.';
 
   @override
   String get phoneLabel => 'شماره همراه';
@@ -48,28 +71,28 @@ class AppLocalizationsFa extends AppLocalizations {
   String get phoneHint => '۹۱۲ ۱۲۳ ۴۵۶۷';
 
   @override
-  String get sendCode => 'ارسال کد';
+  String get sendCode => 'دریافت کد تأیید';
 
   @override
   String get invalidPhone => 'یک شماره همراه معتبر ایرانی وارد کنید.';
 
   @override
   String get termsNote =>
-      'با ادامه، تأیید می‌کنید که این شماره متعلق به شماست.';
+      'برای ورود امن، از شماره همراه و کد یک‌بارمصرف استفاده می‌شود.';
 
   @override
-  String get otpTitle => 'پیامک‌های خود را بررسی کنید';
+  String get otpTitle => 'تأیید شماره تلفن';
 
   @override
   String otpBody(String phone) {
-    return 'کد ارسال‌شده به $phone را وارد کنید.';
+    return 'کد تأیید شش‌رقمی مربوط به شمارهٔ $phone را وارد کنید.';
   }
 
   @override
   String get codeLabel => 'کد تأیید';
 
   @override
-  String get verify => 'تأیید';
+  String get verify => 'تأیید و ادامه';
 
   @override
   String resendIn(int seconds) {
@@ -77,7 +100,7 @@ class AppLocalizationsFa extends AppLocalizations {
         intl.NumberFormat.decimalPattern(localeName);
     final String secondsString = secondsNumberFormat.format(seconds);
 
-    return 'ارسال دوباره تا $secondsString ثانیه';
+    return 'ارسال مجدد پس از $secondsString ثانیه';
   }
 
   @override
@@ -95,11 +118,11 @@ class AppLocalizationsFa extends AppLocalizations {
   String get changePhone => 'تغییر شماره تلفن';
 
   @override
-  String get studentProfileTitle => 'پروفایل دانشجویی خود را کامل کنید';
+  String get studentProfileTitle => 'ثبت‌نام دانشجویی';
 
   @override
   String get studentProfileBody =>
-      'این اطلاعات پیش از فعال‌شدن پیام‌رسان توسط دانشگاه بررسی می‌شود.';
+      'اطلاعات هویتی و تحصیلی خود را مطابق با پرونده دانشگاه وارد کنید.';
 
   @override
   String get professorProfileTitle => 'پروفایل استادی خود را تأیید کنید';
@@ -142,11 +165,24 @@ class AppLocalizationsFa extends AppLocalizations {
   String get invalidNationalId => 'یک کد ملی معتبر وارد کنید.';
 
   @override
+  String get authPersonalDetails => 'اطلاعات هویتی';
+
+  @override
+  String get authAcademicDetails => 'اطلاعات تحصیلی';
+
+  @override
+  String get authBackToEdit => 'بازگشت و ویرایش';
+
+  @override
+  String get authMissingDraft =>
+      'اطلاعاتی برای بازبینی در دسترس نیست. برای تکمیل فرم به مرحلهٔ قبل برگردید.';
+
+  @override
   String get reviewTitle => 'اطلاعات خود را بررسی کنید';
 
   @override
   String get studentReviewBody =>
-      'مطمئن شوید اطلاعات با پرونده دانشگاهی شما مطابقت دارد.';
+      'پیش از ارسال، تأیید کنید که اطلاعات با پروندهٔ دانشگاهی شما مطابقت دارد.';
 
   @override
   String get professorReviewBody =>
@@ -156,17 +192,24 @@ class AppLocalizationsFa extends AppLocalizations {
   String get edit => 'ویرایش';
 
   @override
-  String get submitForReview => 'ارسال برای بررسی';
+  String get submitForReview => 'ثبت و ارسال اطلاعات';
 
   @override
   String get activateProfile => 'فعال‌کردن پروفایل';
 
   @override
-  String get pendingTitle => 'پروفایل شما در حال بررسی است';
+  String get pendingTitle => 'درخواست شما ثبت شد';
 
   @override
   String get pendingBody =>
-      'برای دیدن نتیجه بررسی دانشگاه، دوباره به این صفحه برگردید.';
+      'اطلاعات حساب شما برای بررسی ارسال شده است. پس از تأیید، امکان استفاده از خدمات دانشگاه مسنجر برای شما فعال خواهد شد.';
+
+  @override
+  String get authPendingApproval => 'در انتظار تأیید';
+
+  @override
+  String get authAutomaticStatusCheck =>
+      'وضعیت حساب در این صفحه به‌طور خودکار بررسی می‌شود.';
 
   @override
   String get submitted => 'ارسال شد';
@@ -184,34 +227,50 @@ class AppLocalizationsFa extends AppLocalizations {
   String get checking => 'در حال بررسی…';
 
   @override
-  String get lastChecked => 'همین حالا بررسی شد';
+  String lastChecked(String time) {
+    return 'آخرین بررسی: $time';
+  }
 
   @override
   String get logout => 'خروج از حساب';
 
   @override
-  String get rejectedTitle => 'اطلاعات شما نیاز به اصلاح دارد';
+  String get rejectedTitle => 'نیاز به اصلاح اطلاعات';
 
   @override
   String get rejectedBody =>
-      'اطلاعات را بررسی و دوباره ارسال کنید. در صورت نیاز، دانشگاه با شما تماس می‌گیرد.';
+      'برای ادامهٔ ثبت‌نام، اطلاعات پروفایل خود را بررسی و دوباره ارسال کنید.';
 
   @override
-  String get correctSubmission => 'بررسی و ارسال دوباره';
+  String get correctSubmission => 'اصلاح اطلاعات';
+
+  @override
+  String get authCorrectionNote => 'یادداشت مدیر دانشگاه';
 
   @override
   String get correctionTitle => 'اصلاح اطلاعات درخواست شده است';
 
   @override
   String get correctionBody =>
-      'اطلاعات خواسته‌شده را به‌روز و پروفایل را دوباره ارسال کنید.';
+      'با توجه به یادداشت مدیر، اطلاعات خود را به‌روز و دوباره ارسال کنید.';
 
   @override
-  String get blockedTitle => 'این حساب در دسترس نیست';
+  String get blockedTitle => 'حساب کاربری مسدود شده است';
 
   @override
   String get blockedBody =>
-      'حساب شما تعلیق یا مسدود شده است. با مدیر سامانه دانشگاه تماس بگیرید.';
+      'دسترسی به این حساب محدود شده است. برای پیگیری با مدیر سامانهٔ دانشگاه تماس بگیرید.';
+
+  @override
+  String get authUnavailableTitle => 'این حساب در دسترس نیست';
+
+  @override
+  String get authUnavailableBody =>
+      'ثبت‌نام برای این حساب در دسترس نیست. برای پیگیری با مدیر سامانهٔ دانشگاه تماس بگیرید.';
+
+  @override
+  String get authAuthenticatorRequired =>
+      'ورود به این حساب به کد برنامهٔ احراز هویت نیاز دارد. برای راهنمایی با مدیر سامانهٔ دانشگاه تماس بگیرید.';
 
   @override
   String get homeTitle => 'هویت شما تأیید شد';
@@ -221,7 +280,7 @@ class AppLocalizationsFa extends AppLocalizations {
       'حساب شما فعال است. گفت‌وگوها در مرحله بعدی محصول اینجا نمایش داده می‌شوند.';
 
   @override
-  String get phoneStep => 'تلفن';
+  String get phoneStep => 'شماره تلفن';
 
   @override
   String get verifyStep => 'تأیید';
@@ -245,7 +304,7 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get statusStep => 'دسترسی';
+  String get statusStep => 'وضعیت حساب';
 
   @override
   String get tryAgain => 'تلاش دوباره';
