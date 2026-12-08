@@ -98,6 +98,12 @@ abstract class AppLocalizations {
     Locale('fa'),
   ];
 
+  /// No description provided for @editPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit phone number'**
+  String get editPhone;
+
   /// No description provided for @appTitle.
   ///
   /// In en, this message translates to:
@@ -128,6 +134,42 @@ abstract class AppLocalizations {
   /// **'Message classmates and professors with a university-verified identity.'**
   String get welcomeBody;
 
+  /// No description provided for @authBrandName.
+  ///
+  /// In en, this message translates to:
+  /// **'TelePayam'**
+  String get authBrandName;
+
+  /// No description provided for @authWelcomeTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Sign in to TelePayam'**
+  String get authWelcomeTitle;
+
+  /// No description provided for @authWelcomeBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Verify your mobile number to sign in or create your university account.'**
+  String get authWelcomeBody;
+
+  /// No description provided for @authRestoringTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Checking your session'**
+  String get authRestoringTitle;
+
+  /// No description provided for @authRestoringBody.
+  ///
+  /// In en, this message translates to:
+  /// **'We’re checking your account so you can pick up where you left off.'**
+  String get authRestoringBody;
+
+  /// No description provided for @authRestoreFailedTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'We couldn’t restore your session'**
+  String get authRestoreFailedTitle;
+
   /// No description provided for @continueLabel.
   ///
   /// In en, this message translates to:
@@ -149,13 +191,13 @@ abstract class AppLocalizations {
   /// No description provided for @phoneTitle.
   ///
   /// In en, this message translates to:
-  /// **'Enter your phone number'**
+  /// **'Welcome to University Messenger'**
   String get phoneTitle;
 
   /// No description provided for @phoneBody.
   ///
   /// In en, this message translates to:
-  /// **'We will send a six-digit code to verify this number.'**
+  /// **'Enter your mobile number to get started.'**
   String get phoneBody;
 
   /// No description provided for @phoneLabel.
@@ -173,7 +215,7 @@ abstract class AppLocalizations {
   /// No description provided for @sendCode.
   ///
   /// In en, this message translates to:
-  /// **'Send code'**
+  /// **'Get verification code'**
   String get sendCode;
 
   /// No description provided for @invalidPhone.
@@ -185,19 +227,19 @@ abstract class AppLocalizations {
   /// No description provided for @termsNote.
   ///
   /// In en, this message translates to:
-  /// **'Continuing confirms that this number belongs to you.'**
+  /// **'Sign in securely with your mobile number and a one-time code.'**
   String get termsNote;
 
   /// No description provided for @otpTitle.
   ///
   /// In en, this message translates to:
-  /// **'Check your messages'**
+  /// **'Verify your phone number'**
   String get otpTitle;
 
   /// No description provided for @otpBody.
   ///
   /// In en, this message translates to:
-  /// **'Enter the code sent to {phone}.'**
+  /// **'Enter the six-digit verification code for {phone}.'**
   String otpBody(String phone);
 
   /// No description provided for @codeLabel.
@@ -209,7 +251,7 @@ abstract class AppLocalizations {
   /// No description provided for @verify.
   ///
   /// In en, this message translates to:
-  /// **'Verify'**
+  /// **'Verify and continue'**
   String get verify;
 
   /// No description provided for @resendIn.
@@ -245,13 +287,13 @@ abstract class AppLocalizations {
   /// No description provided for @studentProfileTitle.
   ///
   /// In en, this message translates to:
-  /// **'Complete your student profile'**
+  /// **'Student registration'**
   String get studentProfileTitle;
 
   /// No description provided for @studentProfileBody.
   ///
   /// In en, this message translates to:
-  /// **'These details are reviewed by your university before messaging is enabled.'**
+  /// **'Enter your personal and academic details as they appear in your university records.'**
   String get studentProfileBody;
 
   /// No description provided for @professorProfileTitle.
@@ -332,6 +374,30 @@ abstract class AppLocalizations {
   /// **'Enter a valid Iranian National ID.'**
   String get invalidNationalId;
 
+  /// No description provided for @authPersonalDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Personal details'**
+  String get authPersonalDetails;
+
+  /// No description provided for @authAcademicDetails.
+  ///
+  /// In en, this message translates to:
+  /// **'Academic details'**
+  String get authAcademicDetails;
+
+  /// No description provided for @authBackToEdit.
+  ///
+  /// In en, this message translates to:
+  /// **'Go back and edit'**
+  String get authBackToEdit;
+
+  /// No description provided for @authMissingDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'There are no details to review yet. Go back to complete the form.'**
+  String get authMissingDraft;
+
   /// No description provided for @reviewTitle.
   ///
   /// In en, this message translates to:
@@ -341,7 +407,7 @@ abstract class AppLocalizations {
   /// No description provided for @studentReviewBody.
   ///
   /// In en, this message translates to:
-  /// **'Make sure these details match your university records.'**
+  /// **'Confirm that these details match your university records before submitting them for review.'**
   String get studentReviewBody;
 
   /// No description provided for @professorReviewBody.
@@ -359,7 +425,7 @@ abstract class AppLocalizations {
   /// No description provided for @submitForReview.
   ///
   /// In en, this message translates to:
-  /// **'Submit for review'**
+  /// **'Submit details for review'**
   String get submitForReview;
 
   /// No description provided for @activateProfile.
@@ -371,14 +437,26 @@ abstract class AppLocalizations {
   /// No description provided for @pendingTitle.
   ///
   /// In en, this message translates to:
-  /// **'Your profile is under review'**
+  /// **'Your request was submitted'**
   String get pendingTitle;
 
   /// No description provided for @pendingBody.
   ///
   /// In en, this message translates to:
-  /// **'Return here to check when your university has reviewed your profile.'**
+  /// **'Your account details have been sent for review. Once approved, you can use University Messenger.'**
   String get pendingBody;
+
+  /// No description provided for @authPendingApproval.
+  ///
+  /// In en, this message translates to:
+  /// **'Awaiting approval'**
+  String get authPendingApproval;
+
+  /// No description provided for @authAutomaticStatusCheck.
+  ///
+  /// In en, this message translates to:
+  /// **'This page checks your account status automatically.'**
+  String get authAutomaticStatusCheck;
 
   /// No description provided for @submitted.
   ///
@@ -413,8 +491,8 @@ abstract class AppLocalizations {
   /// No description provided for @lastChecked.
   ///
   /// In en, this message translates to:
-  /// **'Checked just now'**
-  String get lastChecked;
+  /// **'Last checked at {time}'**
+  String lastChecked(String time);
 
   /// No description provided for @logout.
   ///
@@ -425,20 +503,26 @@ abstract class AppLocalizations {
   /// No description provided for @rejectedTitle.
   ///
   /// In en, this message translates to:
-  /// **'Your submission needs changes'**
+  /// **'Your details need correction'**
   String get rejectedTitle;
 
   /// No description provided for @rejectedBody.
   ///
   /// In en, this message translates to:
-  /// **'Review your details and submit them again. Your university may contact you if more information is needed.'**
+  /// **'Review your profile details and submit them again to continue registration.'**
   String get rejectedBody;
 
   /// No description provided for @correctSubmission.
   ///
   /// In en, this message translates to:
-  /// **'Review and resubmit'**
+  /// **'Correct profile details'**
   String get correctSubmission;
+
+  /// No description provided for @authCorrectionNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note from your university administrator'**
+  String get authCorrectionNote;
 
   /// No description provided for @correctionTitle.
   ///
@@ -449,20 +533,38 @@ abstract class AppLocalizations {
   /// No description provided for @correctionBody.
   ///
   /// In en, this message translates to:
-  /// **'Update the highlighted information and send your profile again.'**
+  /// **'Use the administrator’s note to update your details, then submit your profile again.'**
   String get correctionBody;
 
   /// No description provided for @blockedTitle.
   ///
   /// In en, this message translates to:
-  /// **'This account is unavailable'**
+  /// **'This account has been blocked'**
   String get blockedTitle;
 
   /// No description provided for @blockedBody.
   ///
   /// In en, this message translates to:
-  /// **'Your account has been suspended or blocked. Contact your university administrator for help.'**
+  /// **'Access to this account is restricted. Contact your university administrator for help.'**
   String get blockedBody;
+
+  /// No description provided for @authUnavailableTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'This account is unavailable'**
+  String get authUnavailableTitle;
+
+  /// No description provided for @authUnavailableBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Registration is unavailable for this account. Contact your university administrator for help.'**
+  String get authUnavailableBody;
+
+  /// No description provided for @authAuthenticatorRequired.
+  ///
+  /// In en, this message translates to:
+  /// **'This account requires an authenticator code. Contact your university administrator for help signing in.'**
+  String get authAuthenticatorRequired;
 
   /// No description provided for @homeTitle.
   ///
@@ -479,13 +581,13 @@ abstract class AppLocalizations {
   /// No description provided for @phoneStep.
   ///
   /// In en, this message translates to:
-  /// **'Phone'**
+  /// **'Phone number'**
   String get phoneStep;
 
   /// No description provided for @verifyStep.
   ///
   /// In en, this message translates to:
-  /// **'Verify'**
+  /// **'Verification'**
   String get verifyStep;
 
   /// No description provided for @profileStep.
@@ -509,7 +611,7 @@ abstract class AppLocalizations {
   /// No description provided for @statusStep.
   ///
   /// In en, this message translates to:
-  /// **'Access'**
+  /// **'Account status'**
   String get statusStep;
 
   /// No description provided for @tryAgain.

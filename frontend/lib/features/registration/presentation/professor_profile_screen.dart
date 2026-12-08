@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
-import 'package:university_messenger/core/widgets/app_form_fields.dart';
-import 'package:university_messenger/core/widgets/async_primary_button.dart';
+import 'package:university_messenger/core/widgets/auth_form_widgets.dart';
 import 'package:university_messenger/core/widgets/auth_scaffold.dart';
-import 'package:university_messenger/core/widgets/auth_steps.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
@@ -56,6 +55,7 @@ class _ProfessorProfileScreenState
 
   void _review() {
     if (!_formKey.currentState!.validate()) return;
+    FocusScope.of(context).unfocus();
     ref
         .read(authControllerProvider)
         .stageProfessorProfile(
@@ -75,51 +75,57 @@ class _ProfessorProfileScreenState
     return AuthScaffold(
       title: l10n.professorProfileTitle,
       description: l10n.professorProfileBody,
-      steps: authSteps(l10n),
       currentStep: 2,
+      leading: const AuthStageIcon(shadcn.LucideIcons.graduationCap),
       child: Form(
         key: _formKey,
+        autovalidateMode: AutovalidateMode.onUserInteractionIfError,
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
+          spacing: 28,
           children: [
-            Row(
-              children: [
-                Expanded(
-                  child: AppTextFormField(
-                    controller: _firstName,
-                    textInputAction: TextInputAction.next,
-                    label: l10n.firstName,
-                    validator: _required,
-                  ),
+            AuthSection(
+              icon: shadcn.LucideIcons.idCard,
+              title: l10n.authPersonalDetails,
+              child: AuthFieldPair(
+                first: AuthTextField(
+                  controller: _firstName,
+                  textInputAction: TextInputAction.next,
+                  label: l10n.firstName,
+                  validator: _required,
                 ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: AppTextFormField(
-                    controller: _lastName,
-                    textInputAction: TextInputAction.next,
-                    label: l10n.lastName,
-                    validator: _required,
-                  ),
+                second: AuthTextField(
+                  controller: _lastName,
+                  textInputAction: TextInputAction.next,
+                  label: l10n.lastName,
+                  validator: _required,
                 ),
-              ],
+              ),
             ),
-            const SizedBox(height: 14),
-            AppTextFormField(
-              controller: _department,
-              textInputAction: TextInputAction.next,
-              label: l10n.department,
-              validator: _required,
+            AuthSection(
+              icon: shadcn.LucideIcons.graduationCap,
+              title: l10n.authAcademicDetails,
+              child: AuthFieldPair(
+                first: AuthTextField(
+                  controller: _department,
+                  textInputAction: TextInputAction.next,
+                  label: l10n.department,
+                  validator: _required,
+                ),
+                second: AuthTextField(
+                  controller: _title,
+                  textInputAction: TextInputAction.done,
+                  label: l10n.academicTitle,
+                  validator: _required,
+                  onSubmitted: (_) => _review(),
+                ),
+              ),
             ),
-            const SizedBox(height: 14),
-            AppTextFormField(
-              controller: _title,
-              textInputAction: TextInputAction.done,
-              label: l10n.academicTitle,
-              validator: _required,
-              onSubmitted: (_) => _review(),
+            AuthPrimaryButton(
+              label: l10n.continueLabel,
+              icon: Icons.arrow_forward_rounded,
+              onPressed: _review,
             ),
-            const SizedBox(height: 22),
-            AsyncPrimaryButton(label: l10n.next, onPressed: _review),
           ],
         ),
       ),
