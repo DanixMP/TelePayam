@@ -10,6 +10,9 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get editPhone => 'Edit phone number';
+
+  @override
   String get appTitle => 'University Messenger';
 
   @override
@@ -27,6 +30,26 @@ class AppLocalizationsEn extends AppLocalizations {
       'Message classmates and professors with a university-verified identity.';
 
   @override
+  String get authBrandName => 'TelePayam';
+
+  @override
+  String get authWelcomeTitle => 'Sign in to TelePayam';
+
+  @override
+  String get authWelcomeBody =>
+      'Verify your mobile number to sign in or create your university account.';
+
+  @override
+  String get authRestoringTitle => 'Checking your session';
+
+  @override
+  String get authRestoringBody =>
+      'We’re checking your account so you can pick up where you left off.';
+
+  @override
+  String get authRestoreFailedTitle => 'We couldn’t restore your session';
+
+  @override
   String get continueLabel => 'Continue';
 
   @override
@@ -36,11 +59,10 @@ class AppLocalizationsEn extends AppLocalizations {
   String get english => 'English';
 
   @override
-  String get phoneTitle => 'Enter your phone number';
+  String get phoneTitle => 'Welcome to University Messenger';
 
   @override
-  String get phoneBody =>
-      'We will send a six-digit code to verify this number.';
+  String get phoneBody => 'Enter your mobile number to get started.';
 
   @override
   String get phoneLabel => 'Mobile number';
@@ -49,28 +71,28 @@ class AppLocalizationsEn extends AppLocalizations {
   String get phoneHint => '912 123 4567';
 
   @override
-  String get sendCode => 'Send code';
+  String get sendCode => 'Get verification code';
 
   @override
   String get invalidPhone => 'Enter a valid Iranian mobile number.';
 
   @override
   String get termsNote =>
-      'Continuing confirms that this number belongs to you.';
+      'Sign in securely with your mobile number and a one-time code.';
 
   @override
-  String get otpTitle => 'Check your messages';
+  String get otpTitle => 'Verify your phone number';
 
   @override
   String otpBody(String phone) {
-    return 'Enter the code sent to $phone.';
+    return 'Enter the six-digit verification code for $phone.';
   }
 
   @override
   String get codeLabel => 'Verification code';
 
   @override
-  String get verify => 'Verify';
+  String get verify => 'Verify and continue';
 
   @override
   String resendIn(int seconds) {
@@ -96,11 +118,11 @@ class AppLocalizationsEn extends AppLocalizations {
   String get changePhone => 'Change phone number';
 
   @override
-  String get studentProfileTitle => 'Complete your student profile';
+  String get studentProfileTitle => 'Student registration';
 
   @override
   String get studentProfileBody =>
-      'These details are reviewed by your university before messaging is enabled.';
+      'Enter your personal and academic details as they appear in your university records.';
 
   @override
   String get professorProfileTitle => 'Confirm your professor profile';
@@ -143,11 +165,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get invalidNationalId => 'Enter a valid Iranian National ID.';
 
   @override
+  String get authPersonalDetails => 'Personal details';
+
+  @override
+  String get authAcademicDetails => 'Academic details';
+
+  @override
+  String get authBackToEdit => 'Go back and edit';
+
+  @override
+  String get authMissingDraft =>
+      'There are no details to review yet. Go back to complete the form.';
+
+  @override
   String get reviewTitle => 'Review your details';
 
   @override
   String get studentReviewBody =>
-      'Make sure these details match your university records.';
+      'Confirm that these details match your university records before submitting them for review.';
 
   @override
   String get professorReviewBody =>
@@ -157,17 +192,24 @@ class AppLocalizationsEn extends AppLocalizations {
   String get edit => 'Edit';
 
   @override
-  String get submitForReview => 'Submit for review';
+  String get submitForReview => 'Submit details for review';
 
   @override
   String get activateProfile => 'Activate profile';
 
   @override
-  String get pendingTitle => 'Your profile is under review';
+  String get pendingTitle => 'Your request was submitted';
 
   @override
   String get pendingBody =>
-      'Return here to check when your university has reviewed your profile.';
+      'Your account details have been sent for review. Once approved, you can use University Messenger.';
+
+  @override
+  String get authPendingApproval => 'Awaiting approval';
+
+  @override
+  String get authAutomaticStatusCheck =>
+      'This page checks your account status automatically.';
 
   @override
   String get submitted => 'Submitted';
@@ -185,34 +227,50 @@ class AppLocalizationsEn extends AppLocalizations {
   String get checking => 'Checking…';
 
   @override
-  String get lastChecked => 'Checked just now';
+  String lastChecked(String time) {
+    return 'Last checked at $time';
+  }
 
   @override
   String get logout => 'Sign out';
 
   @override
-  String get rejectedTitle => 'Your submission needs changes';
+  String get rejectedTitle => 'Your details need correction';
 
   @override
   String get rejectedBody =>
-      'Review your details and submit them again. Your university may contact you if more information is needed.';
+      'Review your profile details and submit them again to continue registration.';
 
   @override
-  String get correctSubmission => 'Review and resubmit';
+  String get correctSubmission => 'Correct profile details';
+
+  @override
+  String get authCorrectionNote => 'Note from your university administrator';
 
   @override
   String get correctionTitle => 'A correction was requested';
 
   @override
   String get correctionBody =>
-      'Update the highlighted information and send your profile again.';
+      'Use the administrator’s note to update your details, then submit your profile again.';
 
   @override
-  String get blockedTitle => 'This account is unavailable';
+  String get blockedTitle => 'This account has been blocked';
 
   @override
   String get blockedBody =>
-      'Your account has been suspended or blocked. Contact your university administrator for help.';
+      'Access to this account is restricted. Contact your university administrator for help.';
+
+  @override
+  String get authUnavailableTitle => 'This account is unavailable';
+
+  @override
+  String get authUnavailableBody =>
+      'Registration is unavailable for this account. Contact your university administrator for help.';
+
+  @override
+  String get authAuthenticatorRequired =>
+      'This account requires an authenticator code. Contact your university administrator for help signing in.';
 
   @override
   String get homeTitle => 'Identity verified';
@@ -222,10 +280,10 @@ class AppLocalizationsEn extends AppLocalizations {
       'Your account is active. Chats will appear here in the next product phase.';
 
   @override
-  String get phoneStep => 'Phone';
+  String get phoneStep => 'Phone number';
 
   @override
-  String get verifyStep => 'Verify';
+  String get verifyStep => 'Verification';
 
   @override
   String get profileStep => 'Profile';
@@ -246,7 +304,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get statusStep => 'Access';
+  String get statusStep => 'Account status';
 
   @override
   String get tryAgain => 'Try again';

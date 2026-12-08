@@ -37,11 +37,7 @@ class _AsyncPrimaryButtonState extends State<AsyncPrimaryButton>
       return Tween<double>(begin: 0.0, end: 1.0).animate(
         CurvedAnimation(
           parent: _controller,
-          curve: Interval(
-            start,
-            (start + 0.35).clamp(0.0, 1.0),
-            curve: curve,
-          ),
+          curve: Interval(start, (start + 0.35).clamp(0.0, 1.0), curve: curve),
         ),
       );
     });
@@ -104,7 +100,11 @@ class _AsyncPrimaryButtonState extends State<AsyncPrimaryButton>
             ? Icon(widget.icon, size: 20)
             : null,
         child: widget.isLoading
-            ? _buildLoadingDots(context)
+            ? Semantics(
+                label: widget.label,
+                liveRegion: true,
+                child: ExcludeSemantics(child: _buildLoadingDots(context)),
+              )
             : Text(widget.label, textAlign: TextAlign.center),
       ),
     );

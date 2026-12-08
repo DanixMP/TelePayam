@@ -9,10 +9,12 @@ import 'package:university_messenger/app/theme/app_tokens.dart';
 import 'package:university_messenger/app/theme/chat_background.dart';
 import 'package:university_messenger/app/theme/theme_preset.dart';
 import 'package:university_messenger/core/storage/token_store.dart';
+import 'package:university_messenger/core/widgets/app_form_fields.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/chat_backdrop.dart';
 import 'package:university_messenger/features/auth/data/account_cache.dart';
 import 'package:university_messenger/features/auth/data/demo_auth_repository.dart';
+import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/registration/presentation/professor_profile_screen.dart';
 import 'package:university_messenger/features/settings/appearance_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
@@ -22,7 +24,7 @@ void main() {
     tester,
   ) async {
     final store = MemoryAppSettingsStore({SettingsController.localeKey: 'en'});
-    await _openWelcome(tester, store);
+    await _openApp(tester, store);
     expect(find.text('University Messenger'), findsOneWidget);
     expect(find.text('Continue'), findsOneWidget);
     await tester.tap(find.byTooltip('Settings'));
@@ -80,7 +82,7 @@ void main() {
     expect(find.text('پیام‌رسان دانشگاه'), findsOneWidget);
 
     await tester.pumpWidget(const SizedBox.shrink());
-    await _openWelcome(tester, store);
+    await _openApp(tester, store);
     final title = tester.element(find.text('پیام‌رسان دانشگاه'));
     expect(Directionality.of(title), TextDirection.rtl);
     expect(Theme.of(title).brightness, Brightness.dark);
@@ -94,13 +96,13 @@ void main() {
   });
 
   testWidgets('signs in with localized phone and OTP digits', (tester) async {
-    await _openWelcome(tester, MemoryAppSettingsStore());
+    await _openApp(tester, MemoryAppSettingsStore());
     await tester.tap(find.text('ادامه'));
     await tester.pumpAndSettle();
 
     final field = find.byType(shadcn.TextField);
     expect(Directionality.of(tester.element(field)), TextDirection.ltr);
-    await tester.tap(find.text('ارسال کد'));
+    await tester.tap(find.text('دریافت کد تأیید'));
     await tester.pumpAndSettle();
     expect(find.text('یک شماره همراه معتبر ایرانی وارد کنید.'), findsOneWidget);
 
@@ -108,32 +110,225 @@ void main() {
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
-    expect(find.text('پیامک‌های خود را بررسی کنید'), findsOneWidget);
+    expect(find.text('تأیید شماره تلفن'), findsOneWidget);
+    expect(find.textContaining('+98 ••• ••• 4599'), findsOneWidget);
+    expect(find.textContaining('+989121234599'), findsNothing);
     final otp = tester.widget<EditableText>(find.byType(EditableText));
     expect(otp.textDirection, TextDirection.ltr);
     expect(otp.autofillHints, contains(AutofillHints.oneTimeCode));
 
-    await tester.enterText(field, '۱۲٣۴۵۶');
-    await tester.tap(find.byType(shadcn.PrimaryButton));
-    await tester.pump(const Duration(milliseconds: 600));
+    await _tapText(tester, 'تأیید و ادامه');
+    expect(find.text('کد شش‌رقمی کامل را وارد کنید.'), findsOneWidget);
+    await tester.enterText(field, '۰۰۰۰۰۰');
+    await _tapText(tester, 'تأیید و ادامه', waitForRequest: true);
+    expect(find.text('این کد درست نیست.'), findsOneWidget);
+    expect(find.text('ارسال دوباره کد'), findsNothing);
+    await tester.pump(const Duration(seconds: 30));
     await tester.pumpAndSettle();
+    await _tapText(tester, 'ارسال دوباره کد', waitForRequest: true);
+    expect(find.text('این کد درست نیست.'), findsNothing);
+    expect(find.text('ارسال دوباره کد'), findsNothing);
+
+    await tester.enterText(field, '۱۲٣۴۵۶');
+    await _tapText(tester, 'تأیید و ادامه', waitForRequest: true);
     expect(find.byType(ProfessorProfileScreen), findsOneWidget);
+  });
+
+  testWidgets(
+    'student can review, edit, submit, restore and leave pending approval',
+    (tester) async {
+      tester.view.devicePixelRatio = 1;
+      tester.view.physicalSize = const Size(320, 640);
+      addTearDown(tester.view.resetDevicePixelRatio);
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetViewInsets);
+      final settings = MemoryAppSettingsStore();
+      final repository = DemoAuthRepository();
+      final tokens = MemoryTokenStore();
+      await _openApp(tester, settings, repository: repository, tokens: tokens);
+      await _tapText(tester, 'ادامه');
+
+      final input = find.byType(shadcn.TextField);
+      await tester.enterText(input, '۰۹۱۲۱۲۳۴۵۶۷');
+      tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+      await tester.pumpAndSettle();
+      await tester.ensureVisible(input);
+      expect(input.hitTestable(), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('123456'), findsOneWidget);
+      await tester.enterText(input, '۱۲۳۴۵۶');
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      tester.view.resetViewInsets();
+      await tester.pump(const Duration(milliseconds: 600));
+      await tester.pumpAndSettle();
+
+      expect(find.text('ثبت‌نام دانشجویی'), findsOneWidget);
+      Finder field(String label) => find.descendant(
+        of: find.byWidgetPredicate(
+          (widget) => widget is AppTextFormField && widget.label == label,
+        ),
+        matching: find.byType(EditableText),
+      );
+      expect(
+        tester.getTopLeft(field('نام')).dy,
+        lessThan(tester.getTopLeft(field('نام خانوادگی')).dy),
+      );
+      expect(
+        tester.widget<EditableText>(field('کد ملی')).textDirection,
+        TextDirection.ltr,
+      );
+      expect(
+        tester.widget<EditableText>(field('شماره دانشجویی')).textDirection,
+        TextDirection.ltr,
+      );
+      await _tapText(tester, 'ادامه');
+      expect(find.text('تکمیل این بخش الزامی است.'), findsWidgets);
+
+      final details = {
+        'نام': 'سارا',
+        'نام خانوادگی': 'احمدی',
+        'کد ملی': '۰۰۸۴۵۷۵۹۴۹',
+        'دانشکده یا گروه':
+            'دانشکده مهندسی برق و کامپیوتر، گروه مهندسی کامپیوتر',
+        'شماره دانشجویی': '40310001-A',
+      };
+      for (final entry in details.entries) {
+        await tester.ensureVisible(field(entry.key));
+        await tester.enterText(field(entry.key), entry.value);
+      }
+
+      tester.view.physicalSize = const Size(1440, 900);
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(field('نام')).dy,
+        tester.getTopLeft(field('نام خانوادگی')).dy,
+      );
+      final brand = find.text('دانشگاه شما، در یک گفت‌وگو');
+      expect(
+        tester.getCenter(brand).dx,
+        lessThan(tester.getCenter(field('نام')).dx),
+      );
+      expect(Directionality.of(tester.element(brand)), TextDirection.rtl);
+      await tester.tap(find.text('کارشناسی'));
+      // The anchored popover keeps tracking its field while it is open.
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 300));
+      await _tapText(tester, 'کارشناسی ارشد');
+      await _tapText(tester, 'ادامه');
+      expect(find.text('••••••5949'), findsOneWidget);
+      expect(find.text('0084575949'), findsNothing);
+      expect(find.text('کارشناسی ارشد'), findsOneWidget);
+
+      tester.view.physicalSize = const Size(768, 790);
+      tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+      addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+      await tester.pumpAndSettle();
+      expect(find.text(details['دانشکده یا گروه']!), findsOneWidget);
+      expect(find.text('40310001-A'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+      await _tapText(tester, 'بازگشت و ویرایش');
+      expect(tester.widget<EditableText>(field('نام')).controller.text, 'سارا');
+      await _tapText(tester, 'ادامه');
+      await _tapText(tester, 'ثبت و ارسال اطلاعات', waitForRequest: true);
+      expect(find.text('در انتظار تأیید'), findsOneWidget);
+      expect(tokens.value, isNotNull);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      await _openApp(tester, settings, repository: repository, tokens: tokens);
+      expect(find.text('درخواست شما ثبت شد'), findsOneWidget);
+      await _tapText(tester, 'خروج از حساب', waitForRequest: true);
+      expect(find.text('ورود به تله‌پیام'), findsOneWidget);
+      expect(tokens.value, isNull);
+      expect(tester.takeException(), isNull);
+    },
+  );
+
+  testWidgets('renders only the account status and correction note it has', (
+    tester,
+  ) async {
+    final settings = MemoryAppSettingsStore();
+    final tokens = MemoryTokenStore()
+      ..value = const StoredTokens(
+        accessToken: 'access',
+        refreshToken: 'refresh',
+      );
+    final repository = _RestoredAccountRepository();
+    await _openApp(tester, settings, repository: repository, tokens: tokens);
+    expect(find.text('نیاز به اصلاح اطلاعات'), findsOneWidget);
+    expect(find.text('یادداشت مدیر دانشگاه'), findsNothing);
+    await _tapText(tester, 'اصلاح اطلاعات');
+    expect(find.text('ثبت‌نام دانشجویی'), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    const note = 'شماره دانشجویی را با پروندهٔ دانشگاه تطبیق دهید.';
+    repository.account = repository.account.copyWith(
+      status: AccountStatus.pendingProfile,
+      correctionNote: note,
+    );
+    await _openApp(tester, settings, repository: repository, tokens: tokens);
+    expect(find.text('اصلاح اطلاعات درخواست شده است'), findsOneWidget);
+    expect(find.text(note), findsOneWidget);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    repository.account = repository.account.copyWith(
+      status: AccountStatus.suspended,
+    );
+    await _openApp(tester, settings, repository: repository, tokens: tokens);
+    expect(find.text('حساب کاربری مسدود شده است'), findsOneWidget);
+    await _tapText(tester, 'خروج از حساب', waitForRequest: true);
+    expect(find.text('ورود به تله‌پیام'), findsOneWidget);
+    expect(tokens.value, isNull);
   });
 }
 
-Future<void> _openWelcome(WidgetTester tester, AppSettingsStore store) async {
+Future<void> _openApp(
+  WidgetTester tester,
+  AppSettingsStore store, {
+  DemoAuthRepository? repository,
+  MemoryTokenStore? tokens,
+}) async {
   await tester.pumpWidget(
     ProviderScope(
       overrides: [
         settingsControllerProvider.overrideWith(
           (_) => SettingsController(store: store),
         ),
-        authRepositoryProvider.overrideWithValue(DemoAuthRepository()),
-        tokenStoreProvider.overrideWithValue(MemoryTokenStore()),
+        authRepositoryProvider.overrideWithValue(
+          repository ?? DemoAuthRepository(),
+        ),
+        tokenStoreProvider.overrideWithValue(tokens ?? MemoryTokenStore()),
         accountCacheProvider.overrideWithValue(MemoryAccountCache()),
       ],
       child: const UniversityMessengerApp(),
     ),
   );
   await tester.pumpAndSettle();
+}
+
+Future<void> _tapText(
+  WidgetTester tester,
+  String label, {
+  bool waitForRequest = false,
+}) async {
+  final text = find.text(label);
+  await tester.ensureVisible(text);
+  await tester.tap(text);
+  if (waitForRequest) await tester.pump(const Duration(milliseconds: 600));
+  await tester.pumpAndSettle();
+}
+
+class _RestoredAccountRepository extends DemoAuthRepository {
+  Account account = Account(
+    id: 'student',
+    phone: '+989121234567',
+    role: UserRole.student,
+    status: AccountStatus.rejected,
+    createdAt: DateTime.utc(2026),
+  );
+
+  @override
+  Future<Account> getMe(String accessToken) async => account;
 }

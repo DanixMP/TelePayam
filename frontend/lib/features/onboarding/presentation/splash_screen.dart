@@ -2,7 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
-import 'package:university_messenger/core/widgets/messenger_mark.dart';
+import 'package:university_messenger/core/widgets/auth_form_widgets.dart';
+import 'package:university_messenger/core/widgets/auth_scaffold.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
 class SplashScreen extends ConsumerWidget {
@@ -10,54 +11,38 @@ class SplashScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     final controller = ref.watch(authControllerProvider);
-    final hasError = controller.state.errorCode != null;
-    return Scaffold(
-      backgroundColor: scheme.primary,
-      body: SafeArea(
-        child: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const MessengerMark(size: 84),
-                const SizedBox(height: 24),
-                Text(
-                  context.l10n.appTitle,
-                  style: Theme.of(context).textTheme.titleLarge
-                      ?.copyWith(color: scheme.onPrimary),
-                ),
-                const SizedBox(height: 28),
-                if (hasError) ...[
-                  Text(
-                    context.l10n.genericError,
-                    textAlign: TextAlign.center,
-                    style: TextStyle(color: scheme.onPrimary),
-                  ),
-                  const SizedBox(height: 16),
-                  ConstrainedBox(
-                    constraints: const BoxConstraints(minHeight: 48),
-                    child: shadcn.SecondaryButton(
-                      onPressed: controller.retryBootstrap,
-                      child: Text(context.l10n.tryAgain),
-                    ),
-                  ),
-                ] else
-                  SizedBox(
-                    width: 28,
-                    height: 28,
-                    child: shadcn.CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: scheme.onPrimary,
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
+    final error = localizedAuthError(l10n, controller.state.errorCode);
+    return AuthScaffold(
+      title: error == null
+          ? l10n.authRestoringTitle
+          : l10n.authRestoreFailedTitle,
+      description: error ?? l10n.authRestoringBody,
+      centered: true,
+      leading: AuthStageIcon(
+        error == null
+            ? shadcn.LucideIcons.shieldCheck
+            : shadcn.LucideIcons.circleAlert,
+        illustrated: true,
+        tone: error == null ? AuthTone.brand : AuthTone.warning,
       ),
+      child: error == null
+          ? Center(
+              child: SizedBox(
+                width: 160,
+                child: LinearProgressIndicator(
+                  minHeight: 5,
+                  borderRadius: BorderRadius.circular(8),
+                  semanticsLabel: l10n.authRestoringTitle,
+                ),
+              ),
+            )
+          : AuthPrimaryButton(
+              label: l10n.tryAgain,
+              icon: Icons.refresh_rounded,
+              onPressed: controller.retryBootstrap,
+            ),
     );
   }
 }

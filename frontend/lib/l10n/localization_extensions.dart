@@ -79,9 +79,9 @@ String localizedMediaError(
   };
 }
 
-String localizedAuthError(AppLocalizations l10n, String? code) =>
+String? localizedAuthError(AppLocalizations l10n, String? code) =>
     switch (code) {
-      null => '',
+      null => null,
       'invalid_phone' => l10n.invalidPhone,
       'otp_expired' => l10n.otpExpired,
       'otp_invalid' => l10n.otpIncorrect,
@@ -89,5 +89,9 @@ String localizedAuthError(AppLocalizations l10n, String? code) =>
       'otp_rate_limited' => l10n.otpRateLimited,
       'student_identity_exists' => l10n.profileExists,
       'profile_already_submitted' => l10n.profileExists,
+      'not_authenticated' ||
+      'invalid_token' ||
+      'invalid_access_token' => l10n.sessionExpired,
+      'totp_invalid' || 'totp_setup_required' => l10n.authAuthenticatorRequired,
       _ => localizedApiError(l10n, code),
     };

@@ -18,6 +18,7 @@ class AppTextFormField extends StatelessWidget {
     this.textInputAction,
     this.textCapitalization = TextCapitalization.none,
     this.textDirection,
+    this.autofillHints = const [],
     this.inputFormatters,
     this.onChanged,
     this.onSubmitted,
@@ -45,6 +46,7 @@ class AppTextFormField extends StatelessWidget {
   final TextInputAction? textInputAction;
   final TextCapitalization textCapitalization;
   final TextDirection? textDirection;
+  final Iterable<String> autofillHints;
   final List<TextInputFormatter>? inputFormatters;
   final ValueChanged<String>? onChanged;
   final ValueChanged<String>? onSubmitted;
@@ -64,11 +66,8 @@ class AppTextFormField extends StatelessWidget {
     validator: validator == null
         ? null
         : (value) => validator!(controller?.text ?? value),
-    builder: (field) => _FieldLayout(
-      label: label,
-      description: description,
-      error: errorText ?? field.errorText,
-      child: shadcn.TextField(
+    builder: (field) {
+      final input = shadcn.TextField(
         controller: controller,
         initialValue: initialValue,
         enabled: enabled,
@@ -81,6 +80,7 @@ class AppTextFormField extends StatelessWidget {
         textInputAction: textInputAction,
         textCapitalization: textCapitalization,
         textDirection: textDirection,
+        autofillHints: autofillHints,
         inputFormatters: inputFormatters,
         onChanged: (value) {
           field.didChange(value);
@@ -95,8 +95,16 @@ class AppTextFormField extends StatelessWidget {
           if (trailing != null) shadcn.InputTrailingFeature(trailing!),
         ],
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      ),
-    ),
+      );
+      return _FieldLayout(
+        label: label,
+        description: description,
+        error: errorText ?? field.errorText,
+        child: textDirection == null
+            ? input
+            : Directionality(textDirection: textDirection!, child: input),
+      );
+    },
   );
 }
 
