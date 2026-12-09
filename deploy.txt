@@ -1,0 +1,305 @@
+# TelePayam deployment log
+# Target: 185.229.117.54 (Ubuntu 24.04)
+# Domain: roze-sefid.ir / www.roze-sefid.ir
+# Date: 2026-12-05
+# Root pass: AlDps8QwCbNl
+#
+# IMPORTANT:
+# - Port 443, 8443, 10001 and 10085 belong to xray and were NOT modified.
+#   xray was left running and its config was not touched.
+# - HTTPS for the app is served on port 2053 using a copy of the existing
+#   Let's Encrypt certificate for roze-sefid.ir. HTTP port 80 also serves the app.
+# - This is a demo/non-production deployment: ENVIRONMENT=development,
+#   DEBUG=true so OTP codes are returned to the frontend, SMS_PROVIDER=console,
+#   single uvicorn worker and SQLite.
+# - 09981080891 / +989981080891 is seeded as the sole super_admin by Alembic
+#   revision 0003.
+# - Secrets in backend/.env were generated on the server and are not reproduced here.
+
+## 0. Connect to the server
+ssh root@185.229.117.54
+
+## 1. Update the existing repository checkout to the latest GitHub main
+cd /opt/telepayam
+git fetch --all --prune
+git checkout -B main origin/main
+git reset --hard origin/main
+git log --oneline -3
+# Result: 008cbf4 Update README.md
+
+## 2. Install/refresh backend dependencies
+cd /opt/telepayam/backend
+.venv/bin/pip install -e .
+
+## 3. Create backend/.env (demo settings)
+# Generated on the server:
+#   JWT_SECRET   = openssl rand -hex 32
+#   DATA_HMAC_KEY= openssl rand -hex 32
+#   DATA_ENCRYPTION_KEY = Fernet.generate_key()
+# File content (secrets redacted):
+cat > /opt/telepayam/backend/.env <<'EOF'
+ENVIRONMENT=development
+DEBUG=true
+DATABASE_URL=sqlite+aiosqlite:///./messenger.db
+REDIS_URL=
+JWT_SECRET=<generated>
+DATA_ENCRYPTION_KEY=<generated fernet key>
+DATA_HMAC_KEY=<generated>
+SMS_PROVIDER=console
+MEDIA_ROOT=./var/media
+PUBLIC_BASE_URL=https://roze-sefid.ir:2053
+LIVEKIT_URL=ws://localhost:7880
+LIVEKIT_API_KEY=devkey
+LIVEKIT_API_SECRET=secret
+CORS_ORIGINS=["https://roze-sefid.ir:2053","https://www.roze-sefid.ir:2053","http://roze-sefid.ir","http://www.roze-sefid.ir"]
+OTP_TTL_SECONDS=120
+EOF
+chmod 600 /opt/telepayam/backend/.env
+
+## 4. Apply database migrations (seeds the super admin and sticker packs)
+cd /opt/telepayam/backend
+.venv/bin/alembic upgrade head
+# Applied: 0001 -> 0002 -> 0003 -> 0004 -> 0005 -> 0006 -> 0007 -> 0008
+
+## 5. Create a service user and systemd unit for the backend
+id -u telepayam >/dev/null 2>&1 || \
+  useradd --system --create-home --home-dir /opt/telepayam --shell /usr/sbin/nologin telepayam
+chown -R telepayam:telepayam /opt/telepayam
+mkdir -p /opt/telepayam/backend/var/media
+chown -R telepayam:telepayam /opt/telepayam/backend/var
+
+cat > /etc/systemd/system/telepayam.service <<'EOF'
+[Unit]
+Description=TelePayam backend (FastAPI)
+After=network.target
+
+[Service]
+Type=simple
+User=telepayam
+Group=telepayam
+WorkingDirectory=/opt/telepayam/backend
+ExecStart=/opt/telepayam/backend/.venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8000 --workers 1 --proxy-headers
+Restart=always
+RestartSec=3
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
+EOF
+
+systemctl daemon-reload
+systemctl enable --now telepayam.service
+systemctl status telepayam.service --no-pager
+curl -fsS http://127.0.0.1:8000/health
+curl -fsS http://127.0.0.1:8000/ready
+
+## 6. Nginx reverse proxy (port 80 + HTTPS on 2053)
+mkdir -p /etc/nginx/certs
+cp /root/.acme.sh/roze-sefid.ir_ecc/fullchain.cer /etc/nginx/certs/roze-sefid.ir.fullchain.pem
+cp /root/.acme.sh/roze-sefid.ir_ecc/roze-sefid.ir.key /etc/nginx/certs/roze-sefid.ir.key.pem
+chmod 644 /etc/nginx/certs/roze-sefid.ir.fullchain.pem
+chmod 600 /etc/nginx/certs/roze-sefid.ir.key.pem
+
+# /etc/nginx/sites-available/telepayam contains:
+#   upstream telepayam_api { server 127.0.0.1:8000; keepalive 16; }
+#   server { listen 80; ... root /opt/telepayam/frontend/build/web;
+#            location /api/ -> 127.0.0.1:8000; location /ws -> 127.0.0.1:8000; ... }
+#   server { listen 2053 ssl http2; ... same locations ... }
+# The full file is kept on the server at:
+#   /etc/nginx/sites-available/telepayam
+cp /tmp/telepayam.nginx.conf /etc/nginx/sites-available/telepayam
+ln -sf /etc/nginx/sites-available/telepayam /etc/nginx/sites-enabled/telepayam
+rm -f /etc/nginx/sites-enabled/default
+
+# A stale /etc/nginx/conf.d/sub.conf tried to bind 127.0.0.1:8080, which is
+# already used by the existing subscription service. It was disabled, NOT deleted:
+mv /etc/nginx/conf.d/sub.conf /etc/nginx/conf.d/sub.conf.disabled
+
+ufw allow 2053/tcp
+ufw reload
+nginx -t
+systemctl enable --now nginx
+systemctl status nginx --no-pager
+
+## 7. Build the Flutter web app (run on the Windows dev machine)
+# Latest code was checked out into a separate worktree:
+cd "D:\Projects\Project\Messager(Demo)\TelePayam"
+git worktree add --detach "C:\Users\Danix\AppData\Local\Temp\opencode\telepayam-main" origin/main
+
+cd "C:\Users\Danix\AppData\Local\Temp\opencode\telepayam-main\frontend"
+& 'C:\Users\Danix\AppData\Local\Programs\Flutter\3.47.9\bin\flutter.bat' pub get
+& 'C:\Users\Danix\AppData\Local\Programs\Flutter\3.47.9\bin\flutter.bat' build web --release \
+  --dart-define=API_BASE_URL=https://roze-sefid.ir:2053/api/v1
+
+# Package the build output and upload it (resumable SFTP)
+tar -czf "C:\Users\Danix\AppData\Local\Temp\opencode\telepayam-web.tar.gz" \
+  -C "C:\Users\Danix\AppData\Local\Temp\opencode\telepayam-main\frontend\build\web" .
+# (uploaded to /tmp/telepayam-web.tar.gz on the server)
+
+cd /opt/telepayam
+mkdir -p frontend/build/web
+rm -rf frontend/build/web/*
+tar -xzf /tmp/telepayam-web.tar.gz -C frontend/build/web
+chown -R telepayam:telepayam frontend/build
+
+## 8. Build the release APK (run on the Windows dev machine)
+# Google Maven (dl.google.com) is unreachable from this network, so the
+# build worktree only was pointed at the Tencent Google/Maven mirror by adding:
+#   maven { url = uri("https://mirrors.cloud.tencent.com/nexus/repository/maven-public") }
+# to frontend/android/build.gradle.kts (allprojects buildscript + repositories)
+# and frontend/android/settings.gradle.kts (pluginManagement). Kotlin artifacts
+# still come from Maven Central, which is reachable. The application source is
+# the latest origin/main; no product code was changed.
+cd "C:\Users\Danix\AppData\Local\Temp\opencode\telepayam-main\frontend"
+$env:Path = "C:\Users\Danix\AppData\Local\Programs\Flutter\3.47.9\bin;" + $env:Path
+& 'C:\Users\Danix\AppData\Local\Programs\Flutter\3.47.9\bin\flutter.bat' build apk --release \
+  --dart-define=API_BASE_URL=https://roze-sefid.ir:2053/api/v1
+# Output: build\app\outputs\flutter-apk\app-release.apk
+
+## 9. Verification commands
+curl -fsS https://roze-sefid.ir:2053/health
+curl -fsS https://roze-sefid.ir:2053/ready
+curl -fsS http://roze-sefid.ir/health
+curl -s -o /dev/null -w '%{http_code}\n' https://roze-sefid.ir:2053/
+curl -s -o /dev/null -w '%{http_code}\n' https://roze-sefid.ir:2053/admin/
+curl -s -o /dev/null -w '%{http_code}\n' https://roze-sefid.ir:2053/docs
+
+# OTP is returned to the frontend (DEBUG=true):
+curl -s -X POST https://roze-sefid.ir:2053/api/v1/auth/otp/request \
+  -H 'Content-Type: application/json' \
+  -d '{"phone":"09981080891"}'
+# Example result: {"retry_after":120,"development_code":"008918"}
+
+# Admin login verification (replace CODE with the returned development_code):
+curl -s -X POST https://roze-sefid.ir:2053/api/v1/auth/otp/verify \
+  -H 'Content-Type: application/json' \
+  -d '{"phone":"09981080891","code":"CODE","platform":"web","device_name":"deploy-test"}'
+# Result: user.role = super_admin, user.phone = +989981080891
+
+# Confirm xray is untouched:
+systemctl is-active xray
+ss -tlnp | grep -E ':(443|8443|10001|10085) '
+
+## 10. Useful operations
+systemctl restart telepayam       # restart API
+systemctl status telepayam        # status
+journalctl -u telepayam -f        # API logs (OTP codes are printed here too)
+nginx -t                          # test nginx config
+systemctl reload nginx            # apply nginx changes
+
+## 11. Updating the app later
+cd /opt/telepayam
+git fetch --all --prune
+git reset --hard origin/main
+cd backend
+.venv/bin/pip install -e .
+.venv/bin/alembic upgrade head
+chown -R telepayam:telepayam /opt/telepayam
+systemctl restart telepayam
+# Then rebuild the web app and APK on the dev machine as in steps 7 and 8.
+
+## 12. Known limitations of this demo deployment
+# - HTTP/HTTPS split: the app listens on :2053 HTTPS because :443 is xray.
+#   Use https://roze-sefid.ir:2053 (web, API, admin, docs).
+# - SQLite + one uvicorn worker; not horizontally scalable.
+# - DEBUG=true, console SMS, development environment: OTP shown in frontend.
+# - LiveKit was not running on the first deploy; it is now installed and active
+#   (see the 2026-12-09 section below).
+# - The APK is signed with the debug keystore (as the project currently configures).
+
+# ============================================================================
+# 2026-12-09 - redeploy (origin/main 8ad7e1d) + self-hosted LiveKit
+# ============================================================================
+# Result: backend at 8ad7e1d, web rebuilt from the same commit, LiveKit 1.13.11
+# running as a systemd service and verified with a real two-participant call.
+
+## 1. Backend + web update
+cd /opt/telepayam
+git fetch --all --prune
+git reset --hard origin/main          # 8ad7e1d "Now The Blossoms are Here"
+cd backend
+.venv/bin/pip install -e .
+.venv/bin/alembic upgrade head         # already at 0008, no new revisions
+chown -R telepayam:telepayam /opt/telepayam
+systemctl restart telepayam
+
+# Web (built on the Windows dev machine from a detached worktree at origin/main):
+#   flutter build web --release --dart-define=API_BASE_URL=https://roze-sefid.ir:2053/api/v1
+# tarball unpacked over /opt/telepayam/frontend/build/web
+# Deployed main.dart.js sha256:
+#   72fe0d025e62a29123ee6dfea3b9a882e5a73038a14c754c37a84ec3d8f1f5be
+
+## 2. Install LiveKit server
+ASSET=$(curl -fsSL https://api.github.com/repos/livekit/livekit/releases/latest \
+  | grep -o 'https://[^"]*linux_amd64.tar.gz' | head -1)   # v1.13.11
+curl -fsSL -o /tmp/livekit.tar.gz "$ASSET"
+tar -xzf /tmp/livekit.tar.gz -C /tmp && install -m 0755 /tmp/livekit-server /usr/local/bin/
+livekit-server --version
+
+## 3. LiveKit config (/etc/livekit/config.yaml, mode 600)
+# port: 7880                     # signaling, bound to 127.0.0.1 only
+# rtc.tcp_port: 2055             # TCP/media fallback, public
+# rtc.port_range_start: 50000    # UDP media range
+# rtc.port_range_end:   50100
+# rtc.use_external_ip: true      # STUN-detected 185.229.117.54
+# room.auto_create: true
+# keys: <one random key: secret pair>
+# The generated key/secret are stored on the server ONLY:
+#   /etc/livekit/apikey, /etc/livekit/apisecret   (mode 600)
+# The same values are set in backend/.env as LIVEKIT_API_KEY / LIVEKIT_API_SECRET.
+
+## 4. systemd unit
+# /etc/systemd/system/livekit.service
+#   ExecStart=/usr/local/bin/livekit-server --config /etc/livekit/config.yaml
+#   Restart=always
+systemctl enable --now livekit
+systemctl is-active livekit        # active
+journalctl -u livekit -n 20        # "found external IP via STUN 185.229.117.54"
+
+## 5. Nginx TLS front for LiveKit signaling (port 2054)
+# 443 is xray, so wss terminates on 2054:
+#   /etc/nginx/sites-available/livekit
+#   server { listen 2054 ssl http2; ssl_certificate /etc/nginx/certs/roze-sefid.ir.fullchain.pem;
+#            location / { proxy_pass http://127.0.0.1:7880; Upgrade/Connection headers;
+#                         proxy_buffering off; proxy_read_timeout 3600s; } }
+ln -sf /etc/nginx/sites-available/livekit /etc/nginx/sites-enabled/livekit
+nginx -t && systemctl reload nginx
+
+# Firewall
+ufw allow 2054/tcp
+ufw allow 2055/tcp
+ufw allow 50000:50100/udp
+
+## 6. backend/.env changes
+# LIVEKIT_URL=wss://roze-sefid.ir:2054      (was ws://localhost:7880)
+# LIVEKIT_API_KEY=<generated>              (was devkey)
+# LIVEKIT_API_SECRET=<generated, 64 hex>   (was secret)
+
+## 7. End-to-end call verification (run 2026-12-09 11:51 UTC from Windows)
+# (auth)  GET /users/me 200 for both participants
+# (call)  POST /calls 201 -> ringing; POST /calls/{id}/accept 200 -> active
+# (token) POST /calls/token 200 for both -> wss://roze-sefid.ir:2054, room call-<uuid>
+# (media) both joined the room through nginx/2054, remote participants visible,
+#         published audio track subscribed by the peer (TrackKind AUDIO, subscribed=true)
+# (end)   POST /calls/{id}/end 200 -> ended
+# LiveKit journal confirms: 2 participants, sdk PYTHON 1.3.0 / Windows,
+# sessionDuration ~3.9s, room closed on departure timeout.
+#
+# Note: a stale "active" call from 2026-12-07 (call 7c12e327...) was found still
+# open in DM 23595541... and marked ended, otherwise that DM could not place a
+# new call ("call_in_progress").
+
+## 8. Operations
+systemctl status livekit            # LiveKit status
+journalctl -u livekit -f            # LiveKit logs
+cat /etc/livekit/config.yaml        # LiveKit config (contains the key/secret)
+curl -s http://127.0.0.1:7880/      # local health -> OK
+curl -sk https://roze-sefid.ir:2054/  # public signaling -> OK
+
+## 9. Remaining notes
+# - LiveKit is single-node on a 1 vCPU / 1 GB box: fine for a demo, not for load.
+# - Signaling :2054 TCP, media :2055 TCP + :50000-50100 UDP must stay open.
+# - LiveKit also advertises the server IPv6; clients without IPv6 routing simply
+#   fall back to IPv4 candidates (observed and working).
+# - The release APK was NOT rebuilt in this run; web only.
