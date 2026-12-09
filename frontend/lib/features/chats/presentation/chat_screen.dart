@@ -582,6 +582,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     _ => false,
   };
 
+  /// Only channel owners and administrators may post; everyone else reads.
+  bool _isReadOnlyChannel(ChatConversation? chat) =>
+      chat?.type == ConversationType.channel &&
+      chat?.myRole != null &&
+      !_canManage(chat);
+
   bool _canReply(ChatConversation? chat) =>
       chat?.type != ConversationType.channel ||
       chat?.myRole == null ||
@@ -1182,7 +1188,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             ],
           ),
         ),
-        if (!selecting)
+        if (!selecting && _isReadOnlyChannel(conversation))
+          const _ReadOnlyComposer()
+        else if (!selecting)
           _Composer(
             key: const ValueKey('chat-composer'),
             controller: _messageController,
@@ -2439,6 +2447,50 @@ class _AttachmentContent extends StatelessWidget {
     label: localizedMessageType(context.l10n, type),
     compact: type == 'sticker',
   );
+}
+
+/// Replaces the composer where the person is not allowed to post.
+class _ReadOnlyComposer extends StatelessWidget {
+  const _ReadOnlyComposer();
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return ColoredBox(
+      color: scheme.surface,
+      child: SafeArea(
+        top: false,
+        child: Container(
+          width: double.infinity,
+          constraints: const BoxConstraints(minHeight: 56),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            border: Border(top: BorderSide(color: scheme.outlineVariant)),
+          ),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            spacing: 8,
+            children: [
+              Icon(
+                Icons.lock_outline_rounded,
+                size: 18,
+                color: scheme.onSurfaceVariant,
+              ),
+              Flexible(
+                child: Text(
+                  channelReadOnlyNotice(context.l10n),
+                  textAlign: TextAlign.center,
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 }
 
 class _Composer extends StatelessWidget {
