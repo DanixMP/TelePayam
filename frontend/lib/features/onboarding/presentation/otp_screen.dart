@@ -8,7 +8,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/utils/validators.dart';
 import 'package:university_messenger/core/widgets/auth_form_widgets.dart';
-import 'package:university_messenger/core/widgets/auth_scaffold.dart';
+import 'package:university_messenger/features/auth/presentation/auth_form_scaffold.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
 const _codeLength = 6;
@@ -85,18 +85,18 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
     final auth = controller.state;
     final phone = auth.phone ?? '';
     final suffix = phone.length >= 4 ? phone.substring(phone.length - 4) : '';
-    final description = l10n.otpBody('\u2066+98 ••• ••• $suffix\u2069');
+    final description = l10n.otpBody(
+      '\u2066+98\u00a0•••\u00a0•••\u00a0$suffix\u2069',
+    );
     final error = _incompleteCode
         ? l10n.invalidCode
         : localizedAuthError(l10n, auth.errorCode);
-    return AuthScaffold(
+    return AuthFormScaffold(
       title: l10n.otpTitle,
       description: description,
-      currentStep: 1,
-      leading: const AuthStageIcon(shadcn.LucideIcons.keyRound),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
-        spacing: 18,
+        spacing: 16,
         children: [
           _VerificationCodeField(
             label: l10n.codeLabel,
@@ -125,23 +125,24 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
             )
           else if (error != null)
             AuthError(message: error),
-          AuthPrimaryButton(
-            label: l10n.verify,
-            icon: Icons.arrow_forward_rounded,
-            isLoading: auth.isBusy && !_resending,
-            onPressed: auth.isBusy ? null : _verify,
+          Padding(
+            padding: const EdgeInsets.only(top: 8),
+            child: AuthPrimaryButton(
+              label: l10n.verify,
+              isLoading: auth.isBusy && !_resending,
+              onPressed: auth.isBusy ? null : _verify,
+            ),
           ),
           Wrap(
-            alignment: WrapAlignment.spaceBetween,
+            alignment: WrapAlignment.center,
             crossAxisAlignment: WrapCrossAlignment.center,
             spacing: 8,
             children: [
               TextButton.icon(
                 style: TextButton.styleFrom(
-                  minimumSize: const Size(0, 44),
-                  disabledForegroundColor: Theme.of(
-                    context,
-                  ).colorScheme.onSurfaceVariant,
+                  disabledForegroundColor: Theme.of(context)
+                      .colorScheme
+                      .onSurfaceVariant,
                 ),
                 onPressed: _seconds == 0 && !auth.isBusy ? _resend : null,
                 icon: _resending
@@ -156,7 +157,6 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                 ),
               ),
               TextButton(
-                style: TextButton.styleFrom(minimumSize: const Size(0, 44)),
                 onPressed: auth.isBusy ? null : controller.restartPhoneEntry,
                 child: Text(l10n.changePhone, textAlign: TextAlign.center),
               ),
@@ -210,26 +210,24 @@ class _VerificationCodeField extends StatelessWidget {
             textDirection: TextDirection.ltr,
             child: LayoutBuilder(
               builder: (context, constraints) {
-                const gap = 8.0;
+                final gap = constraints.maxWidth < 300 ? 6.0 : 8.0;
                 final pinWidth =
-                    ((constraints.maxWidth - gap * (_codeLength - 1)) /
-                            _codeLength)
-                        .clamp(40.0, 64.0);
+                    (constraints.maxWidth - gap * (_codeLength - 1)) /
+                    _codeLength;
                 final defaultPinTheme = PinTheme(
                   width: pinWidth,
-                  height: 62,
+                  height: 60,
                   textStyle: theme.textTheme.titleLarge!.copyWith(
-                    fontSize: 26,
-                    fontWeight: FontWeight.w700,
                     height: 1.2,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                   decoration: BoxDecoration(
-                    color: scheme.surfaceContainerLow,
                     borderRadius: BorderRadius.circular(14),
                     border: Border.all(color: scheme.outline),
                   ),
                 );
-                return MediaQuery.withNoTextScaling(
+                return MediaQuery.withClampedTextScaling(
+                  maxScaleFactor: 1.5,
                   child: Pinput(
                     length: _codeLength,
                     controller: controller,
@@ -238,7 +236,17 @@ class _VerificationCodeField extends StatelessWidget {
                     keyboardType: TextInputType.number,
                     textInputAction: TextInputAction.done,
                     closeKeyboardWhenCompleted: false,
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    mainAxisAlignment: MainAxisAlignment.start,
+                    separatorBuilder: (_) => SizedBox(width: gap),
+                    isCursorAnimationEnabled: false,
+                    cursor: SizedBox(
+                      height: 22,
+                      width: 2,
+                      child: ColoredBox(color: scheme.primary),
+                    ),
+                    animationDuration: reduceMotion
+                        ? Duration.zero
+                        : const Duration(milliseconds: 160),
                     pinAnimationType: reduceMotion
                         ? PinAnimationType.none
                         : PinAnimationType.fade,
@@ -253,14 +261,7 @@ class _VerificationCodeField extends StatelessWidget {
                     focusedPinTheme: defaultPinTheme.copyDecorationWith(
                       border: Border.all(color: scheme.primary, width: 2),
                     ),
-                    submittedPinTheme: defaultPinTheme.copyDecorationWith(
-                      color: scheme.primaryContainer,
-                      border: Border.all(
-                        color: scheme.primary.withValues(alpha: 0.55),
-                      ),
-                    ),
                     disabledPinTheme: defaultPinTheme.copyDecorationWith(
-                      color: scheme.surfaceContainerHigh,
                       border: Border.all(color: scheme.outlineVariant),
                     ),
                     errorPinTheme: defaultPinTheme.copyDecorationWith(

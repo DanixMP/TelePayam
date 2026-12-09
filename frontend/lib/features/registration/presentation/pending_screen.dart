@@ -5,7 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/widgets/auth_form_widgets.dart';
-import 'package:university_messenger/core/widgets/auth_scaffold.dart';
+import 'package:university_messenger/features/auth/presentation/auth_form_scaffold.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
 class PendingScreen extends ConsumerStatefulWidget {
@@ -49,25 +49,25 @@ class _PendingScreenState extends ConsumerState<PendingScreen> {
     final theme = Theme.of(context);
     final state = ref.watch(authControllerProvider).state;
     final lastChecked = state.lastChecked;
-    return AuthScaffold(
+    final checking = state.isBusy && !_signingOut;
+    return AuthFormScaffold(
       title: l10n.pendingTitle,
       description: l10n.pendingBody,
-      currentStep: 3,
-      centered: true,
-      leading: const AuthStageIcon(
-        shadcn.LucideIcons.fileCheck,
-        illustrated: true,
-      ),
+      maxWidth: AuthFormScaffold.registrationWidth,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          _StatusTimeline(
-            doneLabel: l10n.submitted,
-            activeLabel: l10n.authPendingApproval,
-            hint: l10n.authAutomaticStatusCheck,
+          _PendingStatus(
+            submittedLabel: l10n.submitted,
+            pendingLabel: l10n.authPendingApproval,
+          ),
+          const SizedBox(height: 14),
+          AuthFootnote(
+            icon: shadcn.LucideIcons.clock,
+            message: l10n.authAutomaticStatusCheck,
           ),
           if (lastChecked != null) ...[
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             Text(
               l10n.lastChecked(
                 MaterialLocalizations.of(context).formatTimeOfDay(
@@ -89,19 +89,30 @@ class _PendingScreenState extends ConsumerState<PendingScreen> {
           ],
           const SizedBox(height: 24),
           AuthPrimaryButton(
-            label: state.isBusy && !_signingOut
-                ? l10n.checking
-                : l10n.refreshStatus,
-            isLoading: state.isBusy && !_signingOut,
+            label: checking ? l10n.checking : l10n.refreshStatus,
+            isLoading: checking,
             icon: shadcn.LucideIcons.rotateCw,
             onPressed: state.isBusy ? null : _refresh,
           ),
-          const SizedBox(height: 10),
-          AuthSecondaryButton(
-            label: l10n.logout,
-            icon: Icons.logout_rounded,
-            isLoading: _signingOut,
-            onPressed: state.isBusy ? null : _signOut,
+          const SizedBox(height: 8),
+          Align(
+            child: TextButton(
+              onPressed: state.isBusy ? null : _signOut,
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 8,
+                children: [
+                  if (_signingOut)
+                    const SizedBox.square(
+                      dimension: 16,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  Flexible(
+                    child: Text(l10n.logout, textAlign: TextAlign.center),
+                  ),
+                ],
+              ),
+            ),
           ),
         ],
       ),
@@ -109,104 +120,52 @@ class _PendingScreenState extends ConsumerState<PendingScreen> {
   }
 }
 
-/// Two-step status card: submitted (done) then awaiting review (current).
-class _StatusTimeline extends StatelessWidget {
-  const _StatusTimeline({
-    required this.doneLabel,
-    required this.activeLabel,
-    required this.hint,
+class _PendingStatus extends StatelessWidget {
+  const _PendingStatus({
+    required this.submittedLabel,
+    required this.pendingLabel,
   });
 
-  final String doneLabel;
-  final String activeLabel;
-  final String hint;
+  final String submittedLabel;
+  final String pendingLabel;
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final success = authToneColor(context, AuthTone.success);
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: scheme.outlineVariant),
       ),
-      child: Padding(
-        padding: const EdgeInsets.all(18),
+      child: ListTileTheme.merge(
+        contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+        horizontalTitleGap: 12,
+        minLeadingWidth: 20,
+        minTileHeight: 48,
+        minVerticalPadding: 10,
+        titleTextStyle: theme.textTheme.bodyMedium,
         child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          spacing: 14,
           children: [
-            Row(
-              spacing: 12,
-              children: [
-                Container(
-                  width: 28,
-                  height: 28,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: success.withValues(alpha: 0.16),
-                    border: Border.all(color: success),
-                  ),
-                  child: Icon(Icons.check_rounded, size: 16, color: success),
-                ),
-                Expanded(
-                  child: Text(
-                    doneLabel,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ),
-              ],
+            ListTile(
+              leading: Icon(
+                shadcn.LucideIcons.circleCheck,
+                size: 20,
+                color: authToneColor(context, AuthTone.success),
+              ),
+              title: Text(submittedLabel),
             ),
-            Row(
-              spacing: 12,
-              children: [
-                SizedBox.square(
-                  dimension: 28,
-                  child: Padding(
-                    padding: const EdgeInsets.all(4),
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2.5,
-                      color: scheme.primary,
-                    ),
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    activeLabel,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-              ],
-            ),
-            Divider(height: 1, color: scheme.outlineVariant),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              spacing: 8,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.only(top: 2),
-                  child: Icon(
-                    shadcn.LucideIcons.clock,
-                    size: 16,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                Expanded(
-                  child: Text(
-                    hint,
-                    style: theme.textTheme.bodySmall?.copyWith(
-                      color: scheme.onSurfaceVariant,
-                      height: 1.6,
-                    ),
-                  ),
-                ),
-              ],
+            const Divider(height: 1),
+            ListTile(
+              leading: Icon(
+                shadcn.LucideIcons.hourglass,
+                size: 20,
+                color: scheme.primary,
+              ),
+              title: Text(
+                pendingLabel,
+                style: const TextStyle(fontWeight: FontWeight.w700),
+              ),
             ),
           ],
         ),

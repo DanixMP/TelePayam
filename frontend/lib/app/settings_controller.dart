@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:university_messenger/app/theme/chat_background.dart';
@@ -45,6 +47,7 @@ class SettingsController extends ChangeNotifier {
   static const themeKey = 'settings.theme';
   static const paletteKey = 'settings.palette';
   static const chatBackgroundKey = 'settings.chat_background';
+  static const introductionSeenKey = 'settings.introduction_seen';
 
   final AppSettingsStore _store;
   late final Future<void> _initialLoad;
@@ -53,6 +56,7 @@ class SettingsController extends ChangeNotifier {
   ThemeMode _themeMode = ThemeMode.system;
   ThemePreset _themePreset = ThemePreset.classic;
   ChatBackground _chatBackground = ChatBackground.plain;
+  bool? _introductionSeen;
   bool _disposed = false;
 
   Locale get locale => _locale;
@@ -65,12 +69,16 @@ class SettingsController extends ChangeNotifier {
   };
   ChatBackground get chatBackground => _chatBackground;
 
+  /// Null until the stored preference has been loaded.
+  bool? get introductionSeen => _introductionSeen;
+
   Future<void> _load() async {
-    final (locale, theme, palette, chatBackground) = await (
+    final (locale, theme, palette, chatBackground, introductionSeen) = await (
       _read(localeKey),
       _read(themeKey),
       _read(paletteKey),
       _read(chatBackgroundKey),
+      _read(introductionSeenKey),
     ).wait;
     if (_disposed) return;
     _locale = AppLocalizations.supportedLocales.firstWhere(
@@ -89,6 +97,7 @@ class SettingsController extends ChangeNotifier {
       (background) => background.name == chatBackground,
       orElse: () => ChatBackground.plain,
     );
+    _introductionSeen ??= introductionSeen == 'true';
     notifyListeners();
   }
 
@@ -119,11 +128,19 @@ class SettingsController extends ChangeNotifier {
     () => _chatBackground = background,
   );
 
-  Future<void> _save(String key, String value, VoidCallback update) {
+  void markIntroductionSeen() {
+    if (_disposed || _introductionSeen == true) return;
+    // A slow or unavailable settings store should never delay sign-in.
+    _introductionSeen = true;
+    unawaited(_save(introductionSeenKey, 'true'));
+    notifyListeners();
+  }
+
+  Future<void> _save(String key, String value, [VoidCallback? update]) {
     final write = _pendingWrite.then((_) async {
       await _initialLoad;
       await _store.write(key, value);
-      if (_disposed) return;
+      if (_disposed || update == null) return;
       update();
       notifyListeners();
     });

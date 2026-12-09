@@ -30,14 +30,58 @@ class AppLocalizationsEn extends AppLocalizations {
       'Message classmates and professors with a university-verified identity.';
 
   @override
+  String get introductionMessagingTitle => 'Stay in touch after class';
+
+  @override
+  String get introductionMessagingBody =>
+      'Plan a group project together or message a classmate or professor directly.';
+
+  @override
+  String get introductionVerificationTitle => 'A verified university identity';
+
+  @override
+  String get introductionVerificationBody =>
+      'Students submit their university details for review. Invited professors confirm their profile.';
+
+  @override
+  String get introductionChannelsTitle => 'Follow professor channels';
+
+  @override
+  String get introductionChannelsBody =>
+      'Get class announcements and updates from the professors you follow.';
+
+  @override
+  String get introductionReadyTitle => 'Get started with TelePayam';
+
+  @override
+  String get introductionSkip => 'Skip tour';
+
+  @override
+  String get introductionNext => 'Next';
+
+  @override
+  String get introductionContinueWithPhone => 'Continue with phone';
+
+  @override
+  String introductionProgress(int current, int total) {
+    final intl.NumberFormat currentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String currentString = currentNumberFormat.format(current);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Step $currentString of $totalString';
+  }
+
+  @override
   String get authBrandName => 'TelePayam';
 
   @override
   String get authWelcomeTitle => 'Sign in to TelePayam';
 
   @override
-  String get authWelcomeBody =>
-      'Verify your mobile number to sign in or create your university account.';
+  String get authWelcomeBody => 'Sign in or register with your mobile number.';
 
   @override
   String get authRestoringTitle => 'Checking your session';
@@ -63,6 +107,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get phoneBody => 'Enter your mobile number to get started.';
+
+  @override
+  String get phoneCountryLabel => 'Country';
+
+  @override
+  String get phoneCountryIran => 'Iran';
 
   @override
   String get phoneLabel => 'Mobile number';

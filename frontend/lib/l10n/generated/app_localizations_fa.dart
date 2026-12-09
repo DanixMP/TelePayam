@@ -30,14 +30,58 @@ class AppLocalizationsFa extends AppLocalizations {
       'با هویت تأییدشده دانشگاهی به همکلاسی‌ها و استادان پیام بدهید.';
 
   @override
+  String get introductionMessagingTitle => 'بعد از کلاس هم در ارتباط بمانید';
+
+  @override
+  String get introductionMessagingBody =>
+      'برای پروژه‌های گروهی گفت‌وگو کنید یا مستقیم به همکلاسی‌ها و استادان پیام بدهید.';
+
+  @override
+  String get introductionVerificationTitle => 'هویت دانشگاهی تأییدشده';
+
+  @override
+  String get introductionVerificationBody =>
+      'دانشجویان اطلاعات دانشگاهی خود را برای بررسی می‌فرستند. استادان دعوت‌شده پروفایل خود را تأیید می‌کنند.';
+
+  @override
+  String get introductionChannelsTitle => 'کانال‌های استادان را دنبال کنید';
+
+  @override
+  String get introductionChannelsBody =>
+      'اطلاعیه‌ها و خبرهای کلاس را از استادان خود دریافت کنید.';
+
+  @override
+  String get introductionReadyTitle => 'با تله‌پیام شروع کنید';
+
+  @override
+  String get introductionSkip => 'رد کردن معرفی';
+
+  @override
+  String get introductionNext => 'بعدی';
+
+  @override
+  String get introductionContinueWithPhone => 'ادامه با شماره همراه';
+
+  @override
+  String introductionProgress(int current, int total) {
+    final intl.NumberFormat currentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String currentString = currentNumberFormat.format(current);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'مرحلهٔ $currentString از $totalString';
+  }
+
+  @override
   String get authBrandName => 'تله‌پیام';
 
   @override
   String get authWelcomeTitle => 'ورود به تله‌پیام';
 
   @override
-  String get authWelcomeBody =>
-      'برای ورود یا ثبت‌نام، با تأیید شماره همراه خود شروع کنید.';
+  String get authWelcomeBody => 'با شماره همراهتان وارد شوید یا ثبت‌نام کنید.';
 
   @override
   String get authRestoringTitle => 'در حال بررسی نشست';
@@ -63,6 +107,12 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get phoneBody => 'برای شروع، شماره تلفن همراه خود را وارد کنید.';
+
+  @override
+  String get phoneCountryLabel => 'کشور';
+
+  @override
+  String get phoneCountryIran => 'ایران';
 
   @override
   String get phoneLabel => 'شماره همراه';
