@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
@@ -8,6 +9,16 @@ import 'package:university_messenger/features/calls/domain/call_models.dart';
 import 'package:university_messenger/features/calls/presentation/call_controller.dart';
 import 'package:university_messenger/features/calls/presentation/call_strings.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+
+void closeCallScreen(BuildContext context, VoidCallback? onClosed) {
+  if (onClosed != null) {
+    onClosed();
+  } else if (Navigator.canPop(context)) {
+    Navigator.pop(context);
+  } else {
+    GoRouter.maybeOf(context)?.go('/home');
+  }
+}
 
 class CallErrorBanner extends StatelessWidget {
   const CallErrorBanner({
@@ -141,9 +152,18 @@ class ActiveCallBody extends StatelessWidget {
     }
 
     final media = controller.media;
-    final video = call.kind == CallKind.video;
+    final video =
+        !controller.hasLeftCurrentCall &&
+        (call.kind == CallKind.video ||
+            media.cameraEnabled ||
+            media.hasRemoteVideo);
     final active = call.status == CallStatus.active;
-    final status = active
+    final ending = state.operation == CallOperation.ending;
+    final status = ending
+        ? l10n.callEnding
+        : controller.hasLeftCurrentCall
+        ? l10n.callLeft
+        : active
         ? _connectionLabel(context, media.connection, state.elapsed)
         : l10n.callRinging;
     final name = peerName?.trim().isNotEmpty == true
@@ -162,23 +182,46 @@ class ActiveCallBody extends StatelessWidget {
               CallErrorBanner(
                 failure: state.failure!,
                 onDismiss: controller.clearFailure,
-                onRetry: active ? controller.retryMediaConnection : null,
+                onRetry:
+                    active &&
+                        !controller.hasLeftCurrentCall &&
+                        (media.connection == CallMediaConnection.disconnected ||
+                            media.connection == CallMediaConnection.failed)
+                    ? controller.retryMediaConnection
+                    : null,
               ),
             Expanded(
               child: video
                   ? _VideoStage(controller: controller, peerName: name)
                   : Center(
-                      child: Padding(
-                        padding: const EdgeInsets.all(32),
+                      child: SingleChildScrollView(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 12,
+                        ),
                         child: CallIdentity(
                           name: name,
-                          status: active ? status : l10n.callWaitingForAnswer,
+                          status: !active && !controller.hasLeftCurrentCall
+                              ? l10n.callWaitingForAnswer
+                              : status,
                           large: true,
                         ),
                       ),
                     ),
             ),
-            _CallControls(controller: controller, video: video, active: active),
+            _CallControls(
+              controller: controller,
+              onEnd: () async {
+                if (controller.state.currentCall?.id != call.id) return;
+                final ended = await controller.endCurrent();
+                if (ended &&
+                    context.mounted &&
+                    controller.state.currentCall?.id == call.id &&
+                    ModalRoute.isCurrentOf(context) != false) {
+                  onClose();
+                }
+              },
+            ),
           ],
         ),
       ),
@@ -206,7 +249,7 @@ class _CallTopBar extends StatelessWidget {
           ToolbarAction(
             child: AppIconButton(
               onPressed: onClose,
-              tooltip: context.l10n.close,
+              tooltip: MaterialLocalizations.of(context).backButtonTooltip,
               icon: const BackButtonIcon(),
             ),
           ),
@@ -258,11 +301,14 @@ class _VideoStage extends StatelessWidget {
             media.buildVideoView(
               local: false,
               placeholder: Center(
-                child: CallIdentity(
-                  name: peerName,
-                  status: context.l10n.callWaitingForVideo,
-                  large: constraints.maxHeight > 480,
-                  video: true,
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(16),
+                  child: CallIdentity(
+                    name: peerName,
+                    status: context.l10n.callWaitingForVideo,
+                    large: constraints.maxHeight > 480,
+                    video: true,
+                  ),
                 ),
               ),
             ),
@@ -301,138 +347,157 @@ class _VideoStage extends StatelessWidget {
 }
 
 class _CallControls extends StatelessWidget {
-  const _CallControls({
-    required this.controller,
-    required this.video,
-    required this.active,
-  });
+  const _CallControls({required this.controller, required this.onEnd});
 
   final CallController controller;
-  final bool video;
-  final bool active;
+  final VoidCallback onEnd;
 
   @override
   Widget build(BuildContext context) {
     final media = controller.media;
     final l10n = context.l10n;
-    return ColoredBox(
+    final enabled = controller.canControlMedia;
+    final ending = controller.state.operation == CallOperation.ending;
+    return Container(
+      width: double.infinity,
       color: Theme.of(context).colorScheme.surface,
-      child: SafeArea(
-        top: false,
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(12, 14, 12, 18),
-          child: Wrap(
-            alignment: WrapAlignment.center,
-            spacing: 12,
-            runSpacing: 12,
-            children: [
-              CallControlButton(
-                icon: media.microphoneEnabled
-                    ? Icons.mic_rounded
-                    : Icons.mic_off_rounded,
-                label: media.microphoneEnabled
-                    ? l10n.callMicrophoneOn
-                    : l10n.callMicrophoneOff,
-                selected: !media.microphoneEnabled,
-                enabled: active,
-                onPressed: () =>
-                    controller.setMicrophoneEnabled(!media.microphoneEnabled),
-              ),
-              CallControlButton(
-                icon: media.speakerEnabled
-                    ? Icons.volume_up_rounded
-                    : Icons.hearing_rounded,
-                label: media.speakerEnabled
-                    ? l10n.callSpeakerOn
-                    : l10n.callSpeakerOff,
-                selected: media.speakerEnabled,
-                enabled: active,
-                onPressed: () =>
-                    controller.setSpeakerEnabled(!media.speakerEnabled),
-              ),
-              if (video)
-                CallControlButton(
+      padding: const EdgeInsets.fromLTRB(12, 14, 12, 16),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (!controller.hasLeftCurrentCall) ...[
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                _CallControlButton(
+                  icon: media.microphoneEnabled
+                      ? Icons.mic_rounded
+                      : Icons.mic_off_rounded,
+                  label: media.microphoneEnabled
+                      ? l10n.callMute
+                      : l10n.callUnmute,
+                  tooltip: media.microphoneEnabled
+                      ? l10n.callMicrophoneOn
+                      : l10n.callMicrophoneOff,
+                  selected: !media.microphoneEnabled,
+                  onPressed: enabled
+                      ? () => controller.setMicrophoneEnabled(
+                          !media.microphoneEnabled,
+                        )
+                      : null,
+                ),
+                _CallControlButton(
+                  icon: media.speakerEnabled
+                      ? Icons.volume_up_rounded
+                      : Icons.volume_down_rounded,
+                  label: l10n.callSpeaker,
+                  tooltip: !media.canSwitchSpeaker
+                      ? l10n.callSpeakerUnavailable
+                      : media.speakerEnabled
+                      ? l10n.callSpeakerOn
+                      : l10n.callSpeakerOff,
+                  selected: media.speakerEnabled,
+                  onPressed: enabled && media.canSwitchSpeaker
+                      ? () =>
+                            controller.setSpeakerEnabled(!media.speakerEnabled)
+                      : null,
+                ),
+                _CallControlButton(
                   icon: media.cameraEnabled
                       ? Icons.videocam_rounded
                       : Icons.videocam_off_rounded,
-                  label: media.cameraEnabled
+                  label: l10n.callVideo,
+                  tooltip: media.cameraEnabled
                       ? l10n.callCameraOn
                       : l10n.callCameraOff,
-                  selected: !media.cameraEnabled,
-                  enabled: active,
-                  onPressed: () =>
-                      controller.setCameraEnabled(!media.cameraEnabled),
+                  selected: media.cameraEnabled,
+                  onPressed: enabled
+                      ? () => controller.setCameraEnabled(!media.cameraEnabled)
+                      : null,
                 ),
-              if (video && media.cameraEnabled)
-                CallControlButton(
-                  icon: Icons.cameraswitch_rounded,
-                  label: l10n.callSwitchCamera,
-                  enabled: active,
-                  onPressed: controller.switchCamera,
-                ),
-              CallControlButton(
-                icon: Icons.call_end_rounded,
-                label: l10n.callEndCall,
-                destructive: true,
-                enabled: !controller.state.isBusy,
-                onPressed: controller.endCurrent,
-              ),
-            ],
+                if (media.cameraEnabled)
+                  _CallControlButton(
+                    icon: Icons.cameraswitch_rounded,
+                    label: l10n.callFlipCamera,
+                    tooltip: l10n.callSwitchCamera,
+                    onPressed: enabled ? controller.switchCamera : null,
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+          ],
+          ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48, minWidth: 160),
+            child: shadcn.DestructiveButton(
+              leading: const Icon(Icons.call_end_rounded),
+              onPressed: ending ? null : onEnd,
+              child: Text(ending ? l10n.callEnding : l10n.callEndCall),
+            ),
           ),
-        ),
+        ],
       ),
     );
   }
 }
 
-class CallControlButton extends StatelessWidget {
-  const CallControlButton({
+class _CallControlButton extends StatelessWidget {
+  const _CallControlButton({
     required this.icon,
     required this.label,
+    required this.tooltip,
     required this.onPressed,
-    this.selected = false,
-    this.destructive = false,
-    this.enabled = true,
-    super.key,
+    this.selected,
   });
 
   final IconData icon;
   final String label;
-  final VoidCallback onPressed;
-  final bool selected;
-  final bool destructive;
-  final bool enabled;
+  final String tooltip;
+  final VoidCallback? onPressed;
+  final bool? selected;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final style = destructive
-        ? const shadcn.ButtonStyle.destructive(
-            shape: shadcn.ButtonShape.circle,
-            density: shadcn.ButtonDensity.icon,
-          )
-        : const shadcn.ButtonStyle.secondary(
-                shape: shadcn.ButtonShape.circle,
-                density: shadcn.ButtonDensity.icon,
-              )
-              .withBackgroundColor(
-                color: selected
-                    ? scheme.primaryContainer
-                    : scheme.surfaceContainerHighest,
-              )
-              .withForegroundColor(
-                color: selected
-                    ? scheme.onPrimaryContainer
-                    : scheme.onSurfaceVariant,
-              );
-    return Semantics(
-      toggled: selected,
-      child: AppIconButton(
-        tooltip: label,
-        onPressed: enabled ? onPressed : null,
-        style: style,
-        size: 56,
-        icon: Icon(icon),
+    final style =
+        const shadcn.ButtonStyle.secondary(
+              shape: shadcn.ButtonShape.circle,
+              density: shadcn.ButtonDensity.icon,
+            )
+            .withBackgroundColor(
+              color: selected == true
+                  ? scheme.primaryContainer
+                  : scheme.surfaceContainerHighest,
+            )
+            .withForegroundColor(
+              color: selected == true
+                  ? scheme.onPrimaryContainer
+                  : scheme.onSurfaceVariant,
+            );
+    return SizedBox(
+      width: 64,
+      child: Column(
+        children: [
+          Semantics(
+            toggled: selected,
+            child: AppIconButton(
+              tooltip: tooltip,
+              onPressed: onPressed,
+              style: style,
+              size: 56,
+              icon: Icon(icon),
+            ),
+          ),
+          const SizedBox(height: 4),
+          ExcludeSemantics(
+            child: Text(
+              label,
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.labelMedium,
+            ),
+          ),
+        ],
       ),
     );
   }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:dio/dio.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
@@ -20,8 +22,9 @@ import 'package:university_messenger/core/widgets/app_tabs.dart';
 import 'package:university_messenger/core/widgets/radial_action_button.dart';
 import 'package:university_messenger/features/auth/data/account_cache.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
-import 'package:university_messenger/features/calls/presentation/call_providers.dart';
+import 'package:university_messenger/features/calls/calls_feature.dart';
 import 'package:university_messenger/features/chats/presentation/chat_list_pane.dart';
+import 'package:university_messenger/features/people/directory_screen.dart';
 import 'package:university_messenger/features/reports/reports.dart';
 import 'package:university_messenger/features/services/services_routes.dart';
 import 'package:university_messenger/features/settings/settings_screen.dart';
@@ -31,6 +34,181 @@ import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'support/active_account_repository.dart';
 
 void main() {
+  testWidgets('voice call controls stay accessible and hang up is retryable', (
+    tester,
+  ) async {
+    _setViewport(tester, const Size(320, 640));
+    final media = _TestCallMediaAdapter();
+    final endResponse = Completer<void>();
+    var endRequests = 0;
+    const call = {
+      'id': 'call-1',
+      'conversation_id': 'chat-1',
+      'caller_id': ActiveAccountRepository.accountId,
+      'kind': 'audio',
+      'status': 'active',
+      'started_at': '2025-01-02T10:00:00Z',
+    };
+    final settings = await _openApp(
+      tester,
+      UserRole.student,
+      media: media,
+      handleRequest: (request, handler) {
+        if (request.path == '/calls/call-1/end' && ++endRequests == 1) {
+          unawaited(
+            endResponse.future.then((_) {
+              handler.reject(DioException(requestOptions: request));
+            }),
+          );
+          return true;
+        }
+        final data = switch (request.path) {
+          '/calls' => [call],
+          '/calls/token' => {'url': 'ws://example.test', 'token': 'token'},
+          '/calls/call-1/end' => {...call, 'status': 'ended'},
+          _ => null,
+        };
+        if (data == null) return false;
+        handler.resolve(Response(requestOptions: request, data: data));
+        return true;
+      },
+    );
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(UniversityMessengerApp)),
+    );
+    final controller = container.read(callControllerProvider);
+    unawaited(controller.refreshHistory());
+    await tester.pumpAndSettle();
+
+    final returnToCall = find.text('Return to call');
+    await tester.tap(returnToCall);
+    await tester.pumpAndSettle();
+    expect(returnToCall, findsNothing);
+    expect(find.text('End call').hitTestable(), findsOneWidget);
+    await tester.tap(find.byTooltip('Mute microphone'));
+    await tester.pumpAndSettle();
+    expect(media.microphoneEnabled, isFalse);
+    await tester.tap(find.byTooltip('Unmute microphone'));
+    await tester.pumpAndSettle();
+    expect(media.microphoneEnabled, isTrue);
+    await tester.tap(find.byTooltip('Use speaker'));
+    await tester.pumpAndSettle();
+    expect(media.speakerEnabled, isTrue);
+    await tester.tap(find.byTooltip('Use earpiece'));
+    await tester.pumpAndSettle();
+    expect(media.speakerEnabled, isFalse);
+    await tester.tap(find.byTooltip('Turn camera on'));
+    await tester.pumpAndSettle();
+    expect(media.cameraEnabled, isTrue);
+    expect(find.text('Waiting for video'), findsOneWidget);
+    expect(controller.state.currentCall?.id, 'call-1');
+    media.setRemoteVideo(true);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('Turn camera off'));
+    await tester.pumpAndSettle();
+    expect(media.cameraEnabled, isFalse);
+    expect(find.text('Remote video'), findsOneWidget);
+    media.setRemoteVideo(false);
+    await tester.pumpAndSettle();
+    expect(find.text('Remote video'), findsNothing);
+
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(returnToCall.hitTestable(), findsOneWidget);
+    expect(media.connection, CallMediaConnection.connected);
+
+    container.read(routerProvider).go(CallRoutes.active);
+    await tester.pumpAndSettle();
+    expect(find.byType(ActiveCallScreen), findsOneWidget);
+    expect(returnToCall, findsNothing);
+    await tester.tap(find.byTooltip('Back'));
+    await tester.pumpAndSettle();
+    expect(returnToCall.hitTestable(), findsOneWidget);
+
+    await tester.tap(returnToCall);
+    await tester.pumpAndSettle();
+
+    final change = settings.setLocale(const Locale('fa'));
+    await tester.pumpAndSettle();
+    await change;
+    final l10n = tester.element(find.byType(ActiveCallScreen)).l10n;
+    final endCall = find.text(l10n.callEndCall);
+    await tester.tap(endCall);
+    await tester.pumpAndSettle();
+    expect(media.connection, CallMediaConnection.disconnected);
+    expect(find.text(l10n.callEnding), findsWidgets);
+
+    endResponse.complete();
+    await tester.pumpAndSettle();
+    expect(find.text(l10n.callEndFailed), findsOneWidget);
+    expect(endCall.hitTestable(), findsOneWidget);
+    await tester.tap(endCall);
+    await tester.pumpAndSettle();
+    expect(endRequests, 2);
+    expect(find.byType(ActiveCallScreen), findsNothing);
+    expect(find.byType(ChatListPane), findsOneWidget);
+    expect(find.text(l10n.callReturn), findsNothing);
+  });
+
+  testWidgets('Contacts accepts Persian phone digits and preserves ID search', (
+    tester,
+  ) async {
+    _setViewport(tester, const Size(320, 640));
+    RequestOptions? request;
+    final settings = await _openApp(
+      tester,
+      UserRole.student,
+      handleRequest: (options, handler) {
+        if (options.path != '/search' && options.path != '/search/phone') {
+          return false;
+        }
+        request = options;
+        handler.resolve(
+          Response(
+            requestOptions: options,
+            data: options.path == '/search'
+                ? <dynamic>[]
+                : {
+                    'id': 'contact',
+                    'kind': 'user',
+                    'title': 'Sara',
+                    'handle': 'sara',
+                  },
+          ),
+        );
+        return true;
+      },
+    );
+    await tester.tap(find.byTooltip('Contacts'));
+    await tester.pumpAndSettle();
+    final search = find.widgetWithText(shadcn.PrimaryButton, 'Search');
+    await tester.enterText(find.byType(EditableText), '@sara');
+    await tester.tap(search);
+    await tester.pumpAndSettle();
+    expect(request?.queryParameters, {'q': 'sara'});
+
+    final change = settings.setLocale(const Locale('fa'));
+    await tester.pumpAndSettle();
+    await change;
+    final directory = tester.element(find.byType(DirectoryScreen));
+    final l10n = directory.l10n;
+    expect(Directionality.of(directory), TextDirection.rtl);
+    await tester.tap(find.text(l10n.findByPhone));
+    await tester.pumpAndSettle();
+    final field = find.byType(EditableText);
+    expect(tester.widget<EditableText>(field).textDirection, TextDirection.ltr);
+    await tester.enterText(field, '۰۹۱۲ ۱۲۳ ۴۵۶۷');
+    await tester.tap(
+      find.widgetWithText(shadcn.PrimaryButton, l10n.directorySearch),
+    );
+    await tester.pumpAndSettle();
+    expect(request?.path, '/search/phone');
+    expect(request?.method, 'POST');
+    expect(request?.data, {'phone': '+989121234567'});
+    expect(request?.queryParameters, isEmpty);
+    expect(find.widgetWithText(AppActionRow, 'Sara'), findsOneWidget);
+  });
+
   testWidgets('compact selection travels and hover animates in both locales', (
     tester,
   ) async {
@@ -471,6 +649,8 @@ Future<SettingsController> _openApp(
   WidgetTester tester,
   UserRole role, {
   MemoryAppSettingsStore? store,
+  CallMediaAdapter? media,
+  bool Function(RequestOptions, RequestInterceptorHandler)? handleRequest,
 }) async {
   final tokens = MemoryTokenStore()
     ..value = const StoredTokens(
@@ -489,6 +669,11 @@ Future<SettingsController> _openApp(
         accountCacheProvider.overrideWithValue(MemoryAccountCache()),
         authRepositoryProvider.overrideWithValue(ActiveAccountRepository(role)),
         callBootstrapProvider.overrideWithValue(false),
+        if (media != null)
+          callMediaAdapterProvider.overrideWith((ref) {
+            ref.onDispose(media.dispose);
+            return media;
+          }),
         chatInitializationProvider.overrideWith((_) async {}),
         conversationsProvider.overrideWith((_) => Stream.value([])),
         apiClientProvider.overrideWith((ref) {
@@ -497,6 +682,7 @@ Future<SettingsController> _openApp(
           client.dio.interceptors.add(
             InterceptorsWrapper(
               onRequest: (request, handler) {
+                if (handleRequest?.call(request, handler) == true) return;
                 final data = _responses[request.path];
                 if (request.method != 'GET' || data == null) {
                   handler.reject(DioException(requestOptions: request));
@@ -520,6 +706,70 @@ Future<SettingsController> _openApp(
   );
   await tester.pumpAndSettle();
   return settings;
+}
+
+class _TestCallMediaAdapter extends CallMediaAdapter {
+  @override
+  CallMediaConnection connection = CallMediaConnection.disconnected;
+  @override
+  bool microphoneEnabled = true;
+  @override
+  bool cameraEnabled = false;
+  @override
+  bool speakerEnabled = false;
+  @override
+  bool get hasLocalVideo => cameraEnabled;
+  @override
+  bool hasRemoteVideo = false;
+
+  void setRemoteVideo(bool enabled) {
+    hasRemoteVideo = enabled;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> connect({
+    required String url,
+    required String token,
+    required bool video,
+  }) async {
+    connection = CallMediaConnection.connected;
+    cameraEnabled = video;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> disconnect() async {
+    if (connection == CallMediaConnection.disconnected) return;
+    connection = CallMediaConnection.disconnected;
+    cameraEnabled = false;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> setCameraEnabled(bool enabled) async {
+    cameraEnabled = enabled;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> setMicrophoneEnabled(bool enabled) async {
+    microphoneEnabled = enabled;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> setSpeakerEnabled(bool enabled) async {
+    speakerEnabled = enabled;
+    notifyListeners();
+  }
+
+  @override
+  Future<void> switchCamera() async {}
+
+  @override
+  Widget buildVideoView({required bool local, required Widget placeholder}) =>
+      !local && hasRemoteVideo ? const Text('Remote video') : placeholder;
 }
 
 const _serviceRequest = {

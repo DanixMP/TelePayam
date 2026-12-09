@@ -779,6 +779,21 @@ class AppLocalizationsFa extends AppLocalizations {
   String get noIdMatches => 'کاربر، گروه یا کانالی پیدا نشد.';
 
   @override
+  String get findByPhone => 'جست‌وجو با شماره';
+
+  @override
+  String get directoryIdLabel => 'نام کاربری یا شناسه پیام‌رسان';
+
+  @override
+  String get searchPhoneHint => 'شماره همراه ایرانی را کامل وارد کنید.';
+
+  @override
+  String get noPhoneMatches => 'کاربری با این شماره پیدا نشد.';
+
+  @override
+  String get directorySearch => 'جست‌وجو';
+
+  @override
   String get directorySearchRateLimited =>
       'تعداد جست‌وجوها بیش از حد مجاز است. کمی صبر کنید و دوباره تلاش کنید.';
 
@@ -999,13 +1014,42 @@ class AppLocalizationsFa extends AppLocalizations {
   String get callEndCall => 'پایان تماس';
 
   @override
+  String get callEnding => 'در حال پایان تماس…';
+
+  @override
+  String get callLeft => 'از تماس خارج شدید';
+
+  @override
+  String get callEndFailed =>
+      'پایان تماس تأیید نشد. برای تلاش دوباره، «پایان تماس» را بزنید.';
+
+  @override
+  String get callMute => 'بی‌صدا';
+
+  @override
+  String get callUnmute => 'وصل صدا';
+
+  @override
+  String get callSpeaker => 'بلندگو';
+
+  @override
+  String get callVideo => 'تصویر';
+
+  @override
+  String get callFlipCamera => 'تعویض';
+
+  @override
+  String get callSpeakerUnavailable =>
+      'تغییر خروجی بلندگو در این دستگاه امکان‌پذیر نیست';
+
+  @override
   String get callMicrophoneOn => 'قطع صدای میکروفون';
 
   @override
   String get callMicrophoneOff => 'وصل کردن صدای میکروفون';
 
   @override
-  String get callSpeakerOn => 'پخش از بلندگوی گوشی';
+  String get callSpeakerOn => 'پخش از گوشی تماس';
 
   @override
   String get callSpeakerOff => 'پخش از بلندگوی اصلی';

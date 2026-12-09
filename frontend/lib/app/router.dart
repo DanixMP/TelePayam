@@ -90,6 +90,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             navigationPath: topMatch is ImperativeRouteMatch
                 ? null
                 : state.uri.path,
+            isCallScreen: switch (topMatch.matchedLocation) {
+              CallRoutes.active ||
+              CallRoutes.incoming ||
+              CallRoutes.outgoing => true,
+              _ => false,
+            },
             child: child,
           );
         },

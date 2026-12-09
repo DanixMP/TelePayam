@@ -117,7 +117,7 @@ class ReviewState(BaseModel):
 class ResolveOut(BaseModel):
     kind: Literal["user", "group", "channel"]
     id: UUID
-    handle: str
+    handle: str | None
     title: str
     avatar_id: UUID | None = None
     is_online: bool = False

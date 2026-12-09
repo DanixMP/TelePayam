@@ -2,18 +2,37 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
 from sqlalchemy import or_, select
 
-from app.core.deps import ActiveUser, Db
+from app.core.deps import ActiveUser, Db, require_roles
 from app.core.enums import AccountStatus, ConversationType, UserRole, Visibility
 from app.core.errors import AppError
 from app.core.policy import is_hidden_student_group
+from app.core.security import normalize_phone
 from app.core.store import KeyValueStore, get_store
 from app.db.models import Conversation, User
 from app.modules.conversations.schemas import ResolveOut
 from app.modules.users.profile import visible_presence
 
 router = APIRouter(tags=["search"])
+_CONTACT_ROLES = (UserRole.STUDENT, UserRole.PROFESSOR)
+_PHONE_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+
+
+class PhoneSearch(BaseModel):
+    phone: str = Field(max_length=64)
+
+
+def _user_result(found: User, viewer: User) -> ResolveOut:
+    return ResolveOut(
+        kind="user",
+        id=found.id,
+        handle=found.handle,
+        avatar_id=found.avatar_id,
+        title=" ".join(filter(None, [found.first_name, found.last_name])),
+        **visible_presence(found, viewer.id),
+    )
 
 
 @router.get("/resolve/{handle}", response_model=ResolveOut)
@@ -23,18 +42,11 @@ async def resolve(handle: str, db: Db, user: ActiveUser):
         select(User).where(
             User.handle == normalized,
             User.status == AccountStatus.ACTIVE,
-            User.role.in_([UserRole.STUDENT, UserRole.PROFESSOR]),
+            User.role.in_(_CONTACT_ROLES),
         )
     )
     if found_user:
-        return ResolveOut(
-            kind="user",
-            id=found_user.id,
-            handle=found_user.handle,
-            avatar_id=found_user.avatar_id,
-            title=" ".join(filter(None, [found_user.first_name, found_user.last_name])),
-            **visible_presence(found_user, user.id),
-        )
+        return _user_result(found_user, user)
     conversation = await db.scalar(select(Conversation).where(Conversation.handle == normalized))
     if (
         not conversation
@@ -71,9 +83,8 @@ async def search(
         await db.scalars(
             select(User)
             .where(
-                User.handle.is_not(None),
                 User.status == AccountStatus.ACTIVE,
-                User.role.in_([UserRole.STUDENT, UserRole.PROFESSOR]),
+                User.role.in_(_CONTACT_ROLES),
                 or_(
                     User.id == exact_id if exact_id else False,
                     User.handle.startswith(query, autoescape=True),
@@ -99,17 +110,7 @@ async def search(
     conversations = list(
         await db.scalars(conversation_query.order_by(Conversation.handle).limit(10))
     )
-    results = [
-        ResolveOut(
-            kind="user",
-            id=item.id,
-            handle=item.handle,
-            avatar_id=item.avatar_id,
-            title=" ".join(filter(None, [item.first_name, item.last_name])),
-            **visible_presence(item, user.id),
-        )
-        for item in people
-    ]
+    results = [_user_result(item, user) for item in people]
     results.extend(
         ResolveOut(
             kind=item.type,
@@ -120,3 +121,26 @@ async def search(
         for item in conversations
     )
     return results
+
+
+@router.post("/search/phone", response_model=ResolveOut | None)
+async def search_by_phone(
+    payload: PhoneSearch,
+    db: Db,
+    user: Annotated[User, Depends(require_roles(*_CONTACT_ROLES))],
+    store: Annotated[KeyValueStore, Depends(get_store)],
+):
+    try:
+        phone = normalize_phone(payload.phone.translate(_PHONE_DIGITS))
+    except ValueError as exc:
+        raise AppError(422, "invalid_phone", str(exc)) from exc
+    if await store.increment(f"phone-search-rate:{user.id}", 60) > 10:
+        raise AppError(429, "search_rate_limited", "Too many phone lookups")
+    found = await db.scalar(
+        select(User).where(
+            User.phone == phone,
+            User.status == AccountStatus.ACTIVE,
+            User.role.in_(_CONTACT_ROLES),
+        )
+    )
+    return _user_result(found, user) if found is not None else None

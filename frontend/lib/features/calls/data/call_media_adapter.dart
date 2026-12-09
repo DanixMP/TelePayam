@@ -13,6 +13,7 @@ abstract class CallMediaAdapter extends ChangeNotifier {
   bool get microphoneEnabled;
   bool get cameraEnabled;
   bool get speakerEnabled;
+  bool get canSwitchSpeaker => true;
   bool get hasRemoteVideo;
   bool get hasLocalVideo;
 

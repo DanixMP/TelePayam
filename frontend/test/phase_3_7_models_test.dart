@@ -97,7 +97,8 @@ void main() {
       'client_call_id': 'client-call-1',
       'kind': 'video',
       'status': 'active',
-      'created_at': '2026-01-01T00:00:00Z',
+      'created_at': '2026-01-01T00:00:00',
+      'started_at': '2026-01-01T03:30:01+03:30',
       'participants': [
         {'user_id': 'user-1', 'status': 'accepted'},
         {'user_id': 'user-2', 'status': 'accepted'},
@@ -107,5 +108,7 @@ void main() {
     expect(call.kind, CallKind.video);
     expect(call.status, CallStatus.active);
     expect(call.peerIdFor('user-1'), 'user-2');
+    expect(call.createdAt, DateTime.utc(2026, 1, 1));
+    expect(call.startedAt, DateTime.utc(2026, 1, 1, 0, 0, 1));
   });
 }

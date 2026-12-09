@@ -1400,6 +1400,36 @@ abstract class AppLocalizations {
   /// **'No matching people or communities.'**
   String get noIdMatches;
 
+  /// No description provided for @findByPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Find by phone'**
+  String get findByPhone;
+
+  /// No description provided for @directoryIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Username or Messenger ID'**
+  String get directoryIdLabel;
+
+  /// No description provided for @searchPhoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the full Iranian mobile number.'**
+  String get searchPhoneHint;
+
+  /// No description provided for @noPhoneMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No user found for this number.'**
+  String get noPhoneMatches;
+
+  /// No description provided for @directorySearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get directorySearch;
+
   /// No description provided for @directorySearchRateLimited.
   ///
   /// In en, this message translates to:
@@ -1825,6 +1855,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'End call'**
   String get callEndCall;
+
+  /// No description provided for @callEnding.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending call…'**
+  String get callEnding;
+
+  /// No description provided for @callLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'You left the call'**
+  String get callLeft;
+
+  /// No description provided for @callEndFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The server couldn’t confirm the call ended. Tap End call again to retry.'**
+  String get callEndFailed;
+
+  /// No description provided for @callMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get callMute;
+
+  /// No description provided for @callUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get callUnmute;
+
+  /// No description provided for @callSpeaker.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaker'**
+  String get callSpeaker;
+
+  /// No description provided for @callVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get callVideo;
+
+  /// No description provided for @callFlipCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Flip'**
+  String get callFlipCamera;
+
+  /// No description provided for @callSpeakerUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaker switching isn’t available on this device'**
+  String get callSpeakerUnavailable;
 
   /// No description provided for @callMicrophoneOn.
   ///

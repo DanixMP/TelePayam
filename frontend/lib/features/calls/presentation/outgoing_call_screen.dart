@@ -36,19 +36,23 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
     final controller = ref.watch(callControllerProvider);
     final state = controller.state;
     final current = state.currentCall;
-    final belongsToScreen = current?.conversationId == widget.conversationId;
+    final belongsToScreen =
+        current != null &&
+        current.conversationId == widget.conversationId &&
+        (current.isOngoing || _startScheduled);
 
-    if (!_startScheduled && !state.isBusy && !belongsToScreen) {
+    if (belongsToScreen) {
+      _startScheduled = true;
+    } else if (!_startScheduled && !state.isBusy) {
       _startScheduled = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted) return;
+        controller.dismissFinishedCall();
         unawaited(
-          ref
-              .read(callControllerProvider)
-              .startOutgoing(
-                conversationId: widget.conversationId,
-                kind: widget.kind,
-              ),
+          controller.startOutgoing(
+            conversationId: widget.conversationId,
+            kind: widget.kind,
+          ),
         );
       });
     }
@@ -103,10 +107,6 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
 
   void _close(BuildContext context, CallController controller) {
     controller.dismissFinishedCall();
-    if (widget.onClosed != null) {
-      widget.onClosed!();
-    } else {
-      Navigator.maybePop(context);
-    }
+    closeCallScreen(context, widget.onClosed);
   }
 }
