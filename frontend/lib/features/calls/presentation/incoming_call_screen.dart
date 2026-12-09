@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/calls/domain/call_models.dart';
 import 'package:university_messenger/features/calls/presentation/call_controller.dart';
 import 'package:university_messenger/features/calls/presentation/call_providers.dart';
@@ -25,9 +27,9 @@ class IncomingCallScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final controller = ref.watch(callControllerProvider);
     final state = controller.state;
-    final call = _resolveCall(state.history, state.incomingCall);
-    if (state.currentCall?.id == call?.id &&
-        state.currentCall?.status == CallStatus.active) {
+    final accountId = ref.read(authControllerProvider).state.account?.id;
+    final call = _resolveCall(state, accountId);
+    if (call != null && state.currentCall?.id == call.id) {
       return Scaffold(
         body: ActiveCallBody(
           controller: controller,
@@ -41,6 +43,10 @@ class IncomingCallScreen extends ConsumerWidget {
     final noLongerRinging = call != null && call.status != CallStatus.ringing;
     return Scaffold(
       backgroundColor: Theme.of(context).colorScheme.surfaceContainerLow,
+      appBar: IslandAppBar(
+        title: Text(l10n.callIncoming),
+        leading: AppBackButton(onPressed: () => _close(context, controller)),
+      ),
       body: SafeArea(
         child: Column(
           children: [
@@ -53,8 +59,11 @@ class IncomingCallScreen extends ConsumerWidget {
               child: Center(
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 560),
-                  child: Padding(
-                    padding: const EdgeInsets.all(32),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 32,
+                      vertical: 12,
+                    ),
                     child: CallIdentity(
                       name: peerName,
                       status: noLongerRinging
@@ -110,10 +119,19 @@ class IncomingCallScreen extends ConsumerWidget {
     );
   }
 
-  CallSession? _resolveCall(List<CallSession> history, CallSession? incoming) {
-    if (callId == null) return incoming;
+  CallSession? _resolveCall(CallControllerState state, String? accountId) {
+    final incoming = state.incomingCall;
+    if (callId == null) {
+      final current = state.currentCall;
+      if (current != null &&
+          current.isIncomingFor(accountId) &&
+          (current.isOngoing || incoming == null)) {
+        return current;
+      }
+      return incoming;
+    }
     if (incoming?.id == callId) return incoming;
-    for (final call in history) {
+    for (final call in state.history) {
       if (call.id == callId) return call;
     }
     return null;
@@ -121,11 +139,7 @@ class IncomingCallScreen extends ConsumerWidget {
 
   void _close(BuildContext context, CallController controller) {
     controller.dismissFinishedCall();
-    if (onClosed != null) {
-      onClosed!();
-    } else {
-      Navigator.maybePop(context);
-    }
+    closeCallScreen(context, onClosed);
   }
 }
 

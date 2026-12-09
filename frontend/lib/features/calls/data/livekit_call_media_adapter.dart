@@ -6,7 +6,10 @@ import 'package:university_messenger/features/calls/data/call_media_adapter.dart
 
 class LiveKitCallMediaAdapter extends CallMediaAdapter {
   Room? _room;
-  EventsListener<RoomEvent>? _events;
+  Future<void>? _disconnecting;
+  int _roomRevision = 0;
+  bool _ready = false;
+  bool _disposed = false;
   CallMediaConnection _connection = CallMediaConnection.disconnected;
   bool _microphoneEnabled = true;
   bool _cameraEnabled = false;
@@ -26,6 +29,9 @@ class LiveKitCallMediaAdapter extends CallMediaAdapter {
   bool get speakerEnabled => _speakerEnabled;
 
   @override
+  bool get canSwitchSpeaker => AudioManager.instance.canSwitchSpeakerphone;
+
+  @override
   bool get hasRemoteVideo => _videoTrack(local: false) != null;
 
   @override
@@ -37,55 +43,74 @@ class LiveKitCallMediaAdapter extends CallMediaAdapter {
     required String token,
     required bool video,
   }) async {
-    await disconnect();
-    _setConnection(CallMediaConnection.connecting);
+    final cleanup = disconnect();
+    final revision = _roomRevision;
+    await cleanup;
+    if (_disposed || revision != _roomRevision) return;
     final room = Room(
       roomOptions: const RoomOptions(adaptiveStream: true, dynacast: true),
     );
     _room = room;
     room.addListener(_syncRoomState);
-    _events = room.createListener()
-      ..on<RoomDisconnectedEvent>((_) {
-        _setConnection(CallMediaConnection.disconnected);
-      });
+    _setConnection(CallMediaConnection.connecting);
     try {
       await room.prepareConnection(url, token);
+      if (_room != room) return;
       await room.connect(url, token);
+      if (_room != room) return;
       final participant = room.localParticipant;
       if (participant == null) {
         throw StateError('LiveKit connected without a local participant');
       }
       await participant.setMicrophoneEnabled(true);
-      await participant.setCameraEnabled(video);
-      await AudioManager.instance.setSpeakerOutputPreferred(video);
+      if (_room != room) return;
+      if (video) {
+        await participant.setCameraEnabled(true);
+        if (_room != room) return;
+      }
+      if (canSwitchSpeaker) {
+        await AudioManager.instance.setSpeakerOutputPreferred(video);
+        if (_room != room) return;
+      }
       _microphoneEnabled = true;
       _cameraEnabled = video;
-      _speakerEnabled = video;
-      _setConnection(CallMediaConnection.connected);
+      _speakerEnabled = video && canSwitchSpeaker;
+      _usingFrontCamera = true;
+      _ready = true;
+      _syncRoomState();
     } catch (_) {
+      if (_room != room) return;
       await disconnect();
-      _setConnection(CallMediaConnection.failed);
+      if (revision + 1 == _roomRevision) {
+        _setConnection(CallMediaConnection.failed);
+      }
       rethrow;
     }
   }
 
   @override
-  Future<void> disconnect() async {
+  Future<void> disconnect() {
+    _roomRevision++;
     final room = _room;
-    if (room == null) {
-      _setConnection(CallMediaConnection.disconnected);
-      return;
-    }
+    if (room == null) return _disconnecting ?? Future<void>.value();
     _room = null;
-    await _events?.dispose();
-    _events = null;
+    _ready = false;
     room.removeListener(_syncRoomState);
+    final cleanup = _disconnectRoom(room)
+        .whenComplete(() => _disconnecting = null);
+    _disconnecting = cleanup;
+    _cameraEnabled = false;
+    _microphoneEnabled = true;
+    _speakerEnabled = false;
+    _setConnection(CallMediaConnection.disconnected);
+    return cleanup;
+  }
+
+  Future<void> _disconnectRoom(Room room) async {
     try {
       await room.disconnect();
     } finally {
       await room.dispose();
-      _cameraEnabled = false;
-      _setConnection(CallMediaConnection.disconnected);
     }
   }
 
@@ -94,6 +119,7 @@ class LiveKitCallMediaAdapter extends CallMediaAdapter {
     final participant = _room?.localParticipant;
     if (participant == null) return;
     await participant.setMicrophoneEnabled(enabled);
+    if (_room?.localParticipant != participant) return;
     _microphoneEnabled = enabled;
     notifyListeners();
   }
@@ -103,15 +129,17 @@ class LiveKitCallMediaAdapter extends CallMediaAdapter {
     final participant = _room?.localParticipant;
     if (participant == null) return;
     await participant.setCameraEnabled(enabled);
+    if (_room?.localParticipant != participant) return;
     _cameraEnabled = enabled;
     notifyListeners();
   }
 
   @override
   Future<void> setSpeakerEnabled(bool enabled) async {
-    if (_room != null) {
-      await AudioManager.instance.setSpeakerOutputPreferred(enabled);
-    }
+    final room = _room;
+    if (room == null || !canSwitchSpeaker) return;
+    await AudioManager.instance.setSpeakerOutputPreferred(enabled);
+    if (_room != room) return;
     _speakerEnabled = enabled;
     notifyListeners();
   }
@@ -124,6 +152,7 @@ class LiveKitCallMediaAdapter extends CallMediaAdapter {
     await track.setCameraPosition(
       useFrontCamera ? CameraPosition.front : CameraPosition.back,
     );
+    if (_videoTrack(local: true) != track) return;
     _usingFrontCamera = useFrontCamera;
     notifyListeners();
   }
@@ -157,6 +186,7 @@ class LiveKitCallMediaAdapter extends CallMediaAdapter {
   }
 
   void _syncRoomState() {
+    if (!_ready || _disposed) return;
     final state = _room?.connectionState.name;
     _connection = switch (state) {
       'connecting' => CallMediaConnection.connecting,
@@ -171,12 +201,17 @@ class LiveKitCallMediaAdapter extends CallMediaAdapter {
   void _setConnection(CallMediaConnection value) {
     if (_connection == value) return;
     _connection = value;
-    notifyListeners();
+    if (!_disposed) notifyListeners();
   }
 
   @override
   void dispose() {
-    unawaited(disconnect());
+    _disposed = true;
+    unawaited(
+      disconnect().catchError((Object error) {
+        debugPrint('Call media cleanup failed: $error');
+      }),
+    );
     super.dispose();
   }
 }

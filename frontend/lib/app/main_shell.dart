@@ -5,8 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
+import 'package:university_messenger/features/calls/calls_feature.dart';
 import 'package:university_messenger/features/people/profile_screen.dart';
 import 'package:university_messenger/features/services/services_routes.dart';
 import 'package:university_messenger/features/settings/settings_screen.dart';
@@ -17,11 +19,13 @@ class MainShell extends ConsumerWidget {
   const MainShell({
     required this.child,
     required this.navigationPath,
+    required this.isCallScreen,
     super.key,
   });
 
   final Widget child;
   final String? navigationPath;
+  final bool isCallScreen;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -65,22 +69,96 @@ class MainShell extends ConsumerWidget {
     final selectedIndex = destinations.indexWhere(
       (destination) => destination.path == navigationPath,
     );
+    final active = account?.status == AccountStatus.active;
+    final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom != 0;
     final showNavigation =
         selectedIndex >= 0 &&
-        account?.status == AccountStatus.active &&
+        active &&
         MediaQuery.sizeOf(context).width < 900 &&
-        MediaQuery.viewInsetsOf(context).bottom == 0;
+        !keyboardVisible;
+    final call = active && role?.canChat == true
+        ? ref.watch(
+            callControllerProvider.select((controller) {
+              final state = controller.state;
+              final current = state.currentCall;
+              return current?.isOngoing == true ? current : state.incomingCall;
+            }),
+          )
+        : null;
+    final showCall = call != null && !isCallScreen && !keyboardVisible;
 
     return Scaffold(
       // The inbox list uses Scaffold's bottom padding to clear the island.
-      extendBody: showNavigation && navigationPath == '/home',
+      extendBody: showNavigation && !showCall && navigationPath == '/home',
       body: child,
-      bottomNavigationBar: showNavigation
-          ? _NavigationIsland(
-              destinations: destinations,
-              selectedIndex: selectedIndex,
+      bottomNavigationBar: showNavigation || showCall
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (showCall)
+                  _CallBanner(
+                    call: call,
+                    incoming:
+                        call.status == CallStatus.ringing &&
+                        call.isIncomingFor(account?.id),
+                    hasNavigation: showNavigation,
+                  ),
+                if (showNavigation)
+                  _NavigationIsland(
+                    destinations: destinations,
+                    selectedIndex: selectedIndex,
+                  ),
+              ],
             )
           : null,
+    );
+  }
+}
+
+class _CallBanner extends StatelessWidget {
+  const _CallBanner({
+    required this.call,
+    required this.incoming,
+    required this.hasNavigation,
+  });
+
+  final CallSession call;
+  final bool incoming;
+  final bool hasNavigation;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    return SafeArea(
+      top: false,
+      bottom: !hasNavigation,
+      minimum: const EdgeInsets.fromLTRB(12, 8, 12, 8),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 560),
+        child: shadcn.Card(
+          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+          child: AppActionRow(
+            padding: EdgeInsets.zero,
+            leading: Icon(
+              call.kind == CallKind.video
+                  ? Icons.videocam_rounded
+                  : Icons.call_rounded,
+            ),
+            title: Text(incoming ? l10n.callIncoming : l10n.callReturn),
+            subtitle: Text(
+              call.status == CallStatus.active
+                  ? l10n.callActive
+                  : l10n.callRinging,
+            ),
+            trailing: const Icon(Icons.navigate_next_rounded),
+            onPressed: () => context.push<void>(
+              incoming
+                  ? CallRoutes.incomingLocation(callId: call.id)
+                  : CallRoutes.active,
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

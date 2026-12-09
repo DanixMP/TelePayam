@@ -822,6 +822,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noIdMatches => 'No matching people or communities.';
 
   @override
+  String get findByPhone => 'Find by phone';
+
+  @override
+  String get directoryIdLabel => 'Username or Messenger ID';
+
+  @override
+  String get searchPhoneHint => 'Enter the full Iranian mobile number.';
+
+  @override
+  String get noPhoneMatches => 'No user found for this number.';
+
+  @override
+  String get directorySearch => 'Search';
+
+  @override
   String get directorySearchRateLimited =>
       'Too many searches. Wait a moment and try again.';
 
@@ -1038,6 +1053,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get callEndCall => 'End call';
+
+  @override
+  String get callEnding => 'Ending call…';
+
+  @override
+  String get callLeft => 'You left the call';
+
+  @override
+  String get callEndFailed =>
+      'The server couldn’t confirm the call ended. Tap End call again to retry.';
+
+  @override
+  String get callMute => 'Mute';
+
+  @override
+  String get callUnmute => 'Unmute';
+
+  @override
+  String get callSpeaker => 'Speaker';
+
+  @override
+  String get callVideo => 'Video';
+
+  @override
+  String get callFlipCamera => 'Flip';
+
+  @override
+  String get callSpeakerUnavailable =>
+      'Speaker switching isn’t available on this device';
 
   @override
   String get callMicrophoneOn => 'Mute microphone';

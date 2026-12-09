@@ -104,9 +104,9 @@ async def create_call(
 
 
 async def require_participant(
-    db: AsyncSession, actor: User, call_id: UUID
+    db: AsyncSession, actor: User, call_id: UUID, *, lock: bool = False
 ) -> tuple[CallSession, CallParticipant]:
-    call = await db.get(CallSession, call_id)
+    call = await db.get(CallSession, call_id, with_for_update=lock)
     participant = await db.get(CallParticipant, (call_id, actor.id)) if call else None
     if not call or not participant:
         raise AppError(404, "call_not_found", "Call was not found")
@@ -114,7 +114,7 @@ async def require_participant(
 
 
 async def accept_call(db: AsyncSession, actor: User, call_id: UUID) -> CallSession:
-    call, participant = await require_participant(db, actor, call_id)
+    call, participant = await require_participant(db, actor, call_id, lock=True)
     if participant.status == CallParticipantStatus.ACCEPTED.value:
         return call
     if (
@@ -132,7 +132,7 @@ async def accept_call(db: AsyncSession, actor: User, call_id: UUID) -> CallSessi
 
 
 async def decline_call(db: AsyncSession, actor: User, call_id: UUID) -> CallSession:
-    call, participant = await require_participant(db, actor, call_id)
+    call, participant = await require_participant(db, actor, call_id, lock=True)
     if participant.status == CallParticipantStatus.DECLINED.value:
         return call
     if (
@@ -151,7 +151,7 @@ async def decline_call(db: AsyncSession, actor: User, call_id: UUID) -> CallSess
 
 
 async def end_call(db: AsyncSession, actor: User, call_id: UUID) -> CallSession:
-    call, participant = await require_participant(db, actor, call_id)
+    call, participant = await require_participant(db, actor, call_id, lock=True)
     if call.status in {CallStatus.ENDED.value, CallStatus.DECLINED.value}:
         return call
     if participant.status not in {
