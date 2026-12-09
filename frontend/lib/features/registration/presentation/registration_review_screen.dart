@@ -5,8 +5,8 @@ import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/utils/validators.dart';
 import 'package:university_messenger/core/widgets/auth_form_widgets.dart';
-import 'package:university_messenger/core/widgets/auth_scaffold.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
+import 'package:university_messenger/features/auth/presentation/auth_form_scaffold.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
 class RegistrationReviewScreen extends ConsumerWidget {
@@ -25,19 +25,17 @@ class RegistrationReviewScreen extends ConsumerWidget {
     final validDraft = isStudent ? student != null : professor != null;
     final editPath = isStudent ? '/register/student' : '/register/professor';
 
-    return AuthScaffold(
+    return AuthFormScaffold(
       title: l10n.reviewTitle,
       description: isStudent
           ? l10n.studentReviewBody
           : l10n.professorReviewBody,
-      currentStep: 2,
-      leading: const AuthStageIcon(shadcn.LucideIcons.clipboardCheck),
+      maxWidth: AuthFormScaffold.registrationWidth,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (validDraft) ...[
             AuthSection(
-              icon: shadcn.LucideIcons.idCard,
               title: l10n.authPersonalDetails,
               child: _ReviewDetails(
                 rows: [
@@ -62,7 +60,6 @@ class RegistrationReviewScreen extends ConsumerWidget {
             ),
             const SizedBox(height: 24),
             AuthSection(
-              icon: shadcn.LucideIcons.graduationCap,
               title: l10n.authAcademicDetails,
               child: _ReviewDetails(
                 rows: isStudent
@@ -105,7 +102,6 @@ class RegistrationReviewScreen extends ConsumerWidget {
           const SizedBox(height: 28),
           AuthPrimaryButton(
             label: isStudent ? l10n.submitForReview : l10n.activateProfile,
-            icon: Icons.check_rounded,
             isLoading: state.isBusy,
             onPressed: validDraft
                 ? () async {
@@ -119,10 +115,11 @@ class RegistrationReviewScreen extends ConsumerWidget {
                 : null,
           ),
           const SizedBox(height: 8),
-          AuthSecondaryButton(
-            label: l10n.authBackToEdit,
-            icon: shadcn.LucideIcons.pencil,
-            onPressed: state.isBusy ? null : () => context.go(editPath),
+          Align(
+            child: TextButton(
+              onPressed: state.isBusy ? null : () => context.go(editPath),
+              child: Text(l10n.authBackToEdit, textAlign: TextAlign.center),
+            ),
           ),
         ],
       ),
@@ -140,8 +137,7 @@ class _ReviewDetails extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     return DecoratedBox(
       decoration: BoxDecoration(
-        color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(14),
         border: Border.all(color: scheme.outlineVariant),
       ),
       child: Column(
@@ -206,8 +202,8 @@ class _ReviewRow extends StatelessWidget {
                   spacing: 16,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Flexible(child: labelText),
-                    Expanded(child: valueText),
+                    Expanded(flex: 2, child: labelText),
+                    Expanded(flex: 3, child: valueText),
                   ],
                 );
         },

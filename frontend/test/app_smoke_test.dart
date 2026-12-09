@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/app.dart';
 import 'package:university_messenger/app/providers.dart';
@@ -9,8 +10,8 @@ import 'package:university_messenger/app/theme/app_tokens.dart';
 import 'package:university_messenger/app/theme/chat_background.dart';
 import 'package:university_messenger/app/theme/theme_preset.dart';
 import 'package:university_messenger/core/storage/token_store.dart';
-import 'package:university_messenger/core/widgets/app_form_fields.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
+import 'package:university_messenger/core/widgets/auth_form_widgets.dart';
 import 'package:university_messenger/core/widgets/chat_backdrop.dart';
 import 'package:university_messenger/features/auth/data/account_cache.dart';
 import 'package:university_messenger/features/auth/data/demo_auth_repository.dart';
@@ -96,22 +97,36 @@ void main() {
   });
 
   testWidgets('signs in with localized phone and OTP digits', (tester) async {
-    await _openApp(tester, MemoryAppSettingsStore());
-    await tester.tap(find.text('ادامه'));
-    await tester.pumpAndSettle();
+    final store = MemoryAppSettingsStore();
+    await _openApp(tester, store);
+    final router = GoRouter.of(tester.element(find.text('ادامه')));
+    expect(router.state.uri.path, '/phone');
+    expect(find.byType(EditableText), findsNothing);
+    await _tapText(tester, 'ادامه');
+    for (var step = 0; step < 3; step++) {
+      await tester.tap(find.byTooltip('بعدی'));
+      await tester.pumpAndSettle();
+    }
+    await _tapText(tester, 'ادامه با شماره همراه');
+    expect(router.state.uri.path, '/phone');
+    expect(await store.read(SettingsController.introductionSeenKey), 'true');
 
-    final field = find.byType(shadcn.TextField);
-    expect(Directionality.of(tester.element(field)), TextDirection.ltr);
+    final field = find.byType(EditableText);
+    expect(tester.widget<EditableText>(field).textDirection, TextDirection.ltr);
     await tester.tap(find.text('دریافت کد تأیید'));
     await tester.pumpAndSettle();
     expect(find.text('یک شماره همراه معتبر ایرانی وارد کنید.'), findsOneWidget);
 
-    await tester.enterText(field, '۰۹۱۲۱۲۳۴۵۹۹');
+    await tester.enterText(field, '+۹۸ ۹۱۲ ۱۲۳ ۴۵۹۹');
+    expect(tester.widget<EditableText>(field).controller.text, '۹۱۲۱۲۳۴۵۹۹');
     await tester.testTextInput.receiveAction(TextInputAction.done);
     await tester.pump(const Duration(milliseconds: 600));
     await tester.pumpAndSettle();
     expect(find.text('تأیید شماره تلفن'), findsOneWidget);
-    expect(find.textContaining('+98 ••• ••• 4599'), findsOneWidget);
+    expect(
+      find.textContaining('+98\u00a0•••\u00a0•••\u00a04599'),
+      findsOneWidget,
+    );
     expect(find.textContaining('+989121234599'), findsNothing);
     final otp = tester.widget<EditableText>(find.byType(EditableText));
     expect(otp.textDirection, TextDirection.ltr);
@@ -147,8 +162,10 @@ void main() {
       final tokens = MemoryTokenStore();
       await _openApp(tester, settings, repository: repository, tokens: tokens);
       await _tapText(tester, 'ادامه');
+      await _tapText(tester, 'رد کردن معرفی');
+      await _tapText(tester, 'ادامه با شماره همراه');
 
-      final input = find.byType(shadcn.TextField);
+      final input = find.byType(EditableText);
       await tester.enterText(input, '۰۹۱۲۱۲۳۴۵۶۷');
       tester.view.viewInsets = const FakeViewPadding(bottom: 300);
       await tester.pumpAndSettle();
@@ -168,7 +185,7 @@ void main() {
       expect(find.text('ثبت‌نام دانشجویی'), findsOneWidget);
       Finder field(String label) => find.descendant(
         of: find.byWidgetPredicate(
-          (widget) => widget is AppTextFormField && widget.label == label,
+          (widget) => widget is AuthTextField && widget.label == label,
         ),
         matching: find.byType(EditableText),
       );
@@ -206,16 +223,10 @@ void main() {
         tester.getTopLeft(field('نام')).dy,
         tester.getTopLeft(field('نام خانوادگی')).dy,
       );
-      final brand = find.text('دانشگاه شما، در یک گفت‌وگو');
-      expect(
-        tester.getCenter(brand).dx,
-        lessThan(tester.getCenter(field('نام')).dx),
-      );
-      expect(Directionality.of(tester.element(brand)), TextDirection.rtl);
-      await tester.tap(find.text('کارشناسی'));
-      // The anchored popover keeps tracking its field while it is open.
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 300));
+      final heading = find.text('ثبت‌نام دانشجویی');
+      expect(tester.getCenter(heading).dx, closeTo(720, 1));
+      expect(Directionality.of(tester.element(heading)), TextDirection.rtl);
+      await _tapText(tester, 'کارشناسی');
       await _tapText(tester, 'کارشناسی ارشد');
       await _tapText(tester, 'ادامه');
       expect(find.text('••••••5949'), findsOneWidget);

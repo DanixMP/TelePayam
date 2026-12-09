@@ -54,7 +54,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         leading: AppBackButton(
           onPressed: () => context.canPop()
               ? context.pop()
-              : context.go(isActive ? '/home' : '/welcome'),
+              : context.go(isActive ? '/home' : '/phone'),
         ),
       ),
       body: SafeArea(

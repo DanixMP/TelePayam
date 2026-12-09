@@ -90,37 +90,6 @@ class AuthStageIcon extends StatelessWidget {
   }
 }
 
-/// Small round icon button used for the settings shortcut.
-class AuthIconAction extends StatelessWidget {
-  const AuthIconAction({
-    required this.icon,
-    required this.tooltip,
-    required this.onPressed,
-    super.key,
-  });
-
-  final IconData icon;
-  final String tooltip;
-  final VoidCallback onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return IconButton(
-      tooltip: tooltip,
-      onPressed: onPressed,
-      icon: Icon(icon, size: 20),
-      style: IconButton.styleFrom(
-        minimumSize: const Size.square(44),
-        foregroundColor: scheme.onSurface,
-        backgroundColor: scheme.surfaceContainerLow,
-        side: BorderSide(color: scheme.outlineVariant),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
-      ),
-    );
-  }
-}
-
 /// Tinted message box. [tone] selects the accent.
 class AuthNotice extends StatelessWidget {
   const AuthNotice({
@@ -242,57 +211,27 @@ class AuthFootnote extends StatelessWidget {
 }
 
 class AuthSection extends StatelessWidget {
-  const AuthSection({
-    required this.icon,
-    required this.title,
-    required this.child,
-    super.key,
-  });
+  const AuthSection({required this.title, required this.child, super.key});
 
-  final IconData icon;
   final String title;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      spacing: 14,
-      children: [
-        Row(
-          spacing: 10,
-          children: [
-            ExcludeSemantics(
-              child: Container(
-                width: 30,
-                height: 30,
-                decoration: BoxDecoration(
-                  color: scheme.primaryContainer,
-                  borderRadius: BorderRadius.circular(9),
-                ),
-                child: Icon(icon, size: 16, color: scheme.primary),
-              ),
-            ),
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  title,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    fontWeight: FontWeight.w700,
-                    fontSize: 15,
-                  ),
-                ),
-              ),
-            ),
-          ],
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    spacing: 14,
+    children: [
+      Semantics(
+        header: true,
+        child: Text(
+          title,
+          style: Theme.of(context).textTheme.titleMedium
+              ?.copyWith(fontWeight: FontWeight.w700),
         ),
-        child,
-      ],
-    );
-  }
+      ),
+      child,
+    ],
+  );
 }
 
 class AuthFieldPair extends StatelessWidget {
@@ -313,7 +252,7 @@ class AuthFieldPair extends StatelessWidget {
         crossAxisAlignment: inline
             ? CrossAxisAlignment.start
             : CrossAxisAlignment.stretch,
-        spacing: 14,
+        spacing: 16,
         children: [
           inline ? Expanded(child: first) : first,
           inline ? Expanded(child: second) : second,
@@ -323,116 +262,25 @@ class AuthFieldPair extends StatelessWidget {
   );
 }
 
-InputDecoration _authDecoration(
+InputDecoration authFieldDecoration(
   BuildContext context, {
-  String? hint,
-  Widget? prefix,
-  Widget? suffix,
-  bool hasError = false,
-  bool enabled = true,
+  required String label,
+  bool readOnly = false,
 }) {
-  final scheme = Theme.of(context).colorScheme;
-  OutlineInputBorder border(Color color, double width) => OutlineInputBorder(
-    borderRadius: BorderRadius.circular(14),
-    borderSide: BorderSide(color: color, width: width),
-  );
-  final resting = hasError ? scheme.error : scheme.outline;
+  final theme = Theme.of(context);
+  final colors = theme.colorScheme;
   return InputDecoration(
-    hintText: hint,
-    hintStyle: TextStyle(
-      color: scheme.onSurfaceVariant.withValues(alpha: 0.75),
-    ),
-    filled: true,
-    fillColor: enabled
-        ? scheme.surfaceContainerLow
-        : scheme.surfaceContainerHigh,
-    contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 17),
-    prefixIcon: prefix,
-    prefixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
-    suffixIcon: suffix,
-    suffixIconConstraints: const BoxConstraints(minWidth: 0, minHeight: 0),
+    labelText: label,
+    floatingLabelBehavior: FloatingLabelBehavior.always,
+    filled: false,
     counterText: '',
-    border: border(resting, 1),
-    enabledBorder: border(resting, 1),
-    disabledBorder: border(scheme.outlineVariant, 1),
-    focusedBorder: border(hasError ? scheme.error : scheme.primary, 2),
-  );
-}
-
-/// Label above, field in the middle, validation message below.
-class _AuthFieldShell extends StatelessWidget {
-  const _AuthFieldShell({
-    required this.label,
-    required this.child,
-    this.error,
-    this.helper,
-  });
-
-  final String label;
-  final Widget child;
-  final String? error;
-  final String? helper;
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-    final supporting = error ?? helper;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        ExcludeSemantics(
-          child: Text(
-            label,
-            style: theme.textTheme.labelLarge?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
+    hintStyle: TextStyle(color: colors.onSurfaceVariant),
+    enabledBorder: readOnly
+        ? null
+        : theme.inputDecorationTheme.enabledBorder?.copyWith(
+            borderSide: BorderSide(color: colors.outline),
           ),
-        ),
-        const SizedBox(height: 8),
-        Semantics(label: label, child: child),
-        AnimatedSize(
-          duration: _motion(context, 160),
-          alignment: Alignment.topCenter,
-          child: supporting == null
-              ? const SizedBox(width: double.infinity)
-              : Semantics(
-                  liveRegion: error != null,
-                  child: Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      spacing: 6,
-                      children: [
-                        if (error != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: 2),
-                            child: Icon(
-                              Icons.error_outline_rounded,
-                              size: 16,
-                              color: scheme.error,
-                            ),
-                          ),
-                        Expanded(
-                          child: Text(
-                            supporting,
-                            style: theme.textTheme.bodySmall?.copyWith(
-                              color: error == null
-                                  ? scheme.onSurfaceVariant
-                                  : scheme.error,
-                              height: 1.5,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-        ),
-      ],
-    );
-  }
+  );
 }
 
 /// Text input for authentication and registration forms. Participates in the
@@ -482,52 +330,32 @@ class AuthTextField extends StatelessWidget {
   final bool autocorrect;
 
   @override
-  Widget build(BuildContext context) => FormField<String>(
-    initialValue: controller.text,
+  Widget build(BuildContext context) => TextFormField(
+    controller: controller,
     enabled: enabled,
-    validator: validator == null ? null : (_) => validator!(controller.text),
-    builder: (field) {
-      final theme = Theme.of(context);
-      Widget input = TextField(
-        controller: controller,
-        enabled: enabled,
-        autofocus: autofocus,
-        autocorrect: autocorrect,
-        keyboardType: keyboardType,
-        textInputAction: textInputAction,
-        textCapitalization: textCapitalization,
-        textDirection: textDirection,
-        autofillHints: autofillHints,
-        inputFormatters: inputFormatters,
-        maxLength: maxLength,
-        style: theme.textTheme.bodyLarge?.copyWith(
-          fontSize: 16,
-          fontWeight: FontWeight.w500,
-        ),
-        decoration: _authDecoration(
-          context,
-          hint: placeholder,
-          prefix: prefix,
-          suffix: suffix,
-          hasError: field.hasError,
-          enabled: enabled,
-        ),
-        onChanged: (value) {
-          field.didChange(value);
-          onChanged?.call(value);
-        },
-        onSubmitted: onSubmitted,
-      );
-      if (textDirection != null) {
-        input = Directionality(textDirection: textDirection!, child: input);
-      }
-      return _AuthFieldShell(
-        label: label,
-        error: field.errorText,
-        helper: helper,
-        child: input,
-      );
-    },
+    autofocus: autofocus,
+    autocorrect: autocorrect,
+    keyboardType: keyboardType,
+    textInputAction: textInputAction,
+    textCapitalization: textCapitalization,
+    textDirection: textDirection,
+    textAlign: textDirection == TextDirection.ltr
+        ? TextAlign.left
+        : TextAlign.start,
+    autofillHints: autofillHints,
+    inputFormatters: inputFormatters,
+    maxLength: maxLength,
+    style: Theme.of(context).textTheme.bodyLarge,
+    decoration: authFieldDecoration(context, label: label).copyWith(
+      hintText: placeholder,
+      helperText: helper,
+      prefixIcon: prefix,
+      suffixIcon: suffix,
+    ),
+    validator: validator,
+    errorBuilder: (_, message) => Text(message),
+    onChanged: onChanged,
+    onFieldSubmitted: onSubmitted,
   );
 }
 
@@ -566,7 +394,7 @@ class AuthSelectField<T extends Object> extends StatelessWidget {
         optionLabel: optionLabel,
       ),
     );
-    if (picked == null) return;
+    if (picked == null || !field.mounted) return;
     field.didChange(picked);
     onChanged?.call(picked);
   }
@@ -578,46 +406,40 @@ class AuthSelectField<T extends Object> extends StatelessWidget {
     validator: validator == null ? null : (_) => validator!(value),
     builder: (field) {
       final theme = Theme.of(context);
-      final scheme = theme.colorScheme;
       final current = value;
       final text = current == null ? null : optionLabel(current);
       final enabled = onChanged != null;
-      return _AuthFieldShell(
+      final VoidCallback? onTap = enabled ? () => _pick(context, field) : null;
+      return Semantics(
+        button: true,
+        enabled: enabled,
         label: label,
-        error: field.errorText,
-        child: Semantics(
-          button: true,
-          enabled: enabled,
-          label: label,
-          value: text,
-          excludeSemantics: true,
-          onTap: enabled ? () => _pick(context, field) : null,
-          child: InkWell(
-            borderRadius: BorderRadius.circular(14),
-            onTap: enabled ? () => _pick(context, field) : null,
+        value: text,
+        hint: field.errorText,
+        liveRegion: field.hasError,
+        onTap: onTap,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          excludeFromSemantics: true,
+          onTap: onTap,
+          child: ExcludeSemantics(
             child: InputDecorator(
+              baseStyle: theme.textTheme.bodyLarge,
               isEmpty: text == null,
-              decoration: _authDecoration(
-                context,
-                hint: placeholder ?? label,
-                hasError: field.hasError,
+              decoration: authFieldDecoration(context, label: label).copyWith(
+                hintText: placeholder,
                 enabled: enabled,
-                suffix: Padding(
-                  padding: const EdgeInsetsDirectional.only(end: 12),
-                  child: Icon(
-                    Icons.expand_more_rounded,
-                    color: scheme.onSurfaceVariant,
-                  ),
+                errorText: field.errorText,
+                suffixIcon: Icon(
+                  Icons.expand_more_rounded,
+                  color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
               child: Text(
                 text ?? '',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w500,
-                ),
+                style: theme.textTheme.bodyLarge,
               ),
             ),
           ),

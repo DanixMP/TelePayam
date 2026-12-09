@@ -7,7 +7,7 @@ import 'package:university_messenger/core/widgets/messenger_mark.dart';
 import 'package:university_messenger/core/widgets/verification_thread.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
-/// Shell for every authentication, registration and account-status route.
+/// Shell for session restoration and account-status routes.
 ///
 /// Wide screens get a dark brand panel beside the form; small screens get a
 /// compact header, a segmented progress bar and the form directly on the page.

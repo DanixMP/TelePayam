@@ -134,6 +134,72 @@ abstract class AppLocalizations {
   /// **'Message classmates and professors with a university-verified identity.'**
   String get welcomeBody;
 
+  /// No description provided for @introductionMessagingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay in touch after class'**
+  String get introductionMessagingTitle;
+
+  /// No description provided for @introductionMessagingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan a group project together or message a classmate or professor directly.'**
+  String get introductionMessagingBody;
+
+  /// No description provided for @introductionVerificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A verified university identity'**
+  String get introductionVerificationTitle;
+
+  /// No description provided for @introductionVerificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Students submit their university details for review. Invited professors confirm their profile.'**
+  String get introductionVerificationBody;
+
+  /// No description provided for @introductionChannelsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow professor channels'**
+  String get introductionChannelsTitle;
+
+  /// No description provided for @introductionChannelsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Get class announcements and updates from the professors you follow.'**
+  String get introductionChannelsBody;
+
+  /// No description provided for @introductionReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started with TelePayam'**
+  String get introductionReadyTitle;
+
+  /// No description provided for @introductionSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip tour'**
+  String get introductionSkip;
+
+  /// No description provided for @introductionNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get introductionNext;
+
+  /// No description provided for @introductionContinueWithPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with phone'**
+  String get introductionContinueWithPhone;
+
+  /// No description provided for @introductionProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {current} of {total}'**
+  String introductionProgress(int current, int total);
+
   /// No description provided for @authBrandName.
   ///
   /// In en, this message translates to:
@@ -149,7 +215,7 @@ abstract class AppLocalizations {
   /// No description provided for @authWelcomeBody.
   ///
   /// In en, this message translates to:
-  /// **'Verify your mobile number to sign in or create your university account.'**
+  /// **'Sign in or register with your mobile number.'**
   String get authWelcomeBody;
 
   /// No description provided for @authRestoringTitle.
@@ -199,6 +265,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter your mobile number to get started.'**
   String get phoneBody;
+
+  /// No description provided for @phoneCountryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get phoneCountryLabel;
+
+  /// No description provided for @phoneCountryIran.
+  ///
+  /// In en, this message translates to:
+  /// **'Iran'**
+  String get phoneCountryIran;
 
   /// No description provided for @phoneLabel.
   ///
