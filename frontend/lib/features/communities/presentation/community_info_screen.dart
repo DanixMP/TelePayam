@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/config/app_config.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
@@ -14,6 +15,8 @@ import 'package:university_messenger/features/communities/presentation/community
 import 'package:university_messenger/features/communities/presentation/community_invites_screen.dart';
 import 'package:university_messenger/features/communities/presentation/community_members_screen.dart';
 import 'package:university_messenger/features/communities/presentation/community_widgets.dart';
+import 'package:university_messenger/features/people/shared_media_api.dart';
+import 'package:university_messenger/features/people/shared_media_screen.dart';
 import 'package:university_messenger/features/reports/reports.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
@@ -57,6 +60,7 @@ class _CommunityInfoScreenState extends ConsumerState<CommunityInfoScreen> {
           .read(communityApiProvider)
           .getConversation(widget.conversationId);
       if (mounted) setState(() => _conversation = conversation);
+      ref.invalidate(sharedMediaSummaryProvider(widget.conversationId));
     } catch (error) {
       if (mounted) setState(() => _error = error);
     } finally {
@@ -269,6 +273,12 @@ class _CommunityInfoScreenState extends ConsumerState<CommunityInfoScreen> {
                             ],
                           ),
                         ),
+                        if (conversation.isMember && !AppConfig.demoMode) ...[
+                          const SizedBox(height: 24),
+                          _CommunitySharedMedia(
+                            conversationId: conversation.id,
+                          ),
+                        ],
                         if (conversation.canManage) ...[
                           const SizedBox(height: 24),
                           Text(
@@ -409,6 +419,77 @@ class _CommunityInfoScreenState extends ConsumerState<CommunityInfoScreen> {
       leading: const Icon(Icons.forum_rounded),
       child: Text(l10n.communityOpenChat),
     );
+  }
+}
+
+/// Photo, video, file, music, link and GIF counts of a group or channel; each
+/// row opens the same gallery a personal chat profile opens.
+class _CommunitySharedMedia extends ConsumerWidget {
+  const _CommunitySharedMedia({required this.conversationId});
+
+  final String conversationId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return ref
+        .watch(sharedMediaSummaryProvider(conversationId))
+        .when(
+          loading: () => const SizedBox.shrink(),
+          error: (_, _) => shadcn.Card(
+            padding: const EdgeInsets.all(4),
+            child: AppActionRow(
+              leading: Icon(Icons.refresh, color: muted),
+              title: Text(l10n.sharedMediaLoadError),
+              subtitle: Text(l10n.retry),
+              onPressed: () =>
+                  ref.invalidate(sharedMediaSummaryProvider(conversationId)),
+            ),
+          ),
+          data: (data) {
+            final kinds = data.available;
+            if (kinds.isEmpty) return const SizedBox.shrink();
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Semantics(
+                  header: true,
+                  child: Text(
+                    l10n.sharedMedia,
+                    style: theme.textTheme.titleMedium,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                shadcn.Card(
+                  padding: const EdgeInsets.all(4),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final kind in kinds)
+                        AppActionRow(
+                          leading: Icon(kind.icon, size: 22, color: muted),
+                          title: Text(
+                            kind.countLabel(l10n, data.countOf(kind)),
+                          ),
+                          trailing: const Icon(Icons.navigate_next_rounded),
+                          onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                              builder: (_) => SharedMediaScreen(
+                                conversationId: conversationId,
+                                initialKind: kind,
+                              ),
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ],
+            );
+          },
+        );
   }
 }
 
