@@ -146,7 +146,7 @@ If you copy `.env.example` manually, the development defaults use SQLite and an 
 
 ### Windows all-in-one
 
-`Rub.bat` resolves Flutter dependencies, applies migrations, starts the backend with reload on `http://localhost:8000`, starts `livekit-server --dev` when available, and launches the Flutter web client on `http://localhost:3000`.
+`Rub.bat` resolves Flutter dependencies, applies migrations, starts the backend with reload on `http://127.0.0.1:8001`, starts `livekit-server --dev` when available, and launches the Flutter web client on `http://localhost:3000` with `API_BASE_URL` pointed at that backend. Override the ports with `TELEPAYAM_API_PORT` and `TELEPAYAM_WEB_PORT` before running it.
 
 ```powershell
 .\Rub.bat
