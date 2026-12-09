@@ -15,6 +15,7 @@ from app.db.models import (
     ConversationMember,
     DmPair,
     InviteLink,
+    Media,
     Message,
     ProfessorProfile,
     Report,
@@ -440,6 +441,10 @@ async def update_conversation(
         changes["handle"] = await service.ensure_global_handle_available(
             db, changes["handle"], conversation.id
         )
+    if changes.get("avatar_id"):
+        media = await db.get(Media, changes["avatar_id"])
+        if not media or media.owner_id != user.id or media.kind != "image":
+            raise AppError(422, "invalid_avatar", "Choose an image you uploaded")
     if "description" in changes and conversation.is_professor_channel:
         conversation.settings = {**(conversation.settings or {}), "official_description_name": None}
     for key, value in changes.items():

@@ -1301,12 +1301,15 @@ class _ChatHeader extends ConsumerWidget {
               }, color: Theme.of(context).colorScheme.onPrimary),
             ),
           );
+    // Direct chats open the peer profile; groups and channels open their info
+    // page, and there the whole bar is the tap target.
+    final openDetails = onOpenProfile ?? onInfo;
     final avatarIsland = ToolbarAction(
-      onTap: onOpenProfile,
+      onTap: openDetails,
       child: Center(child: avatar),
     );
     final identity = ToolbarTitle(
-      onTap: onOpenProfile,
+      onTap: openDetails,
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -1334,7 +1337,7 @@ class _ChatHeader extends ConsumerWidget {
         ],
       ),
     );
-    return Container(
+    final bar = Container(
       constraints: const BoxConstraints(minHeight: IslandAppBar.height),
       padding: const EdgeInsets.symmetric(vertical: 8),
       decoration: BoxDecoration(
@@ -1349,14 +1352,24 @@ class _ChatHeader extends ConsumerWidget {
         stackWhenNarrow: true,
         leading: [
           if (showBack) ToolbarAction(child: AppBackButton(onPressed: onBack)),
-          if (onOpenProfile == null)
+          if (openDetails == null)
             avatarIsland
           else
-            Tooltip(message: l10n.profile, child: avatarIsland),
+            Tooltip(
+              message: onOpenProfile != null
+                  ? l10n.profile
+                  : l10n.chatConversationInfo,
+              child: avatarIsland,
+            ),
         ],
-        title: onOpenProfile == null
+        title: openDetails == null
             ? identity
-            : Tooltip(message: l10n.viewProfile, child: identity),
+            : Tooltip(
+                message: onOpenProfile != null
+                    ? l10n.viewProfile
+                    : l10n.chatConversationInfo,
+                child: identity,
+              ),
         actions: [
           if (onAudioCall != null)
             ToolbarAction(
@@ -1374,15 +1387,16 @@ class _ChatHeader extends ConsumerWidget {
                 icon: const Icon(Icons.videocam_outlined),
               ),
             ),
-          if (onInfo != null)
-            ToolbarAction(
-              child: AppIconButton(
-                onPressed: onInfo,
-                tooltip: l10n.chatConversationInfo,
-                icon: const Icon(Icons.info_outline_rounded),
-              ),
-            ),
         ],
+      ),
+    );
+    if (onOpenProfile != null || onInfo == null) return bar;
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        behavior: HitTestBehavior.opaque,
+        onTap: onInfo,
+        child: bar,
       ),
     );
   }

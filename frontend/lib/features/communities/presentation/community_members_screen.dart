@@ -18,9 +18,16 @@ import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
 class CommunityMembersScreen extends ConsumerStatefulWidget {
-  const CommunityMembersScreen({required this.conversation, super.key});
+  const CommunityMembersScreen({
+    required this.conversation,
+    this.promptToAdd = false,
+    super.key,
+  });
 
   final CommunityConversation conversation;
+
+  /// Opens the add-member dialog as soon as the list has loaded.
+  final bool promptToAdd;
 
   @override
   ConsumerState<CommunityMembersScreen> createState() =>
@@ -40,6 +47,11 @@ class _CommunityMembersScreenState
   void initState() {
     super.initState();
     unawaited(_load());
+    if (widget.promptToAdd && widget.conversation.canManage) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_addMember());
+      });
+    }
   }
 
   Future<void> _load() async {

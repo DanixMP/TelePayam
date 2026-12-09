@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+import 'package:university_messenger/core/media/media_thumbnail.dart';
 import 'package:university_messenger/core/widgets/app_dialog.dart';
 import 'package:university_messenger/features/communities/data/community_api.dart';
 import 'package:university_messenger/features/communities/domain/community_models.dart';
@@ -79,29 +80,69 @@ class CommunityAvatar extends StatelessWidget {
   const CommunityAvatar({
     required this.conversation,
     this.radius = 24,
+    this.openInViewer = false,
     super.key,
   });
 
   final CommunityConversation conversation;
   final double radius;
+  final bool openInViewer;
 
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return CircleAvatar(
+    return ContactAvatar(
+      id: conversation.avatarId,
       radius: radius,
-      backgroundColor: conversation.isProfessorChannel
-          ? scheme.tertiaryContainer
-          : scheme.primaryContainer,
-      foregroundColor: conversation.isProfessorChannel
-          ? scheme.onTertiaryContainer
-          : scheme.onPrimaryContainer,
-      child: Icon(
-        conversation.isProfessorChannel
-            ? Icons.school_rounded
-            : conversation.type == CommunityType.group
-            ? Icons.groups_rounded
-            : Icons.campaign_rounded,
+      openInViewer: openInViewer,
+      fallback: CircleAvatar(
+        radius: radius,
+        backgroundColor: conversation.isProfessorChannel
+            ? scheme.tertiaryContainer
+            : scheme.primaryContainer,
+        foregroundColor: conversation.isProfessorChannel
+            ? scheme.onTertiaryContainer
+            : scheme.onPrimaryContainer,
+        child: Icon(
+          conversation.isProfessorChannel
+              ? Icons.school_rounded
+              : conversation.type == CommunityType.group
+              ? Icons.groups_rounded
+              : Icons.campaign_rounded,
+        ),
+      ),
+    );
+  }
+}
+
+/// Small pill shown next to an owner or an administrator.
+class CommunityRoleBadge extends StatelessWidget {
+  const CommunityRoleBadge({required this.role, super.key});
+
+  final CommunityMemberRole role;
+
+  @override
+  Widget build(BuildContext context) {
+    if (role != CommunityMemberRole.owner &&
+        role != CommunityMemberRole.admin) {
+      return const SizedBox.shrink();
+    }
+    final scheme = Theme.of(context).colorScheme;
+    final owner = role == CommunityMemberRole.owner;
+    final color = owner ? scheme.primary : scheme.tertiary;
+    final l10n = context.l10n;
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.14),
+        borderRadius: BorderRadius.circular(999),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        child: Text(
+          owner ? l10n.communityOwnerRole : l10n.communityAdminRole,
+          style: Theme.of(context).textTheme.labelMedium
+              ?.copyWith(color: color, fontWeight: FontWeight.w600),
+        ),
       ),
     );
   }
