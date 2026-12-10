@@ -328,41 +328,27 @@ void main() {
     await tester.tap(cancelReply);
     await tester.pumpAndSettle();
 
-    final sentRow = find
-        .ancestor(
-          of: sentBubble,
-          matching: find.byWidgetPredicate(
-            (widget) => widget is Column && widget.key is GlobalKey,
-          ),
-        )
-        .first;
-    final addReaction = find.descendant(
-      of: sentRow,
-      matching: find.byType(PopupMenuButton<String>),
-    );
-    expect(
-      tester.getTopLeft(addReaction).dy,
-      greaterThan(tester.getBottomLeft(sentBubble).dy),
-    );
-    await tester.tap(addReaction);
+    Future<void> react(String emoji) async {
+      await tester.tap(
+        sentBubble,
+        kind: PointerDeviceKind.mouse,
+        buttons: kSecondaryMouseButton,
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(emoji));
+      await tester.pumpAndSettle();
+    }
+
+    await react('🔥');
+    expect(find.text('\u2068🔥 1\u2069'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel(english.chatRemoveReaction('🔥')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('🎉'));
-    await tester.pumpAndSettle();
-    expect(find.text('\u2068🎉 1\u2069'), findsOneWidget);
-    await tester.tap(find.byTooltip(english.chatRemoveReaction('🎉')));
-    await tester.pumpAndSettle();
-    expect(find.text('\u2068🎉 1\u2069'), findsNothing);
-    await tester.tap(addReaction);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('❤️'));
-    await tester.pumpAndSettle();
+    expect(find.text('\u2068🔥 1\u2069'), findsNothing);
+    await react('❤️');
     expect(find.text('\u2068❤️ 1\u2069'), findsOneWidget);
-    await tester.tap(addReaction);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('🎉'));
-    await tester.pumpAndSettle();
+    await react('🔥');
     expect(find.text('\u2068❤️ 1\u2069'), findsNothing);
-    expect(find.text('\u2068🎉 1\u2069'), findsOneWidget);
+    expect(find.text('\u2068🔥 1\u2069'), findsOneWidget);
 
     await tester.drag(sentBubble, const Offset(100, 0));
     await tester.pumpAndSettle();
@@ -403,8 +389,8 @@ void main() {
     await toPersian;
     expect(Directionality.of(tester.element(input)), TextDirection.rtl);
     expectBubbleSides('مجموعهٔ تمرین‌ها را بارگذاری کردم.', TextDirection.rtl);
-    final l10n = tester.element(addReaction).l10n;
-    final reaction = find.byTooltip(l10n.chatRemoveReaction('🎉'));
+    final l10n = tester.element(sentBubble).l10n;
+    final reaction = find.bySemanticsLabel(l10n.chatRemoveReaction('🔥'));
     expect(reaction, findsOneWidget);
     expect(tester.getCenter(reaction).dx, greaterThan(screenWidth / 2));
     expect(
@@ -420,15 +406,21 @@ void main() {
     await tester.pumpAndSettle();
     await toEnglish;
 
-    final sent = (await database.select(database.messages).get()).singleWhere(
-      (item) => item.body == 'I can join after class.',
-    );
+    // Direct repository/database calls run in real async (like the other
+    // repository calls in this test); mixing them into fake async after the
+    // message menu has opened can deadlock drift's internal locks.
+    final sent = (await tester.runAsync(
+      () => database.select(database.messages).get(),
+    ))!.singleWhere((item) => item.body == 'I can join after class.');
     await tester.tap(sentBubble);
     await tester.pumpAndSettle();
     await tester.tap(actionPin);
     await tester.pumpAndSettle();
-    expect((await chats.watchPinned('demo-study').first).single.id, sent.id);
-    await chats.setPinned('study-2', true);
+    final pins = (await tester.runAsync(
+      () => chats.watchPinned('demo-study').first,
+    ))!;
+    expect(pins.single.id, sent.id);
+    await tester.runAsync(() => chats.setPinned('study-2', true));
     await tester.pumpAndSettle();
     final pinBanner = find.byTooltip('Pinned messages');
     expect(pinBanner, findsOneWidget);
@@ -446,13 +438,13 @@ void main() {
       findsOneWidget,
     );
 
-    await chats.setPinned('study-2', false);
+    await tester.runAsync(() => chats.setPinned('study-2', false));
     await tester.pumpAndSettle();
     expect(
       find.text('Yes, after the 2 PM lecture works for me.'),
       findsNothing,
     );
-    await chats.deleteMessage(sent.id);
+    await tester.runAsync(() => chats.deleteMessage(sent.id));
     await tester.pumpAndSettle();
     expect(find.text('I can join after class.'), findsNothing);
     expect(find.text('No pinned messages'), findsOneWidget);

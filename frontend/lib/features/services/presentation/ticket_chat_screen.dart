@@ -265,7 +265,12 @@ class _TicketBubble extends StatelessWidget {
           children: [
             Directionality(
               textDirection: _textDirection(message.body),
-              child: Text(message.body),
+              child: Text(
+                message.body,
+                style: TextStyle(
+                  color: ChatBackdrop.bubbleForeground(context, mine: mine),
+                ),
+              ),
             ),
             if (message.attachmentId != null) ...[
               const SizedBox(height: 8),

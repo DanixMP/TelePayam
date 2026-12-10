@@ -129,7 +129,12 @@ void main() {
     );
     expect(find.textContaining('+989121234599'), findsNothing);
     final otp = tester.widget<EditableText>(find.byType(EditableText));
-    expect(otp.textDirection, TextDirection.ltr);
+    // EditableText.textDirection is nullable on current SDKs; the field
+    // inherits LTR from its Directionality ancestor.
+    expect(
+      Directionality.of(tester.element(find.byType(EditableText))),
+      TextDirection.ltr,
+    );
     expect(otp.autofillHints, contains(AutofillHints.oneTimeCode));
 
     await _tapText(tester, 'تأیید و ادامه');

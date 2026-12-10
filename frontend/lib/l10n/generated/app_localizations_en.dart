@@ -859,6 +859,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeClassic => 'Classic';
 
   @override
+  String get themeTelegramLight => 'Telegram Light';
+
+  @override
+  String get themeTelegramDark => 'Telegram Dark';
+
+  @override
   String get themeOledDark => 'OLED Dark';
 
   @override
@@ -884,6 +890,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get oledLightModeDescription => 'OLED Light always uses light mode.';
+
+  @override
+  String get telegramLightModeDescription =>
+      'Telegram Light always uses light mode.';
+
+  @override
+  String get telegramDarkModeDescription =>
+      'Telegram Dark always uses dark mode.';
 
   @override
   String get displayMode => 'Display mode';
@@ -940,6 +954,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get close => 'Close';
+
+  @override
+  String get confirm => 'Confirm';
 
   @override
   String get dismiss => 'Dismiss';
@@ -1450,6 +1467,44 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatPinnedMessages => 'Pinned messages';
+
+  @override
+  String get chatArchived => 'Archived';
+
+  @override
+  String get chatArchive => 'Archive chat';
+
+  @override
+  String get chatUnarchive => 'Unarchive chat';
+
+  @override
+  String get chatClearHistory => 'Clear history';
+
+  @override
+  String get chatDeleteChat => 'Delete chat';
+
+  @override
+  String get chatLeaveChat => 'Leave chat';
+
+  @override
+  String get chatArchiveConfirm =>
+      'Archive this chat? It will be moved to archived chats.';
+
+  @override
+  String get chatUnarchiveConfirm =>
+      'Unarchive this chat? It will be moved back to your chats.';
+
+  @override
+  String get chatClearHistoryConfirm =>
+      'Clear all messages in this chat? This cannot be undone.';
+
+  @override
+  String get chatDeleteChatConfirm =>
+      'Delete this chat? This cannot be undone.';
+
+  @override
+  String get chatLeaveChatConfirm =>
+      'Leave this chat? You will no longer receive messages.';
 
   @override
   String get chatForwardedMessage => 'Forwarded message';

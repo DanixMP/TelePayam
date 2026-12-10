@@ -122,10 +122,13 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
             Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 12, 10),
               child: Text(
-                switch (fixedBrightness) {
-                  Brightness.dark => l10n.oledModeDescription,
-                  Brightness.light => l10n.oledLightModeDescription,
-                  null => l10n.systemThemeDescription,
+                switch (settings.themePreset) {
+                  ThemePreset.telegramLight =>
+                    l10n.telegramLightModeDescription,
+                  ThemePreset.telegramDark => l10n.telegramDarkModeDescription,
+                  ThemePreset.oledDark => l10n.oledModeDescription,
+                  ThemePreset.oledLight => l10n.oledLightModeDescription,
+                  _ => l10n.systemThemeDescription,
                 },
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -198,6 +201,8 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
 String themePresetLabel(AppLocalizations l10n, ThemePreset preset) =>
     switch (preset) {
       ThemePreset.classic => l10n.themeClassic,
+      ThemePreset.telegramLight => l10n.themeTelegramLight,
+      ThemePreset.telegramDark => l10n.themeTelegramDark,
       ThemePreset.oledDark => l10n.themeOledDark,
       ThemePreset.oledLight => l10n.themeOledLight,
       ThemePreset.grayTones => l10n.themeGrayTones,
@@ -349,7 +354,6 @@ class _ChatPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final colors = Theme.of(context).colorScheme;
     Widget bubble(String message, {required bool mine}) => Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
@@ -366,7 +370,7 @@ class _ChatPreview extends StatelessWidget {
         child: Text(
           message,
           style: TextStyle(
-            color: mine ? colors.onPrimaryContainer : colors.onSurface,
+            color: ChatBackdrop.bubbleForeground(context, mine: mine),
           ),
         ),
       ),

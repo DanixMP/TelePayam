@@ -199,6 +199,7 @@ class ConversationMember(Base, TimestampMixin):
     admin_rights: Mapped[dict] = mapped_column(JSON, default=dict)
     last_read_seq: Mapped[int] = mapped_column(BigInteger, default=0)
     muted_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    archived_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
     conversation: Mapped[Conversation] = relationship(back_populates="members")

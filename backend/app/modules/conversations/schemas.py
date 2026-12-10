@@ -36,6 +36,7 @@ class ConversationOut(ORMModel):
     peer_is_online: bool = False
     peer_last_seen: datetime | None = None
     under_review: bool = False
+    archived_at: datetime | None = None
 
 
 class DmCreate(BaseModel):
@@ -112,6 +113,14 @@ class ConversationMemberOut(BaseModel):
 class ReviewState(BaseModel):
     under_review: bool
     started_at: datetime | None = None
+
+
+class ArchiveConversation(BaseModel):
+    archive: bool
+
+
+class ClearHistory(BaseModel):
+    confirm: bool
 
 
 class ResolveOut(BaseModel):

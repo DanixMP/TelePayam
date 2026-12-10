@@ -134,6 +134,14 @@ void main() {
         await legacy.customStatement(
           'ALTER TABLE cached_users DROP COLUMN profile_details',
         );
+        for (final column in ['my_reaction', 'reaction_version']) {
+          await legacy.customStatement(
+            'ALTER TABLE messages DROP COLUMN $column',
+          );
+        }
+        await legacy.customStatement(
+          'ALTER TABLE conversations DROP COLUMN archived_at',
+        );
         await legacy.customStatement('PRAGMA user_version = 4');
       } finally {
         await legacy.close();
@@ -199,6 +207,14 @@ void main() {
         await legacy.customStatement(
           'ALTER TABLE cached_users DROP COLUMN profile_details',
         );
+        for (final column in ['my_reaction', 'reaction_version']) {
+          await legacy.customStatement(
+            'ALTER TABLE messages DROP COLUMN $column',
+          );
+        }
+        await legacy.customStatement(
+          'ALTER TABLE conversations DROP COLUMN archived_at',
+        );
         await legacy.customStatement('PRAGMA user_version = 6');
       } finally {
         await legacy.close();
@@ -215,7 +231,7 @@ void main() {
             .customSelect('PRAGMA user_version')
             .getSingle()
             .then((row) => row.read<int>('user_version')),
-        7,
+        9,
       );
 
       final updated = Account.fromJson({
@@ -510,72 +526,88 @@ void main() {
     },
   );
 
-  test('newer reaction snapshots survive stale history and shared edits', () async {
-    const chatId = 'demo-study';
-    const messageId = 'study-3';
-    final api = _ControlledChatApi()..listResponse.complete([]);
-    final realtime = _TestRealtime();
-    final synced = LocalFirstChatRepository(
-      database: database,
-      accountId: () => 'demo-user',
-      api: api,
-      realtime: realtime,
-    );
-    addTearDown(realtime.dispose);
-    addTearDown(synced.dispose);
-    await synced.initialize();
+  test(
+    'newer reaction snapshots survive stale history and shared edits',
+    () async {
+      const chatId = 'demo-study';
+      const messageId = 'study-3';
+      final api = _ControlledChatApi()..listResponse.complete([]);
+      final realtime = _TestRealtime();
+      final synced = LocalFirstChatRepository(
+        database: database,
+        accountId: () => 'demo-user',
+        api: api,
+        realtime: realtime,
+      );
+      addTearDown(realtime.dispose);
+      addTearDown(synced.dispose);
+      await synced.initialize();
 
-    Stream<ChatMessage> current() => synced.watchMessages(chatId).map(
-      (items) => items.singleWhere((item) => item.id == messageId),
-    );
+      Stream<ChatMessage> current() => synced
+          .watchMessages(chatId)
+          .map((items) => items.singleWhere((item) => item.id == messageId));
 
-    const initial = {
-      'id': messageId,
-      'conversation_id': chatId,
-      'seq': 3,
-      'sender_id': 'student-2',
-      'body': 'Practice set',
-      'created_at': '2025-01-02T10:00:00Z',
-      'reactions': {'🎉': 1},
-      'reaction_version': 2,
-      'my_reaction': '🎉',
-    };
-    realtime.emitPayload('msg.reactions', initial);
-    expect((await current().firstWhere((item) => item.reactionVersion == 2)).myReaction, '🎉');
+      const initial = {
+        'id': messageId,
+        'conversation_id': chatId,
+        'seq': 3,
+        'sender_id': 'student-2',
+        'body': 'Practice set',
+        'created_at': '2025-01-02T10:00:00Z',
+        'reactions': {'🎉': 1},
+        'reaction_version': 2,
+        'my_reaction': '🎉',
+      };
+      realtime.emitPayload('msg.reactions', initial);
+      expect(
+        (await current().firstWhere((item) => item.reactionVersion == 2))
+            .myReaction,
+        '🎉',
+      );
 
-    final sharedEdit = <String, dynamic>{
-      ...initial,
-      'body': 'Updated practice set',
-      'edited_at': '2025-01-02T11:00:00Z',
-      'reactions': {'🎉': 2},
-      'reaction_version': 3,
-    }..remove('my_reaction');
-    realtime.emitPayload('msg.edited', sharedEdit);
-    final edited = await current().firstWhere((item) => item.body == 'Updated practice set');
-    expect(edited.myReaction, '🎉');
-    expect(edited.reactionVersion, 2);
+      final sharedEdit = <String, dynamic>{
+        ...initial,
+        'body': 'Updated practice set',
+        'edited_at': '2025-01-02T11:00:00Z',
+        'reactions': {'🎉': 2},
+        'reaction_version': 3,
+      }..remove('my_reaction');
+      realtime.emitPayload('msg.edited', sharedEdit);
+      final edited = await current().firstWhere(
+        (item) => item.body == 'Updated practice set',
+      );
+      expect(edited.myReaction, '🎉');
+      expect(edited.reactionVersion, 2);
 
-    realtime.emitPayload('msg.reactions', {...sharedEdit, 'my_reaction': '🎉'});
-    final latest = await current().firstWhere((item) => item.reactionVersion == 3);
-    expect(latest.reactions, {'🎉': 2});
+      realtime.emitPayload('msg.reactions', {
+        ...sharedEdit,
+        'my_reaction': '🎉',
+      });
+      final latest = await current().firstWhere(
+        (item) => item.reactionVersion == 3,
+      );
+      expect(latest.reactions, {'🎉': 2});
 
-    api.messages = [ChatMessage.fromJson(initial)];
-    await synced.loadRecentMessages(chatId);
-    final afterHistory = await current().first;
-    expect(afterHistory.reactions, {'🎉': 2});
-    expect(afterHistory.myReaction, '🎉');
-    expect(afterHistory.body, 'Updated practice set');
+      api.messages = [ChatMessage.fromJson(initial)];
+      await synced.loadRecentMessages(chatId);
+      final afterHistory = await current().first;
+      expect(afterHistory.reactions, {'🎉': 2});
+      expect(afterHistory.myReaction, '🎉');
+      expect(afterHistory.body, 'Updated practice set');
 
-    realtime.emitPayload('msg.reactions', {
-      ...sharedEdit,
-      'reaction_version': 4,
-      'reactions': {'🎉': 1},
-      'my_reaction': null,
-    });
-    final removed = await current().firstWhere((item) => item.reactionVersion == 4);
-    expect(removed.myReaction, isNull);
-    expect(removed.reactions, {'🎉': 1});
-  });
+      realtime.emitPayload('msg.reactions', {
+        ...sharedEdit,
+        'reaction_version': 4,
+        'reactions': {'🎉': 1},
+        'my_reaction': null,
+      });
+      final removed = await current().firstWhere(
+        (item) => item.reactionVersion == 4,
+      );
+      expect(removed.myReaction, isNull);
+      expect(removed.reactions, {'🎉': 1});
+    },
+  );
 
   test(
     'latest generated preview follows locale before and after sending',
@@ -744,6 +776,39 @@ void main() {
     expect(await database.select(database.savedGifs).get(), isEmpty);
     expect(await database.select(database.serviceRequests).get(), isEmpty);
   });
+
+  test('archives and unarchives a conversation locally', () async {
+    await repository.archiveConversation('demo-study', true);
+    var study = (await repository.watchConversations().first).firstWhere(
+      (item) => item.id == 'demo-study',
+    );
+    expect(study.archivedAt, isNotNull);
+
+    await repository.archiveConversation('demo-study', false);
+    study = (await repository.watchConversations().first).firstWhere(
+      (item) => item.id == 'demo-study',
+    );
+    expect(study.archivedAt, isNull);
+  });
+
+  test('clearing history drops messages, preview and unread count', () async {
+    await repository.clearHistory('demo-study');
+    expect(await repository.watchMessages('demo-study').first, isEmpty);
+    final study = (await repository.watchConversations().first).firstWhere(
+      (item) => item.id == 'demo-study',
+    );
+    expect(study.lastMessageSequence, isNull);
+    expect(study.lastMessageBody, isNull);
+    expect(study.lastMessageType, isNull);
+    expect(study.unreadCount, 0);
+  });
+
+  test('deleting a conversation removes it and its messages', () async {
+    await repository.deleteConversation('demo-study');
+    final conversations = await repository.watchConversations().first;
+    expect(conversations.any((item) => item.id == 'demo-study'), isFalse);
+    expect(await repository.watchMessages('demo-study').first, isEmpty);
+  });
 }
 
 class _ControlledChatApi implements ChatApi {
@@ -822,9 +887,9 @@ class _TestRealtime extends RealtimeClient {
   Future<void> connect() async {}
 
   void emit(String type, ChatMessage message) => emitPayload(type, {
-      'conv': message.conversationId,
-      'id': message.id,
-      'seq': message.sequence,
+    'conv': message.conversationId,
+    'id': message.id,
+    'seq': message.sequence,
   });
 
   void emitPayload(String type, Map<String, dynamic> data) =>

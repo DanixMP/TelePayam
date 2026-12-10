@@ -1286,6 +1286,7 @@ class LocalFirstChatRepository implements ChatRepository {
         lastReadSequence: Value(item.lastReadSequence),
         isProfessorChannel: Value(item.isProfessorChannel),
         underReview: Value(item.underReview),
+        archivedAt: Value(item.archivedAt?.millisecondsSinceEpoch),
         updatedAt: item.updatedAt.millisecondsSinceEpoch,
       );
 
@@ -1342,6 +1343,9 @@ class LocalFirstChatRepository implements ChatRepository {
           : preview?.editedAt,
       isProfessorChannel: row.isProfessorChannel,
       underReview: row.underReview,
+      archivedAt: row.archivedAt != null
+          ? DateTime.fromMillisecondsSinceEpoch(row.archivedAt!)
+          : null,
       updatedAt:
           (pendingRow == null ? null : preview?.createdAt) ??
           DateTime.fromMillisecondsSinceEpoch(row.updatedAt),
@@ -1534,6 +1538,85 @@ class LocalFirstChatRepository implements ChatRepository {
       (_) => random.nextInt(16).toRadixString(16),
     ).join();
     return '${DateTime.now().microsecondsSinceEpoch}-$suffix';
+  }
+
+  @override
+  Future<void> archiveConversation(String conversationId, bool archive) async {
+    final api = _api;
+    if (api != null && !_demoMode) {
+      await api.archiveConversation(conversationId, archive);
+      await refreshConversations();
+      return;
+    }
+    await (_database.update(
+      _database.conversations,
+    )..where((row) => row.id.equals(conversationId))).write(
+      ConversationsCompanion(
+        archivedAt: Value(
+          archive ? DateTime.now().millisecondsSinceEpoch : null,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Future<void> clearHistory(String conversationId) async {
+    final api = _api;
+    if (api != null && !_demoMode) {
+      await api.clearHistory(conversationId);
+    }
+    await (_database.delete(
+      _database.messages,
+    )..where((row) => row.conversationId.equals(conversationId))).go();
+    final existing = await (_database.select(
+      _database.conversations,
+    )..where((row) => row.id.equals(conversationId))).getSingleOrNull();
+    await (_database.update(
+      _database.conversations,
+    )..where((row) => row.id.equals(conversationId))).write(
+      ConversationsCompanion(
+        lastMessageSequence: const Value(null),
+        lastMessageBody: const Value(null),
+        lastMessageType: const Value(null),
+        lastMessageAt: const Value(null),
+        lastMessageEditedAt: const Value(null),
+        lastReadSequence: Value(existing?.lastSequence ?? 0),
+      ),
+    );
+    _peerReadSequences.remove(conversationId);
+    if (api != null && !_demoMode) await refreshConversations();
+  }
+
+  @override
+  Future<void> deleteConversation(String conversationId) async {
+    final api = _api;
+    if (api != null && !_demoMode) {
+      await api.deleteConversation(conversationId);
+    }
+    await (_database.delete(
+      _database.conversations,
+    )..where((row) => row.id.equals(conversationId))).go();
+    await (_database.delete(
+      _database.messages,
+    )..where((row) => row.conversationId.equals(conversationId))).go();
+    _peerMetadata.remove(conversationId);
+    _peerReadSequences.remove(conversationId);
+  }
+
+  @override
+  Future<void> leaveConversation(String conversationId) async {
+    final api = _api;
+    if (api != null && !_demoMode) {
+      await api.leaveConversation(conversationId);
+    }
+    await (_database.delete(
+      _database.conversations,
+    )..where((row) => row.id.equals(conversationId))).go();
+    await (_database.delete(
+      _database.messages,
+    )..where((row) => row.conversationId.equals(conversationId))).go();
+    _peerMetadata.remove(conversationId);
+    _peerReadSequences.remove(conversationId);
   }
 
   @override

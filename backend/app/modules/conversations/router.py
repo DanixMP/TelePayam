@@ -2,7 +2,7 @@ from datetime import UTC
 from uuid import UUID
 
 from fastapi import APIRouter, Response
-from sqlalchemy import and_, case, func, not_, select
+from sqlalchemy import and_, case, delete, func, not_, select
 
 from app.core.config import get_settings
 from app.core.deps import ActiveUser, Db
@@ -25,7 +25,9 @@ from app.modules.common import PresenceUserPublic
 from app.modules.conversations import service
 from app.modules.conversations.schemas import (
     AddMember,
+    ArchiveConversation,
     ChannelCreate,
+    ClearHistory,
     ConversationMemberOut,
     ConversationOut,
     ConversationSettingsUpdate,
@@ -102,6 +104,7 @@ async def conversation_out(
         "last_read_seq": member.last_read_seq if member else 0,
         "peer_last_read_seq": await peer_last_read_seq(db, conversation.id, member),
         "under_review": bool(await active_review(db, conversation.id)) if member else False,
+        "archived_at": member.archived_at if member else None,
     }
     if member and conversation.type == ConversationType.DM:
         peer = await dm_peer(db, conversation.id, member.user_id)
@@ -486,10 +489,61 @@ async def leave_conversation(conversation_id: UUID, db: Db, user: ActiveUser) ->
     return Response(status_code=204)
 
 
+@router.patch("/{conversation_id}/archive", response_model=ConversationOut)
+async def archive_conversation(
+    conversation_id: UUID, payload: ArchiveConversation, db: Db, user: ActiveUser
+):
+    conversation, member = await require_conversation(db, user, conversation_id, "read")
+    if member is None:
+        raise AppError(403, "forbidden", "Only members can archive a conversation")
+    from app.core.security import utcnow
+
+    if payload.archive:
+        if member.archived_at is not None:
+            raise AppError(409, "already_archived", "Conversation is already archived")
+        member.archived_at = utcnow()
+    else:
+        if member.archived_at is None:
+            raise AppError(409, "not_archived", "Conversation is not archived")
+        member.archived_at = None
+    await db.commit()
+    await db.refresh(member)
+    return await conversation_out(db, conversation, member)
+
+
+@router.post("/{conversation_id}/clear-history", status_code=204)
+async def clear_history(
+    conversation_id: UUID, payload: ClearHistory, db: Db, user: ActiveUser
+) -> Response:
+    if not payload.confirm:
+        raise AppError(400, "confirmation_required", "Confirmation required to clear history")
+    conversation, member = await require_conversation(db, user, conversation_id, "read")
+    if member is None:
+        raise AppError(403, "forbidden", "Only members can clear conversation history")
+    if conversation.type != ConversationType.DM.value and member.role not in {
+        MemberRole.OWNER.value,
+        MemberRole.ADMIN.value,
+    }:
+        raise AppError(403, "forbidden", "Only owner or admin can clear conversation history")
+    from app.db.models import Message
+
+    # Destructive: removes every message in the conversation. The sequence
+    # cursor is intentionally left untouched so future messages stay monotonic.
+    await db.execute(
+        delete(Message).where(Message.conversation_id == conversation_id)
+    )
+    await db.commit()
+    return Response(status_code=204)
+
+
 @router.delete("/{conversation_id}", status_code=204)
 async def delete_conversation(conversation_id: UUID, db: Db, user: ActiveUser) -> Response:
-    conversation, member = await require_conversation(db, user, conversation_id, "manage")
-    if member.role != MemberRole.OWNER.value or conversation.type == ConversationType.DM.value:
+    conversation, member = await require_conversation(db, user, conversation_id, "read")
+    if member is None:
+        raise AppError(403, "forbidden", "Only members can delete a conversation")
+    # Either participant may delete a direct-message thread; groups and channels
+    # require owner rights so a member cannot destroy shared history.
+    if conversation.type != ConversationType.DM.value and member.role != MemberRole.OWNER.value:
         raise AppError(403, "forbidden", "Only the owner can delete this conversation")
     await db.delete(conversation)
     await db.commit()
