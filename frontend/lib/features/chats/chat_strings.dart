@@ -75,3 +75,9 @@ String? _demoBody(AppLocalizations l10n, String id) => switch (id) {
   'sara-preview' => l10n.chatDemoSaraPreview,
   _ => null,
 };
+
+/// Shown in place of the composer for people who cannot post in a channel.
+String channelReadOnlyNotice(AppLocalizations l10n) =>
+    l10n.localeName.startsWith('fa')
+    ? 'شما اجازه ارسال پیام در این کانال را ندارید.'
+    : 'You do not have permission to send messages in this channel.';
