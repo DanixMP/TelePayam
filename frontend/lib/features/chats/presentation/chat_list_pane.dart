@@ -5,6 +5,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/media/media_thumbnail.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_dialog.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/app_tabs.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
@@ -80,6 +81,48 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
     super.dispose();
   }
 
+  Future<void> _openArchived(List<ChatConversation> archived) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      showDragHandle: true,
+      isScrollControlled: true,
+      builder: (sheetContext) => SafeArea(
+        child: SizedBox(
+          height: MediaQuery.sizeOf(sheetContext).height * 0.6,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
+                child: Text(
+                  context.l10n.chatArchived,
+                  style: Theme.of(sheetContext).textTheme.titleMedium
+                      ?.copyWith(fontWeight: FontWeight.w700),
+                ),
+              ),
+              Expanded(
+                child: ListView.builder(
+                  itemCount: archived.length,
+                  itemBuilder: (context, index) {
+                    final item = archived[index];
+                    return _ConversationTile(
+                      conversation: item,
+                      selected: false,
+                      onTap: () {
+                        Navigator.of(sheetContext).pop();
+                        widget.onSelected(item.id);
+                      },
+                    );
+                  },
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
@@ -99,10 +142,20 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
         error: (_, _) =>
             _ListNotice(icon: Icons.cloud_off_rounded, title: l10n.syncError),
         data: (items) {
-          final list = category == null || category == ChatCategory.all
-              ? items
-              : items.where(category.matches).toList();
-          if (list.isEmpty) {
+          final archived = items
+              .where((item) => item.archivedAt != null)
+              .toList(growable: false);
+          final visible = items
+              .where((item) => item.archivedAt == null)
+              .where(
+                category == null || category == ChatCategory.all
+                    ? (_) => true
+                    : category.matches,
+              )
+              .toList(growable: false);
+          final showArchived =
+              category == ChatCategory.all && archived.isNotEmpty;
+          if (visible.isEmpty && !showArchived) {
             final (title, body) =
                 category?.emptyMessage(l10n) ?? (l10n.noSearchResults, null);
             return _ListNotice(
@@ -113,6 +166,7 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
               body: body,
             );
           }
+          final headerCount = showArchived ? 1 : 0;
           return RefreshIndicator(
             onRefresh: ref.read(chatRepositoryProvider).refreshConversations,
             child: ListView.builder(
@@ -122,9 +176,15 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
               // Adjacent pages can be visible at the same time.
               primary: category == null ? null : false,
               physics: const AlwaysScrollableScrollPhysics(),
-              itemCount: list.length,
+              itemCount: visible.length + headerCount,
               itemBuilder: (context, index) {
-                final item = list[index];
+                if (showArchived && index == 0) {
+                  return _ArchivedRow(
+                    count: archived.length,
+                    onTap: () => _openArchived(archived),
+                  );
+                }
+                final item = visible[index - headerCount];
                 return _ConversationTile(
                   conversation: item,
                   selected: widget.selectedConversationId == item.id,
@@ -299,7 +359,7 @@ class _ChatCategoryBar extends StatelessWidget {
   );
 }
 
-class _ConversationTile extends StatelessWidget {
+class _ConversationTile extends ConsumerWidget {
   const _ConversationTile({
     required this.conversation,
     required this.selected,
@@ -311,101 +371,320 @@ class _ConversationTile extends StatelessWidget {
   final VoidCallback onTap;
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    return AppActionRow(
-      selected: selected,
-      showCheck: false,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      leading:
-          conversation.type == ConversationType.dm &&
-              conversation.peerId != null
-          ? PresenceAvatar(
-              userId: conversation.peerId!,
-              id: conversation.avatarId,
-              isOnline: conversation.peerIsOnline,
-              radius: 27,
-              fallback: CircleAvatar(
-                radius: 27,
-                backgroundColor: _avatarColor(conversation.id, scheme),
-                child: const Icon(Icons.person_rounded, color: Colors.white),
-              ),
-            )
-          : ContactAvatar(
-              id: conversation.avatarId,
-              radius: 27,
-              fallback: CircleAvatar(
-                radius: 27,
-                backgroundColor: _avatarColor(conversation.id, scheme),
-                child: Icon(switch (conversation.type) {
-                  ConversationType.channel => Icons.campaign_rounded,
-                  ConversationType.group => Icons.group_rounded,
-                  ConversationType.dm => Icons.person_rounded,
-                }, color: Colors.white),
+    final isDm =
+        conversation.type == ConversationType.dm &&
+        !conversation.isSavedMessages;
+    final isGroup = conversation.type == ConversationType.group;
+    final isChannel = conversation.type == ConversationType.channel;
+    final isAdmin =
+        conversation.myRole == 'owner' || conversation.myRole == 'admin';
+    final canDeleteChat =
+        isDm ||
+        ((isGroup || isChannel) &&
+            conversation.myRole == 'owner' &&
+            !conversation.isProfessorChannel);
+    final canClearHistory =
+        canDeleteChat || conversation.isSavedMessages || isAdmin;
+    final canLeave =
+        (isGroup || isChannel) &&
+        !conversation.isProfessorChannel &&
+        conversation.myRole != 'owner';
+    final canArchive = !conversation.isSavedMessages;
+
+    Future<void> showContextMenu(Offset position) async {
+      final overlay =
+          Overlay.of(context).context.findRenderObject()! as RenderBox;
+      final result = await showMenu<String>(
+        context: context,
+        position: RelativeRect.fromRect(
+          Rect.fromLTWH(position.dx, position.dy, 0, 0),
+          Offset.zero & overlay.size,
+        ),
+        items: [
+          if (canArchive && conversation.archivedAt == null)
+            PopupMenuItem<String>(
+              value: 'archive',
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 12,
+                children: [
+                  const Icon(Icons.archive_outlined, size: 20),
+                  Text(l10n.chatArchive),
+                ],
               ),
             ),
-      title: Row(
-        children: [
-          Expanded(
-            child: Text(
-              chatTitle(l10n, conversation),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700),
+          if (canArchive && conversation.archivedAt != null)
+            PopupMenuItem<String>(
+              value: 'unarchive',
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 12,
+                children: [
+                  const Icon(Icons.unarchive_outlined, size: 20),
+                  Text(l10n.chatUnarchive),
+                ],
+              ),
             ),
-          ),
-          if (conversation.isProfessorChannel) ...[
-            const SizedBox(width: 4),
-            Icon(Icons.verified_rounded, size: 17, color: scheme.primary),
-          ],
+          if (canClearHistory)
+            PopupMenuItem<String>(
+              value: 'clear_history',
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 12,
+                children: [
+                  const Icon(Icons.delete_sweep_outlined, size: 20),
+                  Text(l10n.chatClearHistory),
+                ],
+              ),
+            ),
+          if (canDeleteChat)
+            PopupMenuItem<String>(
+              value: 'delete_chat',
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 12,
+                children: [
+                  Icon(
+                    Icons.delete_outline_rounded,
+                    size: 20,
+                    color: scheme.error,
+                  ),
+                  Text(
+                    l10n.chatDeleteChat,
+                    style: TextStyle(color: scheme.error),
+                  ),
+                ],
+              ),
+            ),
+          if (canLeave)
+            PopupMenuItem<String>(
+              value: 'leave_chat',
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                spacing: 12,
+                children: [
+                  Icon(Icons.logout_outlined, size: 20, color: scheme.error),
+                  Text(
+                    l10n.chatLeaveChat,
+                    style: TextStyle(color: scheme.error),
+                  ),
+                ],
+              ),
+            ),
         ],
-      ),
-      subtitle: Text(
-        chatPreview(l10n, conversation) ??
-            chatTypeLabel(l10n, conversation.type),
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      trailing: SizedBox(
-        width: 64,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
+      );
+
+      if (result == null || !context.mounted) return;
+
+      final repository = ref.read(chatRepositoryProvider);
+      switch (result) {
+        case 'archive':
+          final confirmed = await _showConfirmation(
+            context,
+            l10n.chatArchiveConfirm,
+          );
+          if (confirmed) {
+            await repository.archiveConversation(conversation.id, true);
+          }
+          break;
+        case 'unarchive':
+          final confirmed = await _showConfirmation(
+            context,
+            l10n.chatUnarchiveConfirm,
+          );
+          if (confirmed) {
+            await repository.archiveConversation(conversation.id, false);
+          }
+          break;
+        case 'clear_history':
+          final confirmed = await _showConfirmation(
+            context,
+            l10n.chatClearHistoryConfirm,
+          );
+          if (confirmed) {
+            await repository.clearHistory(conversation.id);
+          }
+          break;
+        case 'delete_chat':
+          final confirmed = await _showConfirmation(
+            context,
+            l10n.chatDeleteChatConfirm,
+          );
+          if (confirmed) {
+            await repository.deleteConversation(conversation.id);
+          }
+          break;
+        case 'leave_chat':
+          final confirmed = await _showConfirmation(
+            context,
+            l10n.chatLeaveChatConfirm,
+          );
+          if (confirmed) {
+            await repository.leaveConversation(conversation.id);
+          }
+          break;
+      }
+    }
+
+    return GestureDetector(
+      onLongPress: () {
+        final box = context.findRenderObject();
+        final anchor = box is RenderBox
+            ? box.localToGlobal(box.size.center(Offset.zero))
+            : Offset.zero;
+        showContextMenu(anchor);
+      },
+      onSecondaryTapUp: (details) => showContextMenu(details.globalPosition),
+      child: AppActionRow(
+        selected: selected,
+        showCheck: false,
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        leading:
+            conversation.type == ConversationType.dm &&
+                conversation.peerId != null
+            ? PresenceAvatar(
+                userId: conversation.peerId!,
+                id: conversation.avatarId,
+                isOnline: conversation.peerIsOnline,
+                radius: 27,
+                fallback: CircleAvatar(
+                  radius: 27,
+                  backgroundColor: _avatarColor(conversation.id, scheme),
+                  child: const Icon(Icons.person_rounded, color: Colors.white),
+                ),
+              )
+            : ContactAvatar(
+                id: conversation.avatarId,
+                radius: 27,
+                fallback: CircleAvatar(
+                  radius: 27,
+                  backgroundColor: _avatarColor(conversation.id, scheme),
+                  child: Icon(switch (conversation.type) {
+                    ConversationType.channel => Icons.campaign_rounded,
+                    ConversationType.group => Icons.group_rounded,
+                    ConversationType.dm => Icons.person_rounded,
+                  }, color: Colors.white),
+                ),
+              ),
+        title: Row(
           children: [
-            if (conversation.lastMessageAt != null)
-              Text(
-                _relativeTime(context, conversation.lastMessageAt!),
+            Expanded(
+              child: Text(
+                chatTitle(l10n, conversation),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: conversation.unreadCount > 0
-                      ? scheme.primary
-                      : scheme.onSurfaceVariant,
-                ),
+                style: const TextStyle(fontWeight: FontWeight.w700),
               ),
-            const SizedBox(height: 6),
-            if (conversation.unreadCount > 0)
-              Container(
-                constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: scheme.primary,
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Text(
-                  MaterialLocalizations.of(context)
-                      .formatDecimal(conversation.unreadCount),
-                  style: TextStyle(
-                    color: scheme.onPrimary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
+            ),
+            if (conversation.isProfessorChannel) ...[
+              const SizedBox(width: 4),
+              Icon(Icons.verified_rounded, size: 17, color: scheme.primary),
+            ],
+            if (conversation.archivedAt != null) ...[
+              const SizedBox(width: 4),
+              Icon(Icons.archive_outlined, size: 17, color: scheme.outline),
+            ],
           ],
         ),
+        subtitle: Text(
+          conversation.archivedAt != null
+              ? l10n.chatArchived
+              : chatPreview(l10n, conversation) ??
+                    chatTypeLabel(l10n, conversation.type),
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        trailing: SizedBox(
+          width: 64,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (conversation.lastMessageAt != null)
+                Text(
+                  _relativeTime(context, conversation.lastMessageAt!),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                    color: conversation.unreadCount > 0
+                        ? scheme.primary
+                        : scheme.onSurfaceVariant,
+                  ),
+                ),
+              const SizedBox(height: 6),
+              if (conversation.unreadCount > 0)
+                Container(
+                  constraints: const BoxConstraints(
+                    minWidth: 22,
+                    minHeight: 22,
+                  ),
+                  padding: const EdgeInsets.symmetric(horizontal: 6),
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: scheme.primary,
+                    borderRadius: BorderRadius.circular(11),
+                  ),
+                  child: Text(
+                    MaterialLocalizations.of(context)
+                        .formatDecimal(conversation.unreadCount),
+                    style: TextStyle(
+                      color: scheme.onPrimary,
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+        onPressed: onTap,
+      ),
+    );
+  }
+
+  Future<bool> _showConfirmation(BuildContext context, String message) async {
+    final result = await showDialog<bool>(
+      context: context,
+      builder: (context) => AppDialog(
+        title: Text(context.l10n.confirm),
+        content: Text(message),
+        actions: [
+          shadcn.OutlineButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(context.l10n.cancel),
+          ),
+          shadcn.DestructiveButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(context.l10n.confirm),
+          ),
+        ],
+      ),
+    );
+    return result == true;
+  }
+}
+
+class _ArchivedRow extends StatelessWidget {
+  const _ArchivedRow({required this.count, required this.onTap});
+
+  final int count;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return AppActionRow(
+      leading: Icon(Icons.archive_outlined, color: scheme.onSurfaceVariant),
+      title: Text(
+        context.l10n.chatArchived,
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+      trailing: Text(
+        MaterialLocalizations.of(context).formatDecimal(count),
+        style: TextStyle(color: scheme.onSurfaceVariant),
       ),
       onPressed: onTap,
     );

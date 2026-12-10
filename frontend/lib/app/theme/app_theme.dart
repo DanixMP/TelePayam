@@ -306,6 +306,24 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) => switch ((
   preset,
   brightness,
 )) {
+  (ThemePreset.telegramLight, _) => const _Palette(
+    background: Color(0xFFFFFFFF),
+    card: Color(0xFFFFFFFF),
+    foreground: Color(0xFF000000),
+    mutedForeground: Color(0xFF707579),
+    primary: Color(0xFF3390EC),
+    onPrimary: Color(0xFFFFFFFF),
+    accent: Color(0xFFE8F2FD),
+  ),
+  (ThemePreset.telegramDark, _) => const _Palette(
+    background: Color(0xFF0E1621),
+    card: Color(0xFF17212B),
+    foreground: Color(0xFFF5F5F5),
+    mutedForeground: Color(0xFF708499),
+    primary: Color(0xFF6AB2F2),
+    onPrimary: Color(0xFF0E1621),
+    accent: Color(0xFF1C2A3A),
+  ),
   (ThemePreset.oledDark, _) => const _Palette(
     background: Color(0xFF000000),
     card: Color(0xFF111115),

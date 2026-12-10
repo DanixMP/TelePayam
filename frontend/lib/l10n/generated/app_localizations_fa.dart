@@ -816,6 +816,12 @@ class AppLocalizationsFa extends AppLocalizations {
   String get themeClassic => 'کلاسیک';
 
   @override
+  String get themeTelegramLight => 'تلگرام روشن';
+
+  @override
+  String get themeTelegramDark => 'تلگرام تیره';
+
+  @override
   String get themeOledDark => 'تیرهٔ OLED';
 
   @override
@@ -843,6 +849,14 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String get oledLightModeDescription =>
       'تم روشن OLED همیشه در حالت روشن نمایش داده می‌شود.';
+
+  @override
+  String get telegramLightModeDescription =>
+      'تم تلگرام روشن همیشه در حالت روشن نمایش داده می‌شود.';
+
+  @override
+  String get telegramDarkModeDescription =>
+      'تم تلگرام تیره همیشه در حالت تیره نمایش داده می‌شود.';
 
   @override
   String get displayMode => 'حالت نمایش';
@@ -899,6 +913,9 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get close => 'بستن';
+
+  @override
+  String get confirm => 'تأیید';
 
   @override
   String get dismiss => 'بستن پیام';
@@ -1402,6 +1419,44 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get chatPinnedMessages => 'پیام‌های سنجاق‌شده';
+
+  @override
+  String get chatArchived => 'بایگانی‌شده';
+
+  @override
+  String get chatArchive => 'بایگانی گفت‌وگو';
+
+  @override
+  String get chatUnarchive => 'بازگرداندن گفت‌وگو';
+
+  @override
+  String get chatClearHistory => 'پاک کردن تاریخچه';
+
+  @override
+  String get chatDeleteChat => 'حذف گفت‌وگو';
+
+  @override
+  String get chatLeaveChat => 'ترک گفت‌وگو';
+
+  @override
+  String get chatArchiveConfirm =>
+      'این گفت‌وگو بایگانی شود؟ به گفت‌وگوهای بایگانی‌شده منتقل می‌شود.';
+
+  @override
+  String get chatUnarchiveConfirm =>
+      'این گفت‌وگو از بایگانی خارج شود؟ به لیست گفت‌وگوهای شما بازمی‌گردد.';
+
+  @override
+  String get chatClearHistoryConfirm =>
+      'تمام پیام‌های این گفت‌وگو پاک شود؟ این کار قابل بازگشت نیست.';
+
+  @override
+  String get chatDeleteChatConfirm =>
+      'این گفت‌وگو حذف شود؟ این کار قابل بازگشت نیست.';
+
+  @override
+  String get chatLeaveChatConfirm =>
+      'از این گفت‌وگو خارج شوید؟ دیگر پیام دریافت نخواهید کرد.';
 
   @override
   String get chatForwardedMessage => 'پیام بازفرستاده‌شده';

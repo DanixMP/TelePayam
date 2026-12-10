@@ -218,4 +218,21 @@ class ChatApi {
         '/conversations/$conversationId/read',
         data: {'seq': sequence},
       );
+
+  Future<void> archiveConversation(String conversationId, bool archive) =>
+      _client.dio.patch<void>(
+        '/conversations/$conversationId/archive',
+        data: {'archive': archive},
+      );
+
+  Future<void> clearHistory(String conversationId) => _client.dio.post<void>(
+    '/conversations/$conversationId/clear-history',
+    data: {'confirm': true},
+  );
+
+  Future<void> deleteConversation(String conversationId) =>
+      _client.dio.delete<void>('/conversations/$conversationId');
+
+  Future<void> leaveConversation(String conversationId) =>
+      _client.dio.post<void>('/conversations/$conversationId/leave');
 }

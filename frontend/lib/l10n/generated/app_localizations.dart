@@ -1472,6 +1472,18 @@ abstract class AppLocalizations {
   /// **'Classic'**
   String get themeClassic;
 
+  /// No description provided for @themeTelegramLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram Light'**
+  String get themeTelegramLight;
+
+  /// No description provided for @themeTelegramDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram Dark'**
+  String get themeTelegramDark;
+
   /// No description provided for @themeOledDark.
   ///
   /// In en, this message translates to:
@@ -1525,6 +1537,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'OLED Light always uses light mode.'**
   String get oledLightModeDescription;
+
+  /// No description provided for @telegramLightModeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram Light always uses light mode.'**
+  String get telegramLightModeDescription;
+
+  /// No description provided for @telegramDarkModeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram Dark always uses dark mode.'**
+  String get telegramDarkModeDescription;
 
   /// No description provided for @displayMode.
   ///
@@ -1633,6 +1657,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get close;
+
+  /// No description provided for @confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get confirm;
 
   /// No description provided for @dismiss.
   ///
@@ -2539,6 +2569,72 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pinned messages'**
   String get chatPinnedMessages;
+
+  /// No description provided for @chatArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get chatArchived;
+
+  /// No description provided for @chatArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive chat'**
+  String get chatArchive;
+
+  /// No description provided for @chatUnarchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Unarchive chat'**
+  String get chatUnarchive;
+
+  /// No description provided for @chatClearHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear history'**
+  String get chatClearHistory;
+
+  /// No description provided for @chatDeleteChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete chat'**
+  String get chatDeleteChat;
+
+  /// No description provided for @chatLeaveChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave chat'**
+  String get chatLeaveChat;
+
+  /// No description provided for @chatArchiveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive this chat? It will be moved to archived chats.'**
+  String get chatArchiveConfirm;
+
+  /// No description provided for @chatUnarchiveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Unarchive this chat? It will be moved back to your chats.'**
+  String get chatUnarchiveConfirm;
+
+  /// No description provided for @chatClearHistoryConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all messages in this chat? This cannot be undone.'**
+  String get chatClearHistoryConfirm;
+
+  /// No description provided for @chatDeleteChatConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this chat? This cannot be undone.'**
+  String get chatDeleteChatConfirm;
+
+  /// No description provided for @chatLeaveChatConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this chat? You will no longer receive messages.'**
+  String get chatLeaveChatConfirm;
 
   /// No description provided for @chatForwardedMessage.
   ///

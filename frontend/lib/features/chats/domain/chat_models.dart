@@ -125,6 +125,7 @@ class ChatConversation {
     this.isSavedMessages = false,
     this.isProfessorChannel = false,
     this.underReview = false,
+    this.archivedAt,
   });
 
   factory ChatConversation.fromJson(Map<String, dynamic> json) {
@@ -163,6 +164,7 @@ class ChatConversation {
       peerLastReadSequence: (json['peer_last_read_seq'] as num?)?.toInt() ?? 0,
       isProfessorChannel: json['is_professor_channel'] == true,
       underReview: json['under_review'] == true,
+      archivedAt: _serverTime(json['archived_at']),
       updatedAt:
           _serverTime(json['updated_at'] ?? json['created_at']) ??
           DateTime.now(),
@@ -194,36 +196,39 @@ class ChatConversation {
   final bool isProfessorChannel;
   final bool underReview;
   final DateTime updatedAt;
+  final DateTime? archivedAt;
 
   int get unreadCount => (lastSequence - lastReadSequence).clamp(0, 999);
 
-  ChatConversation copyWith({DateTime? updatedAt}) => ChatConversation(
-    id: id,
-    type: type,
-    title: title,
-    ownerId: ownerId,
-    memberCount: memberCount,
-    lastSequence: lastSequence,
-    lastReadSequence: lastReadSequence,
-    lastMessageSequence: lastMessageSequence,
-    peerLastReadSequence: peerLastReadSequence,
-    updatedAt: updatedAt ?? this.updatedAt,
-    handle: handle,
-    avatarId: avatarId,
-    peerId: peerId,
-    peerIsOnline: peerIsOnline,
-    peerLastSeen: peerLastSeen,
-    description: description,
-    visibility: visibility,
-    myRole: myRole,
-    lastMessageBody: lastMessageBody,
-    lastMessageType: lastMessageType,
-    lastMessageAt: lastMessageAt,
-    lastMessageEditedAt: lastMessageEditedAt,
-    isSavedMessages: isSavedMessages,
-    isProfessorChannel: isProfessorChannel,
-    underReview: underReview,
-  );
+  ChatConversation copyWith({DateTime? updatedAt, DateTime? archivedAt}) =>
+      ChatConversation(
+        id: id,
+        type: type,
+        title: title,
+        ownerId: ownerId,
+        memberCount: memberCount,
+        lastSequence: lastSequence,
+        lastReadSequence: lastReadSequence,
+        lastMessageSequence: lastMessageSequence,
+        peerLastReadSequence: peerLastReadSequence,
+        updatedAt: updatedAt ?? this.updatedAt,
+        handle: handle,
+        avatarId: avatarId,
+        peerId: peerId,
+        peerIsOnline: peerIsOnline,
+        peerLastSeen: peerLastSeen,
+        description: description,
+        visibility: visibility,
+        myRole: myRole,
+        lastMessageBody: lastMessageBody,
+        lastMessageType: lastMessageType,
+        lastMessageAt: lastMessageAt,
+        lastMessageEditedAt: lastMessageEditedAt,
+        isSavedMessages: isSavedMessages,
+        isProfessorChannel: isProfessorChannel,
+        underReview: underReview,
+        archivedAt: archivedAt ?? this.archivedAt,
+      );
 }
 
 class ChatPoll {

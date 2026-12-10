@@ -1771,7 +1771,9 @@ class _MessageBubble extends StatelessWidget {
     final hasText = body != null && body.isNotEmpty;
     final bodyDirection = hasText ? _textDirection(body) : TextDirection.ltr;
     final bodyStyle = TextStyle(
-      color: failed ? scheme.onErrorContainer : null,
+      color: failed
+          ? scheme.onErrorContainer
+          : ChatBackdrop.bubbleForeground(context, mine: mine),
       height: 1.35,
     );
     // Text, time and ticks share one row while the text takes at most two

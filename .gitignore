@@ -29,3 +29,6 @@ frontend/.flutter-plugins-dependencies
 
 # Flutter Android build output
 frontend/android/build/
+
+# Release APKs
+TelePayam-release.apk

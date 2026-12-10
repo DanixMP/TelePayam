@@ -940,6 +940,17 @@ class $ConversationsTable extends Conversations
     ),
     defaultValue: const Constant(false),
   );
+  static const VerificationMeta _archivedAtMeta = const VerificationMeta(
+    'archivedAt',
+  );
+  @override
+  late final GeneratedColumn<int> archivedAt = GeneratedColumn<int>(
+    'archived_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -973,6 +984,7 @@ class $ConversationsTable extends Conversations
     lastMessageEditedAt,
     isProfessorChannel,
     underReview,
+    archivedAt,
     updatedAt,
   ];
   @override
@@ -1146,6 +1158,12 @@ class $ConversationsTable extends Conversations
         ),
       );
     }
+    if (data.containsKey('archived_at')) {
+      context.handle(
+        _archivedAtMeta,
+        archivedAt.isAcceptableOrUnknown(data['archived_at']!, _archivedAtMeta),
+      );
+    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -1243,6 +1261,10 @@ class $ConversationsTable extends Conversations
         DriftSqlType.bool,
         data['${effectivePrefix}under_review'],
       )!,
+      archivedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}archived_at'],
+      ),
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}updated_at'],
@@ -1277,6 +1299,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
   final int? lastMessageEditedAt;
   final bool isProfessorChannel;
   final bool underReview;
+  final int? archivedAt;
   final int updatedAt;
   const Conversation({
     required this.id,
@@ -1299,6 +1322,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     this.lastMessageEditedAt,
     required this.isProfessorChannel,
     required this.underReview,
+    this.archivedAt,
     required this.updatedAt,
   });
   @override
@@ -1344,6 +1368,9 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     }
     map['is_professor_channel'] = Variable<bool>(isProfessorChannel);
     map['under_review'] = Variable<bool>(underReview);
+    if (!nullToAbsent || archivedAt != null) {
+      map['archived_at'] = Variable<int>(archivedAt);
+    }
     map['updated_at'] = Variable<int>(updatedAt);
     return map;
   }
@@ -1390,6 +1417,9 @@ class Conversation extends DataClass implements Insertable<Conversation> {
           : Value(lastMessageEditedAt),
       isProfessorChannel: Value(isProfessorChannel),
       underReview: Value(underReview),
+      archivedAt: archivedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(archivedAt),
       updatedAt: Value(updatedAt),
     );
   }
@@ -1424,6 +1454,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
       ),
       isProfessorChannel: serializer.fromJson<bool>(json['isProfessorChannel']),
       underReview: serializer.fromJson<bool>(json['underReview']),
+      archivedAt: serializer.fromJson<int?>(json['archivedAt']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
@@ -1451,6 +1482,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
       'lastMessageEditedAt': serializer.toJson<int?>(lastMessageEditedAt),
       'isProfessorChannel': serializer.toJson<bool>(isProfessorChannel),
       'underReview': serializer.toJson<bool>(underReview),
+      'archivedAt': serializer.toJson<int?>(archivedAt),
       'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
@@ -1476,6 +1508,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     Value<int?> lastMessageEditedAt = const Value.absent(),
     bool? isProfessorChannel,
     bool? underReview,
+    Value<int?> archivedAt = const Value.absent(),
     int? updatedAt,
   }) => Conversation(
     id: id ?? this.id,
@@ -1508,6 +1541,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
         : this.lastMessageEditedAt,
     isProfessorChannel: isProfessorChannel ?? this.isProfessorChannel,
     underReview: underReview ?? this.underReview,
+    archivedAt: archivedAt.present ? archivedAt.value : this.archivedAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   Conversation copyWithCompanion(ConversationsCompanion data) {
@@ -1558,6 +1592,9 @@ class Conversation extends DataClass implements Insertable<Conversation> {
       underReview: data.underReview.present
           ? data.underReview.value
           : this.underReview,
+      archivedAt: data.archivedAt.present
+          ? data.archivedAt.value
+          : this.archivedAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -1585,6 +1622,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
           ..write('lastMessageEditedAt: $lastMessageEditedAt, ')
           ..write('isProfessorChannel: $isProfessorChannel, ')
           ..write('underReview: $underReview, ')
+          ..write('archivedAt: $archivedAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -1612,6 +1650,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     lastMessageEditedAt,
     isProfessorChannel,
     underReview,
+    archivedAt,
     updatedAt,
   ]);
   @override
@@ -1638,6 +1677,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
           other.lastMessageEditedAt == this.lastMessageEditedAt &&
           other.isProfessorChannel == this.isProfessorChannel &&
           other.underReview == this.underReview &&
+          other.archivedAt == this.archivedAt &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -1662,6 +1702,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
   final Value<int?> lastMessageEditedAt;
   final Value<bool> isProfessorChannel;
   final Value<bool> underReview;
+  final Value<int?> archivedAt;
   final Value<int> updatedAt;
   final Value<int> rowid;
   const ConversationsCompanion({
@@ -1685,6 +1726,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     this.lastMessageEditedAt = const Value.absent(),
     this.isProfessorChannel = const Value.absent(),
     this.underReview = const Value.absent(),
+    this.archivedAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -1709,6 +1751,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     this.lastMessageEditedAt = const Value.absent(),
     this.isProfessorChannel = const Value.absent(),
     this.underReview = const Value.absent(),
+    this.archivedAt = const Value.absent(),
     required int updatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -1736,6 +1779,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     Expression<int>? lastMessageEditedAt,
     Expression<bool>? isProfessorChannel,
     Expression<bool>? underReview,
+    Expression<int>? archivedAt,
     Expression<int>? updatedAt,
     Expression<int>? rowid,
   }) {
@@ -1763,6 +1807,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
       if (isProfessorChannel != null)
         'is_professor_channel': isProfessorChannel,
       if (underReview != null) 'under_review': underReview,
+      if (archivedAt != null) 'archived_at': archivedAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -1789,6 +1834,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     Value<int?>? lastMessageEditedAt,
     Value<bool>? isProfessorChannel,
     Value<bool>? underReview,
+    Value<int?>? archivedAt,
     Value<int>? updatedAt,
     Value<int>? rowid,
   }) {
@@ -1813,6 +1859,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
       lastMessageEditedAt: lastMessageEditedAt ?? this.lastMessageEditedAt,
       isProfessorChannel: isProfessorChannel ?? this.isProfessorChannel,
       underReview: underReview ?? this.underReview,
+      archivedAt: archivedAt ?? this.archivedAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -1881,6 +1928,9 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     if (underReview.present) {
       map['under_review'] = Variable<bool>(underReview.value);
     }
+    if (archivedAt.present) {
+      map['archived_at'] = Variable<int>(archivedAt.value);
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<int>(updatedAt.value);
     }
@@ -1913,6 +1963,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
           ..write('lastMessageEditedAt: $lastMessageEditedAt, ')
           ..write('isProfessorChannel: $isProfessorChannel, ')
           ..write('underReview: $underReview, ')
+          ..write('archivedAt: $archivedAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -6637,6 +6688,7 @@ typedef $$ConversationsTableCreateCompanionBuilder =
       Value<int?> lastMessageEditedAt,
       Value<bool> isProfessorChannel,
       Value<bool> underReview,
+      Value<int?> archivedAt,
       required int updatedAt,
       Value<int> rowid,
     });
@@ -6662,6 +6714,7 @@ typedef $$ConversationsTableUpdateCompanionBuilder =
       Value<int?> lastMessageEditedAt,
       Value<bool> isProfessorChannel,
       Value<bool> underReview,
+      Value<int?> archivedAt,
       Value<int> updatedAt,
       Value<int> rowid,
     });
@@ -6772,6 +6825,11 @@ class $$ConversationsTableFilterComposer
 
   ColumnFilters<bool> get underReview => $composableBuilder(
     column: $table.underReview,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6890,6 +6948,11 @@ class $$ConversationsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -6991,6 +7054,11 @@ class $$ConversationsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get archivedAt => $composableBuilder(
+    column: $table.archivedAt,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
@@ -7046,6 +7114,7 @@ class $$ConversationsTableTableManager
                 Value<int?> lastMessageEditedAt = const Value.absent(),
                 Value<bool> isProfessorChannel = const Value.absent(),
                 Value<bool> underReview = const Value.absent(),
+                Value<int?> archivedAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ConversationsCompanion(
@@ -7069,6 +7138,7 @@ class $$ConversationsTableTableManager
                 lastMessageEditedAt: lastMessageEditedAt,
                 isProfessorChannel: isProfessorChannel,
                 underReview: underReview,
+                archivedAt: archivedAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -7094,6 +7164,7 @@ class $$ConversationsTableTableManager
                 Value<int?> lastMessageEditedAt = const Value.absent(),
                 Value<bool> isProfessorChannel = const Value.absent(),
                 Value<bool> underReview = const Value.absent(),
+                Value<int?> archivedAt = const Value.absent(),
                 required int updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => ConversationsCompanion.insert(
@@ -7117,6 +7188,7 @@ class $$ConversationsTableTableManager
                 lastMessageEditedAt: lastMessageEditedAt,
                 isProfessorChannel: isProfessorChannel,
                 underReview: underReview,
+                archivedAt: archivedAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
