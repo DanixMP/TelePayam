@@ -1779,9 +1779,14 @@ class _MessageBubble extends StatelessWidget {
     // Text, time and ticks share one row while the text takes at most two
     // lines (counting the space the time needs on the last line) and the
     // message has no reactions. Otherwise the time gets its own row below.
+    // The time/ticks always sit on the app's end side, whatever language the
+    // message is in. They only share the text's last line when the text runs
+    // in the same direction as the app; otherwise they get their own row.
+    final appDirection = Directionality.of(context);
     var inlineTime =
         message.poll == null &&
         hasText &&
+        bodyDirection == appDirection &&
         message.attachmentIds.isEmpty &&
         message.reactions.isEmpty;
     if (inlineTime) {
@@ -1973,17 +1978,8 @@ class _MessageBubble extends StatelessWidget {
     final stacked = Stack(
       children: [
         column,
-        // Inline: the time sits at the end of the text's own direction so it
-        // never overlaps the text. Otherwise: the end side of the app.
-        if (inlineTime)
-          Positioned(
-            bottom: 0,
-            left: bodyDirection == TextDirection.rtl ? 0 : null,
-            right: bodyDirection == TextDirection.ltr ? 0 : null,
-            child: meta(),
-          )
-        else
-          PositionedDirectional(bottom: 0, end: 0, child: meta()),
+        // Always the end side of the app, regardless of the message language.
+        PositionedDirectional(bottom: 0, end: 0, child: meta()),
       ],
     );
 
