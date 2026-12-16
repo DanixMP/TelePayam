@@ -225,6 +225,9 @@ class ChatApi {
         data: {'archive': archive},
       );
 
+  Future<void> pinConversation(String conversationId, bool pin) => _client.dio
+      .patch<void>('/conversations/$conversationId/pin', data: {'pin': pin});
+
   Future<void> clearHistory(String conversationId) => _client.dio.post<void>(
     '/conversations/$conversationId/clear-history',
     data: {'confirm': true},

@@ -2636,6 +2636,108 @@ abstract class AppLocalizations {
   /// **'Leave this chat? You will no longer receive messages.'**
   String get chatLeaveChatConfirm;
 
+  /// No description provided for @chatPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin chat'**
+  String get chatPin;
+
+  /// No description provided for @chatUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin chat'**
+  String get chatUnpin;
+
+  /// No description provided for @chatPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get chatPinned;
+
+  /// No description provided for @chatArchivedChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived chats'**
+  String get chatArchivedChats;
+
+  /// No description provided for @chatArchivedEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No archived chats'**
+  String get chatArchivedEmptyTitle;
+
+  /// No description provided for @chatArchivedEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats you archive are kept here and are never deleted.'**
+  String get chatArchivedEmptyBody;
+
+  /// No description provided for @chatArchiveDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to archive'**
+  String get chatArchiveDone;
+
+  /// No description provided for @chatUnarchiveDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved back to your chats'**
+  String get chatUnarchiveDone;
+
+  /// No description provided for @chatPinLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You can pin up to {count} chats.'**
+  String chatPinLimit(String count);
+
+  /// No description provided for @chatActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The change could not be saved. Check your connection and try again.'**
+  String get chatActionFailed;
+
+  /// No description provided for @chatsSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String chatsSelected(String count);
+
+  /// No description provided for @chatMoreActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get chatMoreActions;
+
+  /// No description provided for @chatDeleteDmConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this conversation? All messages will be permanently removed for you and the other person. This cannot be undone.'**
+  String get chatDeleteDmConfirm;
+
+  /// No description provided for @chatDeleteCommunityConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this chat for all members? All messages will be permanently removed. This cannot be undone.'**
+  String get chatDeleteCommunityConfirm;
+
+  /// No description provided for @chatDeleteManyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {count} chats?'**
+  String chatDeleteManyTitle(String count);
+
+  /// No description provided for @chatDeleteManyConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected chats and all their messages will be permanently removed for every participant. This cannot be undone.'**
+  String get chatDeleteManyConfirm;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
+
   /// No description provided for @chatForwardedMessage.
   ///
   /// In en, this message translates to:

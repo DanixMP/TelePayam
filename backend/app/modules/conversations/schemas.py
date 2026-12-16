@@ -37,6 +37,7 @@ class ConversationOut(ORMModel):
     peer_last_seen: datetime | None = None
     under_review: bool = False
     archived_at: datetime | None = None
+    pinned_at: datetime | None = None
 
 
 class DmCreate(BaseModel):
@@ -117,6 +118,10 @@ class ReviewState(BaseModel):
 
 class ArchiveConversation(BaseModel):
     archive: bool
+
+
+class PinConversation(BaseModel):
+    pin: bool
 
 
 class ClearHistory(BaseModel):

@@ -1459,6 +1459,68 @@ class AppLocalizationsFa extends AppLocalizations {
       'از این گفت‌وگو خارج شوید؟ دیگر پیام دریافت نخواهید کرد.';
 
   @override
+  String get chatPin => 'سنجاق کردن گفت‌وگو';
+
+  @override
+  String get chatUnpin => 'برداشتن سنجاق گفت‌وگو';
+
+  @override
+  String get chatPinned => 'سنجاق‌شده';
+
+  @override
+  String get chatArchivedChats => 'گفت‌وگوهای بایگانی‌شده';
+
+  @override
+  String get chatArchivedEmptyTitle => 'گفت‌وگوی بایگانی‌شده‌ای وجود ندارد';
+
+  @override
+  String get chatArchivedEmptyBody =>
+      'گفت‌وگوهایی که بایگانی کنید اینجا نگه‌داری می‌شوند و حذف نمی‌شوند.';
+
+  @override
+  String get chatArchiveDone => 'به بایگانی منتقل شد';
+
+  @override
+  String get chatUnarchiveDone => 'به گفت‌وگوهای شما بازگردانده شد';
+
+  @override
+  String chatPinLimit(String count) {
+    return 'حداکثر $count گفت‌وگو را می‌توانید سنجاق کنید.';
+  }
+
+  @override
+  String get chatActionFailed =>
+      'تغییر ذخیره نشد. اتصال خود را بررسی کنید و دوباره تلاش کنید.';
+
+  @override
+  String chatsSelected(String count) {
+    return '$count مورد انتخاب شد';
+  }
+
+  @override
+  String get chatMoreActions => 'گزینه‌های بیشتر';
+
+  @override
+  String get chatDeleteDmConfirm =>
+      'این گفت‌وگو حذف شود؟ همه پیام‌ها برای شما و طرف مقابل برای همیشه پاک می‌شوند. این کار قابل بازگشت نیست.';
+
+  @override
+  String get chatDeleteCommunityConfirm =>
+      'این گفت‌وگو برای همه اعضا حذف شود؟ همه پیام‌ها برای همیشه پاک می‌شوند. این کار قابل بازگشت نیست.';
+
+  @override
+  String chatDeleteManyTitle(String count) {
+    return '$count گفت‌وگو حذف شود؟';
+  }
+
+  @override
+  String get chatDeleteManyConfirm =>
+      'گفت‌وگوهای انتخاب‌شده و همه پیام‌های آن‌ها برای تمام شرکت‌کنندگان برای همیشه پاک می‌شوند. این کار قابل بازگشت نیست.';
+
+  @override
+  String get undo => 'واگرد';
+
+  @override
   String get chatForwardedMessage => 'پیام بازفرستاده‌شده';
 
   @override

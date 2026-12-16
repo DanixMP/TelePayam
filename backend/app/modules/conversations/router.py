@@ -39,14 +39,38 @@ from app.modules.conversations.schemas import (
     InviteOut,
     InviteSummary,
     MemberUpdate,
+    PinConversation,
     ReviewState,
 )
 from app.modules.conversations.shared_media import router as shared_media_router
+from app.modules.realtime.events import broadcast_users, conversation_recipients
 from app.modules.users.profile import peer_profile, visible_presence
 from app.modules.users.schemas import PeerProfile
 
 router = APIRouter(prefix="/conversations", tags=["conversations"])
 router.include_router(shared_media_router)
+
+# Telegram-style cap so the pinned block never takes over the inbox.
+MAX_PINNED_CONVERSATIONS = 5
+
+
+def _iso(value) -> str | None:
+    if value is None:
+        return None
+    return value.replace(tzinfo=value.tzinfo or UTC).isoformat()
+
+
+async def publish_member_state(member: ConversationMember) -> None:
+    """Tell the member's other devices that archive/pin state changed."""
+    await broadcast_users(
+        [member.user_id],
+        "conv.member_state",
+        {
+            "conversation_id": str(member.conversation_id),
+            "archived_at": _iso(member.archived_at),
+            "pinned_at": _iso(member.pinned_at),
+        },
+    )
 
 
 async def active_review(db: Db, conversation_id: UUID) -> Report | None:
@@ -106,6 +130,7 @@ async def conversation_out(
         "peer_last_read_seq": await peer_last_read_seq(db, conversation.id, member),
         "under_review": bool(await active_review(db, conversation.id)) if member else False,
         "archived_at": member.archived_at if member else None,
+        "pinned_at": member.pinned_at if member else None,
     }
     if member and conversation.type == ConversationType.DM:
         peer = await dm_peer(db, conversation.id, member.user_id)
@@ -206,7 +231,11 @@ async def list_conversations(db: Db, user: ActiveUser, limit: int = 50):
                 if user.role == UserRole.PROFESSOR.value
                 else True,
             )
-            .order_by(Conversation.updated_at.desc())
+            .order_by(
+                ConversationMember.pinned_at.is_(None),
+                ConversationMember.pinned_at.desc(),
+                Conversation.updated_at.desc(),
+            )
             .limit(limit)
         )
     ).all()
@@ -491,6 +520,7 @@ async def leave_conversation(conversation_id: UUID, db: Db, user: ActiveUser) ->
     await db.delete(member)
     conversation.member_count = max(0, conversation.member_count - 1)
     await db.commit()
+    await broadcast_users([user.id], "conv.deleted", {"conversation_id": str(conversation_id)})
     return Response(status_code=204)
 
 
@@ -507,12 +537,56 @@ async def archive_conversation(
         if member.archived_at is not None:
             raise AppError(409, "already_archived", "Conversation is already archived")
         member.archived_at = utcnow()
+        # Archived chats leave the pinned block, as in Telegram.
+        member.pinned_at = None
     else:
         if member.archived_at is None:
             raise AppError(409, "not_archived", "Conversation is not archived")
         member.archived_at = None
     await db.commit()
     await db.refresh(member)
+    await publish_member_state(member)
+    return await conversation_out(db, conversation, member)
+
+
+@router.patch("/{conversation_id}/pin", response_model=ConversationOut)
+async def pin_conversation(
+    conversation_id: UUID, payload: PinConversation, db: Db, user: ActiveUser
+):
+    """Pin or unpin a chat for the caller. Repeating the same request is a no-op."""
+    conversation, member = await require_conversation(db, user, conversation_id, "read")
+    if member is None:
+        raise AppError(403, "forbidden", "Only members can pin a conversation")
+    changed = False
+    if payload.pin:
+        if member.pinned_at is None:
+            if member.archived_at is not None:
+                raise AppError(
+                    409, "archived_cannot_pin", "Unarchive the conversation before pinning it"
+                )
+            pinned_count = await db.scalar(
+                select(func.count())
+                .select_from(ConversationMember)
+                .where(
+                    ConversationMember.user_id == user.id,
+                    ConversationMember.pinned_at.is_not(None),
+                )
+            )
+            if (pinned_count or 0) >= MAX_PINNED_CONVERSATIONS:
+                raise AppError(
+                    409,
+                    "pin_limit_reached",
+                    f"You can pin up to {MAX_PINNED_CONVERSATIONS} conversations",
+                )
+            member.pinned_at = utcnow()
+            changed = True
+    elif member.pinned_at is not None:
+        member.pinned_at = None
+        changed = True
+    if changed:
+        await db.commit()
+        await db.refresh(member)
+        await publish_member_state(member)
     return await conversation_out(db, conversation, member)
 
 
@@ -550,8 +624,14 @@ async def delete_conversation(conversation_id: UUID, db: Db, user: ActiveUser) -
     # require owner rights so a member cannot destroy shared history.
     if conversation.type != ConversationType.DM.value and member.role != MemberRole.OWNER.value:
         raise AppError(403, "forbidden", "Only the owner can delete this conversation")
+    # Resolve recipients first: the member rows disappear with the conversation.
+    recipients = await conversation_recipients(db, conversation_id)
     await db.delete(conversation)
     await db.commit()
+    if recipients:
+        await broadcast_users(
+            recipients, "conv.deleted", {"conversation_id": str(conversation_id)}
+        )
     return Response(status_code=204)
 
 

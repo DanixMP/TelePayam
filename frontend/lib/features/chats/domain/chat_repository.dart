@@ -54,6 +54,7 @@ abstract interface class ChatRepository {
 
   // Chat management
   Future<void> archiveConversation(String conversationId, bool archive);
+  Future<void> pinConversation(String conversationId, bool pin);
   Future<void> clearHistory(String conversationId);
   Future<void> deleteConversation(String conversationId);
   Future<void> leaveConversation(String conversationId);
