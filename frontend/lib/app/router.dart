@@ -9,6 +9,7 @@ import 'package:university_messenger/features/admin/admin_screen.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/auth/presentation/auth_controller.dart';
 import 'package:university_messenger/features/calls/calls_feature.dart';
+import 'package:university_messenger/features/chats/presentation/archived_chats_screen.dart';
 import 'package:university_messenger/features/chats/presentation/chat_list_pane.dart';
 import 'package:university_messenger/features/chats/presentation/chat_search_screen.dart';
 import 'package:university_messenger/features/chats/presentation/home_screen.dart';
@@ -158,6 +159,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/home/search',
             builder: (_, _) => const ChatSearchScreen(),
+          ),
+          GoRoute(
+            path: ArchivedChatsScreen.path,
+            builder: (_, _) => const ArchivedChatsScreen(),
           ),
           GoRoute(
             path: '/home/find',

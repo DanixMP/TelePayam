@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:dio/dio.dart' show DioException;
 import 'package:drift/drift.dart';
 import 'package:university_messenger/core/network/api_exception.dart';
 import 'package:university_messenger/core/network/realtime_client.dart';
@@ -46,6 +47,10 @@ class LocalFirstChatRepository implements ChatRepository {
       _loadCachedPreviewDeletions();
   final Map<String, int> _peerReadSequences = {};
   final Map<String, ChatConversation> _peerMetadata = {};
+
+  /// Conversations with an archive/pin request in flight. Inbox refreshes and
+  /// realtime echoes must not overwrite their optimistic local state.
+  final Set<String> _pendingMemberState = {};
   final Map<String, Timer> _typingExpiry = {};
   final Map<String, int> _messageLimits = {};
   final Map<String, void Function()> _messageWindowRefresh = {};
@@ -174,6 +179,8 @@ class LocalFirstChatRepository implements ChatRepository {
             latest.id.equalsExp(subqueryExpression(latestVisible)),
           ),
         ])..orderBy([
+          OrderingTerm.asc(conversations.pinnedAt.isNull()),
+          OrderingTerm.desc(conversations.pinnedAt),
           OrderingTerm.desc(
             coalesce([pending.createdAt, conversations.updatedAt]),
           ),
@@ -255,7 +262,12 @@ class LocalFirstChatRepository implements ChatRepository {
     final deletedTails = <String>{};
     await _database.batch((batch) {
       for (final conversation in conversations) {
-        final summary = _conversationCompanion(conversation);
+        final summary = _pendingMemberState.contains(conversation.id)
+            ? _conversationCompanion(conversation).copyWith(
+                archivedAt: const Value.absent(),
+                pinnedAt: const Value.absent(),
+              )
+            : _conversationCompanion(conversation);
         final sequence = summary.lastMessageSequence.value;
         final deleted = conversation.lastMessageType == 'deleted';
         final firstDeleted = sequence == null
@@ -340,6 +352,21 @@ class LocalFirstChatRepository implements ChatRepository {
                 row.lastMessageSequence.isBetweenValues(firstDeleted, last),
           );
         }
+      }
+    });
+    // Archive and pin state is per member and always owned by the server. The
+    // upsert above skips rows whose cached sequence is ahead, so sync it here.
+    await _database.batch((batch) {
+      for (final conversation in conversations) {
+        if (_pendingMemberState.contains(conversation.id)) continue;
+        batch.update(
+          _database.conversations,
+          ConversationsCompanion(
+            archivedAt: Value(conversation.archivedAt?.millisecondsSinceEpoch),
+            pinnedAt: Value(conversation.pinnedAt?.millisecondsSinceEpoch),
+          ),
+          where: (row) => row.id.equals(conversation.id),
+        );
       }
     });
     for (final chat in deletedTails) {
@@ -924,6 +951,26 @@ class LocalFirstChatRepository implements ChatRepository {
       await _flushOutbox();
       return;
     }
+    if (event.type == 'conv.member_state' && event.data is Map) {
+      final data = event.data as Map;
+      final id = data['conversation_id']?.toString();
+      if (id != null && !_pendingMemberState.contains(id)) {
+        int? millis(Object? raw) => raw is String
+            ? DateTime.tryParse(raw)?.millisecondsSinceEpoch
+            : null;
+        await _setMemberState(
+          id,
+          archivedAt: Value(millis(data['archived_at'])),
+          pinnedAt: Value(millis(data['pinned_at'])),
+        );
+      }
+      return;
+    }
+    if (event.type == 'conv.deleted' && event.data is Map) {
+      final id = (event.data as Map)['conversation_id']?.toString();
+      if (id != null) await _removeLocalConversation(id);
+      return;
+    }
     if (event.type == 'msg.new' && event.data is Map) {
       final message = ChatMessage.fromJson(
         Map<String, dynamic>.from(event.data! as Map),
@@ -1287,6 +1334,7 @@ class LocalFirstChatRepository implements ChatRepository {
         isProfessorChannel: Value(item.isProfessorChannel),
         underReview: Value(item.underReview),
         archivedAt: Value(item.archivedAt?.millisecondsSinceEpoch),
+        pinnedAt: Value(item.pinnedAt?.millisecondsSinceEpoch),
         updatedAt: item.updatedAt.millisecondsSinceEpoch,
       );
 
@@ -1345,6 +1393,9 @@ class LocalFirstChatRepository implements ChatRepository {
       underReview: row.underReview,
       archivedAt: row.archivedAt != null
           ? DateTime.fromMillisecondsSinceEpoch(row.archivedAt!)
+          : null,
+      pinnedAt: row.pinnedAt != null
+          ? DateTime.fromMillisecondsSinceEpoch(row.pinnedAt!)
           : null,
       updatedAt:
           (pendingRow == null ? null : preview?.createdAt) ??
@@ -1540,23 +1591,100 @@ class LocalFirstChatRepository implements ChatRepository {
     return '${DateTime.now().microsecondsSinceEpoch}-$suffix';
   }
 
-  @override
-  Future<void> archiveConversation(String conversationId, bool archive) async {
-    final api = _api;
-    if (api != null && !_demoMode) {
-      await api.archiveConversation(conversationId, archive);
-      await refreshConversations();
-      return;
-    }
-    await (_database.update(
+  Future<void> _setMemberState(
+    String conversationId, {
+    Value<int?> archivedAt = const Value.absent(),
+    Value<int?> pinnedAt = const Value.absent(),
+  }) =>
+      (_database.update(
+        _database.conversations,
+      )..where((row) => row.id.equals(conversationId))).write(
+        ConversationsCompanion(archivedAt: archivedAt, pinnedAt: pinnedAt),
+      );
+
+  /// Applies a per-member change locally first, so the list reacts at once,
+  /// then confirms it with the server and rolls back if that fails.
+  Future<void> _changeMemberState(
+    String conversationId, {
+    required Value<int?> archivedAt,
+    required Value<int?> pinnedAt,
+    required Future<void> Function(ChatApi api) request,
+  }) async {
+    final previous = await (_database.select(
       _database.conversations,
-    )..where((row) => row.id.equals(conversationId))).write(
-      ConversationsCompanion(
-        archivedAt: Value(
-          archive ? DateTime.now().millisecondsSinceEpoch : null,
-        ),
-      ),
+    )..where((row) => row.id.equals(conversationId))).getSingleOrNull();
+    if (previous == null) return;
+    final configured = _api;
+    final client = configured == null || _demoMode ? null : configured;
+    if (client != null) _pendingMemberState.add(conversationId);
+    await _setMemberState(
+      conversationId,
+      archivedAt: archivedAt,
+      pinnedAt: pinnedAt,
     );
+    if (client == null) return;
+    try {
+      try {
+        await request(client);
+      } on DioException catch (error) {
+        // The server already holds the requested state (another device got
+        // there first); that is success, and the refresh below reconciles.
+        final code = ApiException.fromDio(error).code;
+        if (code != 'already_archived' && code != 'not_archived') rethrow;
+      }
+    } catch (_) {
+      await _setMemberState(
+        conversationId,
+        archivedAt: Value(previous.archivedAt),
+        pinnedAt: Value(previous.pinnedAt),
+      );
+      rethrow;
+    } finally {
+      _pendingMemberState.remove(conversationId);
+    }
+    try {
+      await refreshConversations();
+    } catch (_) {
+      // The change succeeded; the next refresh or reconnect will reconcile.
+    }
+  }
+
+  @override
+  Future<void> archiveConversation(
+    String conversationId,
+    bool archive,
+  ) => _changeMemberState(
+    conversationId,
+    archivedAt: Value(archive ? DateTime.now().millisecondsSinceEpoch : null),
+    // Archiving leaves the pinned block, matching the server.
+    pinnedAt: archive ? const Value<int?>(null) : const Value<int?>.absent(),
+    request: (api) => api.archiveConversation(conversationId, archive),
+  );
+
+  @override
+  Future<void> pinConversation(String conversationId, bool pin) =>
+      _changeMemberState(
+        conversationId,
+        archivedAt: const Value<int?>.absent(),
+        pinnedAt: Value<int?>(
+          pin ? DateTime.now().millisecondsSinceEpoch : null,
+        ),
+        request: (api) => api.pinConversation(conversationId, pin),
+      );
+
+  Future<void> _removeLocalConversation(String conversationId) async {
+    await (_database.delete(
+      _database.conversations,
+    )..where((row) => row.id.equals(conversationId))).go();
+    await (_database.delete(
+      _database.messages,
+    )..where((row) => row.conversationId.equals(conversationId))).go();
+    await (_database.delete(
+      _database.outbox,
+    )..where((row) => row.conversationId.equals(conversationId))).go();
+    _peerMetadata.remove(conversationId);
+    _peerReadSequences.remove(conversationId);
+    _pendingMemberState.remove(conversationId);
   }
 
   @override
@@ -1593,14 +1721,7 @@ class LocalFirstChatRepository implements ChatRepository {
     if (api != null && !_demoMode) {
       await api.deleteConversation(conversationId);
     }
-    await (_database.delete(
-      _database.conversations,
-    )..where((row) => row.id.equals(conversationId))).go();
-    await (_database.delete(
-      _database.messages,
-    )..where((row) => row.conversationId.equals(conversationId))).go();
-    _peerMetadata.remove(conversationId);
-    _peerReadSequences.remove(conversationId);
+    await _removeLocalConversation(conversationId);
   }
 
   @override
@@ -1609,14 +1730,7 @@ class LocalFirstChatRepository implements ChatRepository {
     if (api != null && !_demoMode) {
       await api.leaveConversation(conversationId);
     }
-    await (_database.delete(
-      _database.conversations,
-    )..where((row) => row.id.equals(conversationId))).go();
-    await (_database.delete(
-      _database.messages,
-    )..where((row) => row.conversationId.equals(conversationId))).go();
-    _peerMetadata.remove(conversationId);
-    _peerReadSequences.remove(conversationId);
+    await _removeLocalConversation(conversationId);
   }
 
   @override

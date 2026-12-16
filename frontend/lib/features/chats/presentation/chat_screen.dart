@@ -1,7 +1,8 @@
 import 'dart:async';
 
 import 'package:file_selector/file_selector.dart';
-import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:flutter/foundation.dart'
+    show TargetPlatform, defaultTargetPlatform, kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
@@ -9,6 +10,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/app/theme/app_tokens.dart';
+import 'package:university_messenger/app/theme/theme_preset.dart';
 import 'package:university_messenger/core/config/app_config.dart';
 import 'package:university_messenger/core/media/authenticated_media.dart';
 import 'package:university_messenger/core/media/media_thumbnail.dart';
@@ -74,13 +77,68 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
   var _memberNamesLoaded = false;
   var _memberNamesRun = 0;
   final Set<String> _memberNameMisses = {};
+  var _panelOpen = false;
+  var _panelTab = 0;
 
   @override
   void initState() {
     super.initState();
     _pendingMessageId = widget.initialMessageId;
+    _messageFocusNode.addListener(_onComposerFocus);
     _focusComposerOnWeb();
     unawaited(_loadRecent());
+  }
+
+  bool get _touchInput => switch (defaultTargetPlatform) {
+    TargetPlatform.android ||
+    TargetPlatform.iOS ||
+    TargetPlatform.fuchsia => true,
+    _ => false,
+  };
+
+  /// On touch devices the emoji panel and the keyboard take turns, like in
+  /// Telegram: focusing the field closes the panel.
+  void _onComposerFocus() {
+    if (_panelOpen && _touchInput && _messageFocusNode.hasFocus) {
+      setState(() => _panelOpen = false);
+    }
+  }
+
+  void _togglePanel() {
+    if (_panelOpen) {
+      setState(() => _panelOpen = false);
+      _messageFocusNode.requestFocus();
+    } else {
+      setState(() => _panelOpen = true);
+      if (_touchInput) _messageFocusNode.unfocus();
+    }
+  }
+
+  void _backspace() {
+    final value = _messageController.value;
+    final selection = value.selection.isValid
+        ? value.selection
+        : TextSelection.collapsed(offset: value.text.length);
+    final int from;
+    final int to = selection.end;
+    if (!selection.isCollapsed) {
+      from = selection.start;
+    } else if (selection.start > 0) {
+      from = value.text
+          .substring(0, selection.start)
+          .characters
+          .skipLast(1)
+          .toString()
+          .length;
+    } else {
+      return;
+    }
+    final body = value.text.replaceRange(from, to, '');
+    _messageController.value = TextEditingValue(
+      text: body,
+      selection: TextSelection.collapsed(offset: from),
+    );
+    _onChanged(body);
   }
 
   void _focusComposerOnWeb() {
@@ -120,6 +178,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     _memberNameMisses.clear();
     _messageKeys.clear();
     _messageController.clear();
+    _panelOpen = false;
     _focusComposerOnWeb();
     unawaited(_loadRecent());
   }
@@ -168,6 +227,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       ref.read(chatRepositoryProvider).setTyping(widget.conversationId, false);
     }
     _messageController.dispose();
+    _messageFocusNode.removeListener(_onComposerFocus);
     _messageFocusNode.dispose();
     _selectionFocusNode.dispose();
     _scrollController.dispose();
@@ -226,6 +286,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
     final chat = widget.conversationId;
     final selection = await showChatMediaPicker(context);
     if (!mounted || widget.conversationId != chat || _editing != null) return;
+    await _handlePick(chat, selection);
+  }
+
+  /// Picks from the inline emoji / GIF / sticker panel.
+  Future<void> _onPanelPick(ChatPick pick) async {
+    if (_editing != null && pick is! PickedEmoji) return;
+    await _handlePick(widget.conversationId, pick);
+  }
+
+  Future<void> _handlePick(String chat, ChatPick? selection) async {
     switch (selection) {
       case PickedFiles(:final files):
         await _sendAttachments(files);
@@ -244,7 +314,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
           ),
         );
         _onChanged(body);
-        _messageFocusNode.requestFocus();
+        if (!_panelOpen) _messageFocusNode.requestFocus();
       case PickedMedia(:final mediaId, :final stickerId):
         final repository = ref.read(chatRepositoryProvider);
         final reply = _replyingTo;
@@ -1198,9 +1268,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
             onChanged: _onChanged,
             onSend: _send,
             onAttach: _openMediaPicker,
+            onToggleEmoji: _togglePanel,
+            emojiOpen: _panelOpen,
             busy: _uploading,
             contextMessage: _editing ?? _replyingTo,
+            contextTitle: _editing != null || _replyingTo == null
+                ? null
+                : replyLabelFor(_replyingTo!),
             editing: _editing != null,
+            panel: _panelOpen
+                ? ChatMediaPanel(
+                    key: ValueKey('chat-panel-${_editing != null}'),
+                    onPick: _onPanelPick,
+                    onBackspace: _backspace,
+                    emojiOnly: _editing != null,
+                    initialIndex: _panelTab,
+                    onTabChanged: (index) => _panelTab = index,
+                  )
+                : null,
             onCancelContext: () {
               if (_editing != null) _messageController.clear();
               setState(() {
@@ -1212,9 +1297,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen> {
       ],
     );
     return PopScope(
-      canPop: !selecting,
+      canPop: !selecting && !_panelOpen,
       onPopInvokedWithResult: (didPop, _) {
-        if (!didPop && selecting) _clearSelection();
+        if (didPop) return;
+        if (_panelOpen) {
+          setState(() => _panelOpen = false);
+        } else if (selecting) {
+          _clearSelection();
+        }
       },
       child: CallbackShortcuts(
         bindings: {
@@ -2491,7 +2581,13 @@ class _ReadOnlyComposer extends StatelessWidget {
   }
 }
 
-class _Composer extends StatelessWidget {
+/// Telegram-style message bar.
+///
+/// A rounded field with the emoji toggle at its start and the paperclip at
+/// its end, a round send button that slides in once there is text (it turns
+/// into a check mark while editing), a reply / edit strip above the field and
+/// the inline emoji, GIF and sticker [panel] below it.
+class _Composer extends StatefulWidget {
   const _Composer({
     super.key,
     required this.controller,
@@ -2499,10 +2595,14 @@ class _Composer extends StatelessWidget {
     required this.onChanged,
     required this.onSend,
     required this.onAttach,
+    required this.onToggleEmoji,
+    required this.emojiOpen,
     required this.busy,
     required this.contextMessage,
+    required this.contextTitle,
     required this.editing,
     required this.onCancelContext,
+    this.panel,
   });
 
   final TextEditingController controller;
@@ -2510,139 +2610,350 @@ class _Composer extends StatelessWidget {
   final ValueChanged<String> onChanged;
   final VoidCallback onSend;
   final VoidCallback onAttach;
+  final VoidCallback onToggleEmoji;
+  final bool emojiOpen;
   final bool busy;
   final ChatMessage? contextMessage;
+
+  /// Name shown on the reply strip; falls back to the generic "Reply".
+  final String? contextTitle;
   final bool editing;
   final VoidCallback onCancelContext;
+  final Widget? panel;
+
+  @override
+  State<_Composer> createState() => _ComposerState();
+}
+
+class _ComposerState extends State<_Composer> {
+  double _keyboardHeight = 0;
+
+  bool get _desktop => switch (defaultTargetPlatform) {
+    TargetPlatform.android ||
+    TargetPlatform.iOS ||
+    TargetPlatform.fuchsia => false,
+    _ => true,
+  };
+
+  /// Desktop and web: Enter sends, Shift+Enter inserts a new line.
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    if (!_desktop || event is KeyUpEvent) return KeyEventResult.ignored;
+    final key = event.logicalKey;
+    if (key != LogicalKeyboardKey.enter &&
+        key != LogicalKeyboardKey.numpadEnter) {
+      return KeyEventResult.ignored;
+    }
+    if (HardwareKeyboard.instance.isShiftPressed) return KeyEventResult.ignored;
+    final composing = widget.controller.value.composing;
+    if (composing.isValid && !composing.isCollapsed) {
+      return KeyEventResult.ignored;
+    }
+    if (event is KeyDownEvent && !widget.busy) widget.onSend();
+    return KeyEventResult.handled;
+  }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return ColoredBox(
-      color: Theme.of(context).colorScheme.surface,
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final preset = theme.extension<AppTokens>()?.preset ?? ThemePreset.classic;
+    final (Color barColor, Color fieldColor) = switch (preset) {
+      ThemePreset.telegramLight => (Colors.white, const Color(0xFFF0F2F5)),
+      ThemePreset.telegramDark => (
+        const Color(0xFF17212B),
+        const Color(0xFF242F3D),
+      ),
+      _ => (scheme.surface, scheme.surfaceContainerHigh),
+    };
+    final instant = MediaQuery.disableAnimationsOf(context);
+    final duration = instant ? Duration.zero : const Duration(milliseconds: 180);
+    final inset = MediaQuery.viewInsetsOf(context).bottom;
+    if (inset > 120) _keyboardHeight = inset;
+    final panelHeight = (_keyboardHeight > 0 ? _keyboardHeight : 300.0)
+        .clamp(260.0, 360.0)
+        .toDouble();
+
+    final contextMessage = widget.contextMessage;
+    final Widget contextStrip = contextMessage == null
+        ? const SizedBox(width: double.infinity)
+        : Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 4, 0),
+            child: Row(
+              children: [
+                Icon(
+                  widget.editing ? Icons.edit_rounded : Icons.reply_rounded,
+                  size: 24,
+                  color: scheme.primary,
+                ),
+                const SizedBox(width: 12),
+                Container(
+                  width: 2,
+                  height: 36,
+                  decoration: BoxDecoration(
+                    color: scheme.primary,
+                    borderRadius: BorderRadius.circular(1),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        widget.editing
+                            ? l10n.chatEditingMessage
+                            : (widget.contextTitle ?? l10n.chatReply),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelLarge?.copyWith(
+                          color: scheme.primary,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      Text(
+                        chatMessagePreview(l10n, contextMessage),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.bodyMedium?.copyWith(
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                AppIconButton(
+                  size: 44,
+                  onPressed: widget.onCancelContext,
+                  tooltip: l10n.cancel,
+                  icon: Icon(
+                    Icons.close_rounded,
+                    color: scheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ),
+          );
+
+    final bar = ValueListenableBuilder<TextEditingValue>(
+      valueListenable: widget.controller,
+      builder: (context, value, _) {
+        final hasText = value.text.trim().isNotEmpty;
+        return Padding(
+          padding: const EdgeInsetsDirectional.fromSTEB(8, 6, 8, 8),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: fieldColor,
+                    borderRadius: BorderRadius.circular(24),
+                  ),
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(minHeight: 48),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.end,
+                      children: [
+                        AppIconButton(
+                          tooltip: l10n.chatEmoji,
+                          onPressed: widget.onToggleEmoji,
+                          icon: Icon(
+                            widget.emojiOpen
+                                ? Icons.keyboard_outlined
+                                : Icons.emoji_emotions_outlined,
+                            size: 26,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                        Expanded(
+                          child: Focus(
+                            canRequestFocus: false,
+                            skipTraversal: true,
+                            onKeyEvent: _onKey,
+                            child: TextField(
+                              controller: widget.controller,
+                              focusNode: widget.focusNode,
+                              minLines: 1,
+                              maxLines: 6,
+                              textDirection: _composerDirection(value.text),
+                              textCapitalization:
+                                  TextCapitalization.sentences,
+                              keyboardType: TextInputType.multiline,
+                              textInputAction: TextInputAction.newline,
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                color: scheme.onSurface,
+                              ),
+                              cursorColor: scheme.primary,
+                              onChanged: widget.onChanged,
+                              decoration: InputDecoration(
+                                hintText: l10n.messageHint,
+                                hintStyle: theme.textTheme.bodyLarge?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                ),
+                                filled: false,
+                                isCollapsed: true,
+                                contentPadding: const EdgeInsets.symmetric(
+                                  horizontal: 2,
+                                  vertical: 14,
+                                ),
+                                border: InputBorder.none,
+                                enabledBorder: InputBorder.none,
+                                focusedBorder: InputBorder.none,
+                                disabledBorder: InputBorder.none,
+                                errorBorder: InputBorder.none,
+                                focusedErrorBorder: InputBorder.none,
+                              ),
+                            ),
+                          ),
+                        ),
+                        AppIconButton(
+                          tooltip: l10n.attach,
+                          onPressed: widget.busy || widget.editing
+                              ? null
+                              : widget.onAttach,
+                          icon: Icon(
+                            Icons.attach_file_rounded,
+                            size: 26,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              AnimatedSize(
+                duration: duration,
+                curve: Curves.easeOutCubic,
+                alignment: AlignmentDirectional.centerStart,
+                child: hasText
+                    ? Padding(
+                        padding: const EdgeInsetsDirectional.only(start: 8),
+                        child: _SendButton(
+                          editing: widget.editing,
+                          busy: widget.busy,
+                          onPressed: widget.onSend,
+                        ),
+                      )
+                    : const SizedBox.shrink(),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+
+    return Material(
+      color: barColor,
       child: SafeArea(
         top: false,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            if (contextMessage != null)
-              Container(
-                margin: const EdgeInsetsDirectional.fromSTEB(12, 8, 12, 0),
-                padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 4, 8),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(12),
-                  border: BorderDirectional(
-                    start: BorderSide(
-                      color: Theme.of(context).colorScheme.primary,
-                      width: 3,
-                    ),
-                  ),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      editing ? Icons.edit_outlined : Icons.reply_rounded,
-                      size: 19,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            editing ? l10n.chatEditingMessage : l10n.chatReply,
-                            style: Theme.of(context).textTheme.labelMedium
-                                ?.copyWith(
-                                  color: Theme.of(context).colorScheme.primary,
-                                  fontWeight: FontWeight.w700,
-                                ),
-                          ),
-                          const SizedBox(height: 2),
-                          Text(
-                            chatMessagePreview(l10n, contextMessage!),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: Theme.of(context).textTheme.bodySmall
-                                ?.copyWith(
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    AppIconButton(
-                      onPressed: onCancelContext,
-                      tooltip: l10n.cancel,
-                      icon: const Icon(Icons.close_rounded),
-                    ),
-                  ],
-                ),
-              ),
-            if (busy) const shadcn.LinearProgressIndicator(minHeight: 2),
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(4, 6, 8, 10),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.end,
-                children: [
-                  AppIconButton(
-                    tooltip: l10n.attach,
-                    icon: const Icon(shadcn.LucideIcons.circlePlus, size: 22),
-                    onPressed: busy || editing ? null : onAttach,
-                  ),
-                  Expanded(
-                    child: Semantics(
-                      label: l10n.messageHint,
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(minHeight: 48),
-                        child: shadcn.TextField(
-                          controller: controller,
-                          focusNode: focusNode,
-                          minLines: 1,
-                          maxLines: 6,
-                          textCapitalization: TextCapitalization.sentences,
-                          keyboardType: TextInputType.multiline,
-                          textInputAction: TextInputAction.newline,
-                          placeholder: ExcludeSemantics(
-                            child: Text(l10n.messageHint),
-                          ),
-                          style: shadcn.Theme.of(context).typography.base,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 16,
-                            vertical: 12,
-                          ),
-                          onChanged: onChanged,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 6),
-                  AppIconButton(
-                    tooltip: l10n.sendMessage,
-                    style: const shadcn.ButtonStyle.primary(
-                      density: shadcn.ButtonDensity.icon,
-                    ),
-                    onPressed: busy ? null : onSend,
-                    icon: Transform.flip(
-                      flipX: Directionality.of(context) == TextDirection.rtl,
-                      child: const Icon(
-                        shadcn.LucideIcons.sendHorizontal,
-                        size: 22,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
+            AnimatedSize(
+              duration: duration,
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: contextStrip,
+            ),
+            if (widget.busy) const shadcn.LinearProgressIndicator(minHeight: 2),
+            bar,
+            AnimatedSize(
+              duration: duration,
+              curve: Curves.easeOutCubic,
+              alignment: Alignment.topCenter,
+              child: widget.panel == null
+                  ? const SizedBox(width: double.infinity)
+                  : SizedBox(height: panelHeight, child: widget.panel),
             ),
           ],
         ),
       ),
     );
   }
+}
+
+/// Round send button; shows a check mark while a message is being edited and
+/// a small spinner while an upload is in flight.
+class _SendButton extends StatelessWidget {
+  const _SendButton({
+    required this.editing,
+    required this.busy,
+    required this.onPressed,
+  });
+
+  final bool editing;
+  final bool busy;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final label = context.l10n.sendMessage;
+    return Tooltip(
+      message: label,
+      child: Semantics(
+        button: true,
+        enabled: !busy,
+        label: label,
+        excludeSemantics: true,
+        onTap: busy ? null : onPressed,
+        child: Material(
+          color: scheme.primary,
+          shape: const CircleBorder(),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: busy ? null : onPressed,
+            child: SizedBox.square(
+              dimension: 48,
+              child: Center(
+                child: busy
+                    ? SizedBox.square(
+                        dimension: 20,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: scheme.onPrimary,
+                        ),
+                      )
+                    : AnimatedSwitcher(
+                        duration: const Duration(milliseconds: 150),
+                        child: Icon(
+                          editing
+                              ? Icons.check_rounded
+                              : Icons.arrow_upward_rounded,
+                          key: ValueKey(editing),
+                          size: 26,
+                          color: scheme.onPrimary,
+                        ),
+                      ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Direction of the first strongly directional letter, so a Latin message
+/// typed in the Persian UI (or the reverse) aligns the way Telegram does.
+/// Returns null for an empty or neutral text, which keeps the ambient one.
+TextDirection? _composerDirection(String text) {
+  for (final rune in text.runes) {
+    if ((rune >= 0x0590 && rune <= 0x08FF) ||
+        (rune >= 0xFB1D && rune <= 0xFDFF) ||
+        (rune >= 0xFE70 && rune <= 0xFEFF)) {
+      return TextDirection.rtl;
+    }
+    if ((rune >= 0x41 && rune <= 0x5A) ||
+        (rune >= 0x61 && rune <= 0x7A) ||
+        (rune >= 0xC0 && rune <= 0x24F)) {
+      return TextDirection.ltr;
+    }
+  }
+  return null;
 }
 
 TextDirection _textDirection(String value) =>

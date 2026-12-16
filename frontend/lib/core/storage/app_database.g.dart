@@ -951,6 +951,17 @@ class $ConversationsTable extends Conversations
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _pinnedAtMeta = const VerificationMeta(
+    'pinnedAt',
+  );
+  @override
+  late final GeneratedColumn<int> pinnedAt = GeneratedColumn<int>(
+    'pinned_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   static const VerificationMeta _updatedAtMeta = const VerificationMeta(
     'updatedAt',
   );
@@ -985,6 +996,7 @@ class $ConversationsTable extends Conversations
     isProfessorChannel,
     underReview,
     archivedAt,
+    pinnedAt,
     updatedAt,
   ];
   @override
@@ -1164,6 +1176,12 @@ class $ConversationsTable extends Conversations
         archivedAt.isAcceptableOrUnknown(data['archived_at']!, _archivedAtMeta),
       );
     }
+    if (data.containsKey('pinned_at')) {
+      context.handle(
+        _pinnedAtMeta,
+        pinnedAt.isAcceptableOrUnknown(data['pinned_at']!, _pinnedAtMeta),
+      );
+    }
     if (data.containsKey('updated_at')) {
       context.handle(
         _updatedAtMeta,
@@ -1265,6 +1283,10 @@ class $ConversationsTable extends Conversations
         DriftSqlType.int,
         data['${effectivePrefix}archived_at'],
       ),
+      pinnedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}pinned_at'],
+      ),
       updatedAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}updated_at'],
@@ -1300,6 +1322,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
   final bool isProfessorChannel;
   final bool underReview;
   final int? archivedAt;
+  final int? pinnedAt;
   final int updatedAt;
   const Conversation({
     required this.id,
@@ -1323,6 +1346,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     required this.isProfessorChannel,
     required this.underReview,
     this.archivedAt,
+    this.pinnedAt,
     required this.updatedAt,
   });
   @override
@@ -1370,6 +1394,9 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     map['under_review'] = Variable<bool>(underReview);
     if (!nullToAbsent || archivedAt != null) {
       map['archived_at'] = Variable<int>(archivedAt);
+    }
+    if (!nullToAbsent || pinnedAt != null) {
+      map['pinned_at'] = Variable<int>(pinnedAt);
     }
     map['updated_at'] = Variable<int>(updatedAt);
     return map;
@@ -1420,6 +1447,9 @@ class Conversation extends DataClass implements Insertable<Conversation> {
       archivedAt: archivedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(archivedAt),
+      pinnedAt: pinnedAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(pinnedAt),
       updatedAt: Value(updatedAt),
     );
   }
@@ -1455,6 +1485,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
       isProfessorChannel: serializer.fromJson<bool>(json['isProfessorChannel']),
       underReview: serializer.fromJson<bool>(json['underReview']),
       archivedAt: serializer.fromJson<int?>(json['archivedAt']),
+      pinnedAt: serializer.fromJson<int?>(json['pinnedAt']),
       updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
@@ -1483,6 +1514,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
       'isProfessorChannel': serializer.toJson<bool>(isProfessorChannel),
       'underReview': serializer.toJson<bool>(underReview),
       'archivedAt': serializer.toJson<int?>(archivedAt),
+      'pinnedAt': serializer.toJson<int?>(pinnedAt),
       'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
@@ -1509,6 +1541,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     bool? isProfessorChannel,
     bool? underReview,
     Value<int?> archivedAt = const Value.absent(),
+    Value<int?> pinnedAt = const Value.absent(),
     int? updatedAt,
   }) => Conversation(
     id: id ?? this.id,
@@ -1542,6 +1575,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     isProfessorChannel: isProfessorChannel ?? this.isProfessorChannel,
     underReview: underReview ?? this.underReview,
     archivedAt: archivedAt.present ? archivedAt.value : this.archivedAt,
+    pinnedAt: pinnedAt.present ? pinnedAt.value : this.pinnedAt,
     updatedAt: updatedAt ?? this.updatedAt,
   );
   Conversation copyWithCompanion(ConversationsCompanion data) {
@@ -1595,6 +1629,9 @@ class Conversation extends DataClass implements Insertable<Conversation> {
       archivedAt: data.archivedAt.present
           ? data.archivedAt.value
           : this.archivedAt,
+      pinnedAt: data.pinnedAt.present
+          ? data.pinnedAt.value
+          : this.pinnedAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -1623,6 +1660,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
           ..write('isProfessorChannel: $isProfessorChannel, ')
           ..write('underReview: $underReview, ')
           ..write('archivedAt: $archivedAt, ')
+          ..write('pinnedAt: $pinnedAt, ')
           ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
@@ -1651,6 +1689,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     isProfessorChannel,
     underReview,
     archivedAt,
+    pinnedAt,
     updatedAt,
   ]);
   @override
@@ -1678,6 +1717,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
           other.isProfessorChannel == this.isProfessorChannel &&
           other.underReview == this.underReview &&
           other.archivedAt == this.archivedAt &&
+          other.pinnedAt == this.pinnedAt &&
           other.updatedAt == this.updatedAt);
 }
 
@@ -1703,6 +1743,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
   final Value<bool> isProfessorChannel;
   final Value<bool> underReview;
   final Value<int?> archivedAt;
+  final Value<int?> pinnedAt;
   final Value<int> updatedAt;
   final Value<int> rowid;
   const ConversationsCompanion({
@@ -1727,6 +1768,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     this.isProfessorChannel = const Value.absent(),
     this.underReview = const Value.absent(),
     this.archivedAt = const Value.absent(),
+    this.pinnedAt = const Value.absent(),
     this.updatedAt = const Value.absent(),
     this.rowid = const Value.absent(),
   });
@@ -1752,6 +1794,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     this.isProfessorChannel = const Value.absent(),
     this.underReview = const Value.absent(),
     this.archivedAt = const Value.absent(),
+    this.pinnedAt = const Value.absent(),
     required int updatedAt,
     this.rowid = const Value.absent(),
   }) : id = Value(id),
@@ -1780,6 +1823,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     Expression<bool>? isProfessorChannel,
     Expression<bool>? underReview,
     Expression<int>? archivedAt,
+    Expression<int>? pinnedAt,
     Expression<int>? updatedAt,
     Expression<int>? rowid,
   }) {
@@ -1808,6 +1852,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
         'is_professor_channel': isProfessorChannel,
       if (underReview != null) 'under_review': underReview,
       if (archivedAt != null) 'archived_at': archivedAt,
+      if (pinnedAt != null) 'pinned_at': pinnedAt,
       if (updatedAt != null) 'updated_at': updatedAt,
       if (rowid != null) 'rowid': rowid,
     });
@@ -1835,6 +1880,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     Value<bool>? isProfessorChannel,
     Value<bool>? underReview,
     Value<int?>? archivedAt,
+    Value<int?>? pinnedAt,
     Value<int>? updatedAt,
     Value<int>? rowid,
   }) {
@@ -1860,6 +1906,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
       isProfessorChannel: isProfessorChannel ?? this.isProfessorChannel,
       underReview: underReview ?? this.underReview,
       archivedAt: archivedAt ?? this.archivedAt,
+      pinnedAt: pinnedAt ?? this.pinnedAt,
       updatedAt: updatedAt ?? this.updatedAt,
       rowid: rowid ?? this.rowid,
     );
@@ -1931,6 +1978,9 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     if (archivedAt.present) {
       map['archived_at'] = Variable<int>(archivedAt.value);
     }
+    if (pinnedAt.present) {
+      map['pinned_at'] = Variable<int>(pinnedAt.value);
+    }
     if (updatedAt.present) {
       map['updated_at'] = Variable<int>(updatedAt.value);
     }
@@ -1964,6 +2014,7 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
           ..write('isProfessorChannel: $isProfessorChannel, ')
           ..write('underReview: $underReview, ')
           ..write('archivedAt: $archivedAt, ')
+          ..write('pinnedAt: $pinnedAt, ')
           ..write('updatedAt: $updatedAt, ')
           ..write('rowid: $rowid')
           ..write(')'))
@@ -6689,6 +6740,7 @@ typedef $$ConversationsTableCreateCompanionBuilder =
       Value<bool> isProfessorChannel,
       Value<bool> underReview,
       Value<int?> archivedAt,
+      Value<int?> pinnedAt,
       required int updatedAt,
       Value<int> rowid,
     });
@@ -6715,6 +6767,7 @@ typedef $$ConversationsTableUpdateCompanionBuilder =
       Value<bool> isProfessorChannel,
       Value<bool> underReview,
       Value<int?> archivedAt,
+      Value<int?> pinnedAt,
       Value<int> updatedAt,
       Value<int> rowid,
     });
@@ -6830,6 +6883,11 @@ class $$ConversationsTableFilterComposer
 
   ColumnFilters<int> get archivedAt => $composableBuilder(
     column: $table.archivedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get pinnedAt => $composableBuilder(
+    column: $table.pinnedAt,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -6953,6 +7011,11 @@ class $$ConversationsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get pinnedAt => $composableBuilder(
+    column: $table.pinnedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get updatedAt => $composableBuilder(
     column: $table.updatedAt,
     builder: (column) => ColumnOrderings(column),
@@ -7059,6 +7122,11 @@ class $$ConversationsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<int> get pinnedAt => $composableBuilder(
+    column: $table.pinnedAt,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
@@ -7115,6 +7183,7 @@ class $$ConversationsTableTableManager
                 Value<bool> isProfessorChannel = const Value.absent(),
                 Value<bool> underReview = const Value.absent(),
                 Value<int?> archivedAt = const Value.absent(),
+                Value<int?> pinnedAt = const Value.absent(),
                 Value<int> updatedAt = const Value.absent(),
                 Value<int> rowid = const Value.absent(),
               }) => ConversationsCompanion(
@@ -7139,6 +7208,7 @@ class $$ConversationsTableTableManager
                 isProfessorChannel: isProfessorChannel,
                 underReview: underReview,
                 archivedAt: archivedAt,
+                pinnedAt: pinnedAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),
@@ -7165,6 +7235,7 @@ class $$ConversationsTableTableManager
                 Value<bool> isProfessorChannel = const Value.absent(),
                 Value<bool> underReview = const Value.absent(),
                 Value<int?> archivedAt = const Value.absent(),
+                Value<int?> pinnedAt = const Value.absent(),
                 required int updatedAt,
                 Value<int> rowid = const Value.absent(),
               }) => ConversationsCompanion.insert(
@@ -7189,6 +7260,7 @@ class $$ConversationsTableTableManager
                 isProfessorChannel: isProfessorChannel,
                 underReview: underReview,
                 archivedAt: archivedAt,
+                pinnedAt: pinnedAt,
                 updatedAt: updatedAt,
                 rowid: rowid,
               ),

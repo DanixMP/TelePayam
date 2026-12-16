@@ -1507,6 +1507,68 @@ class AppLocalizationsEn extends AppLocalizations {
       'Leave this chat? You will no longer receive messages.';
 
   @override
+  String get chatPin => 'Pin chat';
+
+  @override
+  String get chatUnpin => 'Unpin chat';
+
+  @override
+  String get chatPinned => 'Pinned';
+
+  @override
+  String get chatArchivedChats => 'Archived chats';
+
+  @override
+  String get chatArchivedEmptyTitle => 'No archived chats';
+
+  @override
+  String get chatArchivedEmptyBody =>
+      'Chats you archive are kept here and are never deleted.';
+
+  @override
+  String get chatArchiveDone => 'Moved to archive';
+
+  @override
+  String get chatUnarchiveDone => 'Moved back to your chats';
+
+  @override
+  String chatPinLimit(String count) {
+    return 'You can pin up to $count chats.';
+  }
+
+  @override
+  String get chatActionFailed =>
+      'The change could not be saved. Check your connection and try again.';
+
+  @override
+  String chatsSelected(String count) {
+    return '$count selected';
+  }
+
+  @override
+  String get chatMoreActions => 'More actions';
+
+  @override
+  String get chatDeleteDmConfirm =>
+      'Delete this conversation? All messages will be permanently removed for you and the other person. This cannot be undone.';
+
+  @override
+  String get chatDeleteCommunityConfirm =>
+      'Delete this chat for all members? All messages will be permanently removed. This cannot be undone.';
+
+  @override
+  String chatDeleteManyTitle(String count) {
+    return 'Delete $count chats?';
+  }
+
+  @override
+  String get chatDeleteManyConfirm =>
+      'The selected chats and all their messages will be permanently removed for every participant. This cannot be undone.';
+
+  @override
+  String get undo => 'Undo';
+
+  @override
   String get chatForwardedMessage => 'Forwarded message';
 
   @override
