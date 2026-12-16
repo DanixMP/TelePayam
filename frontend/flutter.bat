@@ -5,6 +5,13 @@ set "FLUTTER_SDK="
 set "FLUTTER="
 if exist "%~dp0.flutter-sdk-path" set /p "FLUTTER_SDK=" < "%~dp0.flutter-sdk-path"
 
+rem A stale .flutter-sdk-path must not hide a Flutter SDK that is on PATH.
+if not defined FLUTTER_SDK goto flutter_sdk_ready
+if exist "%FLUTTER_SDK%\bin\flutter.bat" goto flutter_sdk_ready
+>&2 echo Ignoring frontend\.flutter-sdk-path: "%FLUTTER_SDK%" has no bin\flutter.bat.
+set "FLUTTER_SDK="
+:flutter_sdk_ready
+
 if defined FLUTTER_SDK (
   set "FLUTTER=%FLUTTER_SDK%\bin\flutter.bat"
 ) else (

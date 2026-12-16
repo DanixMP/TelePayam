@@ -48,6 +48,8 @@ class SettingsController extends ChangeNotifier {
   static const paletteKey = 'settings.palette';
   static const chatBackgroundKey = 'settings.chat_background';
   static const introductionSeenKey = 'settings.introduction_seen';
+  static const curvedNavigationKey =
+      'settings.experiments.curved_navigation';
 
   final AppSettingsStore _store;
   late final Future<void> _initialLoad;
@@ -56,6 +58,7 @@ class SettingsController extends ChangeNotifier {
   ThemeMode _themeMode = ThemeMode.system;
   ThemePreset _themePreset = ThemePreset.classic;
   ChatBackground _chatBackground = ChatBackground.plain;
+  bool _curvedNavigation = false;
   bool? _introductionSeen;
   bool _disposed = false;
 
@@ -69,16 +72,27 @@ class SettingsController extends ChangeNotifier {
   };
   ChatBackground get chatBackground => _chatBackground;
 
+  /// Experimental: replaces the default navigation island with a curved bar.
+  bool get curvedNavigation => _curvedNavigation;
+
   /// Null until the stored preference has been loaded.
   bool? get introductionSeen => _introductionSeen;
 
   Future<void> _load() async {
-    final (locale, theme, palette, chatBackground, introductionSeen) = await (
+    final (
+      locale,
+      theme,
+      palette,
+      chatBackground,
+      introductionSeen,
+      curvedNavigation,
+    ) = await (
       _read(localeKey),
       _read(themeKey),
       _read(paletteKey),
       _read(chatBackgroundKey),
       _read(introductionSeenKey),
+      _read(curvedNavigationKey),
     ).wait;
     if (_disposed) return;
     _locale = AppLocalizations.supportedLocales.firstWhere(
@@ -98,6 +112,7 @@ class SettingsController extends ChangeNotifier {
       orElse: () => ChatBackground.plain,
     );
     _introductionSeen ??= introductionSeen == 'true';
+    _curvedNavigation = curvedNavigation == 'true';
     notifyListeners();
   }
 
@@ -126,6 +141,12 @@ class SettingsController extends ChangeNotifier {
     chatBackgroundKey,
     background.name,
     () => _chatBackground = background,
+  );
+
+  Future<void> setCurvedNavigation(bool enabled) => _save(
+    curvedNavigationKey,
+    enabled ? 'true' : 'false',
+    () => _curvedNavigation = enabled,
   );
 
   void markIntroductionSeen() {

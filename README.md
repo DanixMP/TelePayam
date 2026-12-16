@@ -74,7 +74,7 @@ The backend is a modular monolith. Each domain under `backend/app/modules` owns 
 │   └── pubspec.yaml
 ├── setup.ps1                   # Dedicated setup (Windows)
 ├── setup.sh                    # Dedicated setup (macOS/Linux)
-├── Rub.bat                     # One-command run (Windows, local dev)
+├── Run.bat                     # One-command run (Windows, local dev)
 └── *.md                        # Product, design, and plan documents
 ```
 
@@ -97,7 +97,7 @@ Use the dedicated setup entry point for your platform. It is idempotent and neve
 .\setup.ps1
 ```
 
-If you have multiple Flutter installations, put the absolute path to your Flutter 3.47+ SDK folder (the folder containing `bin`) on the first line of `frontend/.flutter-sdk-path`. The frontend's `flutter.bat`, `Rub.bat`, and `setup.ps1` use that SDK before looking on `PATH`.
+If you have multiple Flutter installations, put the absolute path to your Flutter 3.47+ SDK folder (the folder containing `bin`) on the first line of `frontend/.flutter-sdk-path`. The frontend's `flutter.bat`, `Run.bat`, and `setup.ps1` use that SDK before looking on `PATH`.
 
 ### macOS / Linux
 
@@ -146,10 +146,10 @@ If you copy `.env.example` manually, the development defaults use SQLite and an 
 
 ### Windows all-in-one
 
-`Rub.bat` resolves Flutter dependencies, applies migrations, starts the backend with reload on `http://127.0.0.1:8001`, starts `livekit-server --dev` when available, and launches the Flutter web client on `http://localhost:3000` with `API_BASE_URL` pointed at that backend. Override the ports with `TELEPAYAM_API_PORT` and `TELEPAYAM_WEB_PORT` before running it.
+`Run.bat` resolves Flutter dependencies, applies migrations, starts the backend with reload on `http://127.0.0.1:8001`, starts `livekit-server --dev` when available, and launches the Flutter web client on `http://localhost:3000` with `API_BASE_URL` pointed at that backend. Override the ports with `TELEPAYAM_API_PORT` and `TELEPAYAM_WEB_PORT` before running it.
 
 ```powershell
-.\Rub.bat
+.\Run.bat
 ```
 
 ### Backend only

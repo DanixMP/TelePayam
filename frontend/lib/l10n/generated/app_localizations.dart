@@ -1460,6 +1460,30 @@ abstract class AppLocalizations {
   /// **'Appearance'**
   String get appearance;
 
+  /// No description provided for @experiments.
+  ///
+  /// In en, this message translates to:
+  /// **'Experiments'**
+  String get experiments;
+
+  /// No description provided for @experimentsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Experimental features that are still in development. They may change or be removed at any time.'**
+  String get experimentsDescription;
+
+  /// No description provided for @curvedNavigationBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Curved navigation bar'**
+  String get curvedNavigationBar;
+
+  /// No description provided for @curvedNavigationBarDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaces the default navigation island with a curved bottom bar.'**
+  String get curvedNavigationBarDescription;
+
   /// No description provided for @colorThemes.
   ///
   /// In en, this message translates to:

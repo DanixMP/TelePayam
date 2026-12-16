@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter, SemanticsRole;
 
+import 'package:curved_navigation_bar/curved_navigation_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -71,6 +72,9 @@ class MainShell extends ConsumerWidget {
     );
     final active = account?.status == AccountStatus.active;
     final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom != 0;
+    final curvedNavigation = ref.watch(
+      settingsControllerProvider.select((settings) => settings.curvedNavigation),
+    );
     final showNavigation =
         selectedIndex >= 0 &&
         active &&
@@ -104,10 +108,15 @@ class MainShell extends ConsumerWidget {
                     hasNavigation: showNavigation,
                   ),
                 if (showNavigation)
-                  _NavigationIsland(
-                    destinations: destinations,
-                    selectedIndex: selectedIndex,
-                  ),
+                  curvedNavigation
+                      ? _CurvedNavigation(
+                          destinations: destinations,
+                          selectedIndex: selectedIndex,
+                        )
+                      : _NavigationIsland(
+                          destinations: destinations,
+                          selectedIndex: selectedIndex,
+                        ),
               ],
             )
           : null,
@@ -169,6 +178,56 @@ typedef _NavigationDestination = ({
   IconData icon,
   IconData selectedIcon,
 });
+
+class _CurvedNavigation extends StatelessWidget {
+  const _CurvedNavigation({
+    required this.destinations,
+    required this.selectedIndex,
+  });
+
+  final List<_NavigationDestination> destinations;
+  final int selectedIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return SafeArea(
+      top: false,
+      child: CurvedNavigationBar(
+        index: selectedIndex,
+        height: 60,
+        backgroundColor: Colors.transparent,
+        color: colors.surfaceContainerLow,
+        buttonBackgroundColor: Color.alphaBlend(
+          colors.primary.withValues(alpha: isDark ? 0.32 : 0.18),
+          colors.surfaceContainerLow,
+        ),
+        animationDuration: reduceMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 300),
+        animationCurve: Curves.easeOutCubic,
+        items: [
+          for (var index = 0; index < destinations.length; index++)
+            Tooltip(
+              message: destinations[index].label,
+              child: Icon(
+                selectedIndex == index
+                    ? destinations[index].selectedIcon
+                    : destinations[index].icon,
+                size: 24,
+                color: selectedIndex == index
+                    ? colors.primary
+                    : colors.onSurfaceVariant,
+              ),
+            ),
+        ],
+        onTap: (index) => context.go(destinations[index].path),
+      ),
+    );
+  }
+}
 
 class _NavigationIsland extends StatelessWidget {
   const _NavigationIsland({

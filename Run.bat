@@ -26,6 +26,8 @@ if errorlevel 1 goto flutter_failed
 popd
 
 "%PYTHON%" --version >nul 2>nul
+if errorlevel 1 set "PYTHON=py"
+"%PYTHON%" --version >nul 2>nul
 if errorlevel 1 goto python_missing
 
 "%PYTHON%" -c "import fastapi, uvicorn, alembic" >nul 2>nul

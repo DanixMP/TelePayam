@@ -853,6 +853,20 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appearance => 'Appearance';
 
   @override
+  String get experiments => 'Experiments';
+
+  @override
+  String get experimentsDescription =>
+      'Experimental features that are still in development. They may change or be removed at any time.';
+
+  @override
+  String get curvedNavigationBar => 'Curved navigation bar';
+
+  @override
+  String get curvedNavigationBarDescription =>
+      'Replaces the default navigation island with a curved bottom bar.';
+
+  @override
   String get colorThemes => 'Color themes';
 
   @override

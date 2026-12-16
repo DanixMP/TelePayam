@@ -7,4 +7,7 @@ class AppConfig {
   );
 
   static const demoMode = bool.fromEnvironment('DEMO_MODE');
+
+  /// Keep in sync with the `version` field in `pubspec.yaml`.
+  static const appVersion = '1.0.0+1';
 }
