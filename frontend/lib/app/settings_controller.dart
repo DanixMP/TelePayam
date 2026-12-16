@@ -48,8 +48,8 @@ class SettingsController extends ChangeNotifier {
   static const paletteKey = 'settings.palette';
   static const chatBackgroundKey = 'settings.chat_background';
   static const introductionSeenKey = 'settings.introduction_seen';
-  static const curvedNavigationKey =
-      'settings.experiments.curved_navigation';
+  static const curvedNavigationKey = 'settings.experiments.curved_navigation';
+  static const sendAnimationKey = 'settings.experiments.send_animation';
 
   final AppSettingsStore _store;
   late final Future<void> _initialLoad;
@@ -59,6 +59,7 @@ class SettingsController extends ChangeNotifier {
   ThemePreset _themePreset = ThemePreset.classic;
   ChatBackground _chatBackground = ChatBackground.plain;
   bool _curvedNavigation = false;
+  bool _sendAnimation = false;
   bool? _introductionSeen;
   bool _disposed = false;
 
@@ -75,6 +76,9 @@ class SettingsController extends ChangeNotifier {
   /// Experimental: replaces the default navigation island with a curved bar.
   bool get curvedNavigation => _curvedNavigation;
 
+  /// Experimental: animates a bubble from the composer to the message list.
+  bool get sendAnimation => _sendAnimation;
+
   /// Null until the stored preference has been loaded.
   bool? get introductionSeen => _introductionSeen;
 
@@ -86,6 +90,7 @@ class SettingsController extends ChangeNotifier {
       chatBackground,
       introductionSeen,
       curvedNavigation,
+      sendAnimation,
     ) = await (
       _read(localeKey),
       _read(themeKey),
@@ -93,6 +98,7 @@ class SettingsController extends ChangeNotifier {
       _read(chatBackgroundKey),
       _read(introductionSeenKey),
       _read(curvedNavigationKey),
+      _read(sendAnimationKey),
     ).wait;
     if (_disposed) return;
     _locale = AppLocalizations.supportedLocales.firstWhere(
@@ -113,6 +119,7 @@ class SettingsController extends ChangeNotifier {
     );
     _introductionSeen ??= introductionSeen == 'true';
     _curvedNavigation = curvedNavigation == 'true';
+    _sendAnimation = sendAnimation == 'true';
     notifyListeners();
   }
 
@@ -147,6 +154,12 @@ class SettingsController extends ChangeNotifier {
     curvedNavigationKey,
     enabled ? 'true' : 'false',
     () => _curvedNavigation = enabled,
+  );
+
+  Future<void> setSendAnimation(bool enabled) => _save(
+    sendAnimationKey,
+    enabled ? 'true' : 'false',
+    () => _sendAnimation = enabled,
   );
 
   void markIntroductionSeen() {

@@ -76,6 +76,19 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
                               _save(() => settings.setCurvedNavigation(value)),
                   ),
                 ),
+                const SizedBox(height: 12),
+                shadcn.Card(
+                  theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
+                  child: AppSwitchRow(
+                    title: Text(l10n.sendMessageAnimation),
+                    subtitle: Text(l10n.sendMessageAnimationDescription),
+                    value: settings.sendAnimation,
+                    onChanged: _saving
+                        ? null
+                        : (value) =>
+                              _save(() => settings.setSendAnimation(value)),
+                  ),
+                ),
                 if (_saving) ...[
                   const SizedBox(height: 12),
                   const shadcn.LinearProgressIndicator(),

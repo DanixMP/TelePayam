@@ -237,6 +237,8 @@
   "experimentsDescription": "ویژگی‌های آزمایشی که هنوز در حال توسعه هستند. ممکن است تغییر کنند یا حذف شوند.",
   "curvedNavigationBar": "نوار ناوبری منحنی",
   "curvedNavigationBarDescription": "نوار ناوبری پیش‌فرض را با یک نوار منحنی در پایین صفحه جایگزین می‌کند.",
+  "sendMessageAnimation": "انیمیشن ارسال پیام",
+  "sendMessageAnimationDescription": "هنگام ارسال پیام، حبابی از کادر نوشتن به محل ارسال پیام حرکت می‌کند.",
   "colorThemes": "تم‌های رنگی",
   "themeClassic": "کلاسیک",
   "themeTelegramLight": "تلگرام روشن",

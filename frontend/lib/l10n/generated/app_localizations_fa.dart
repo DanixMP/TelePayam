@@ -824,6 +824,13 @@ class AppLocalizationsFa extends AppLocalizations {
       'نوار ناوبری پیش‌فرض را با یک نوار منحنی در پایین صفحه جایگزین می‌کند.';
 
   @override
+  String get sendMessageAnimation => 'انیمیشن ارسال پیام';
+
+  @override
+  String get sendMessageAnimationDescription =>
+      'هنگام ارسال پیام، حبابی از کادر نوشتن به محل ارسال پیام حرکت می‌کند.';
+
+  @override
   String get colorThemes => 'تم‌های رنگی';
 
   @override

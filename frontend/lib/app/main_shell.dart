@@ -73,7 +73,9 @@ class MainShell extends ConsumerWidget {
     final active = account?.status == AccountStatus.active;
     final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom != 0;
     final curvedNavigation = ref.watch(
-      settingsControllerProvider.select((settings) => settings.curvedNavigation),
+      settingsControllerProvider.select(
+        (settings) => settings.curvedNavigation,
+      ),
     );
     final showNavigation =
         selectedIndex >= 0 &&
@@ -199,15 +201,17 @@ class _CurvedNavigation extends StatelessWidget {
         index: selectedIndex,
         height: 60,
         backgroundColor: Colors.transparent,
-        color: colors.surfaceContainerLow,
+        color: colors.surfaceContainerLow.withValues(
+          alpha: isDark ? 0.55 : 0.7,
+        ),
         buttonBackgroundColor: Color.alphaBlend(
           colors.primary.withValues(alpha: isDark ? 0.32 : 0.18),
           colors.surfaceContainerLow,
-        ),
+        ).withValues(alpha: 0.9),
         animationDuration: reduceMotion
             ? Duration.zero
-            : const Duration(milliseconds: 300),
-        animationCurve: Curves.easeOutCubic,
+            : const Duration(milliseconds: 450),
+        animationCurve: Curves.easeInOutCubic,
         items: [
           for (var index = 0; index < destinations.length; index++)
             Tooltip(

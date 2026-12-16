@@ -1484,6 +1484,18 @@ abstract class AppLocalizations {
   /// **'Replaces the default navigation island with a curved bottom bar.'**
   String get curvedNavigationBarDescription;
 
+  /// No description provided for @sendMessageAnimation.
+  ///
+  /// In en, this message translates to:
+  /// **'Message send animation'**
+  String get sendMessageAnimation;
+
+  /// No description provided for @sendMessageAnimationDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A bubble flies from the composer to the sent message area when you send a message.'**
+  String get sendMessageAnimationDescription;
+
   /// No description provided for @colorThemes.
   ///
   /// In en, this message translates to:

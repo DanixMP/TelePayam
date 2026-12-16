@@ -867,6 +867,13 @@ class AppLocalizationsEn extends AppLocalizations {
       'Replaces the default navigation island with a curved bottom bar.';
 
   @override
+  String get sendMessageAnimation => 'Message send animation';
+
+  @override
+  String get sendMessageAnimationDescription =>
+      'A bubble flies from the composer to the sent message area when you send a message.';
+
+  @override
   String get colorThemes => 'Color themes';
 
   @override
