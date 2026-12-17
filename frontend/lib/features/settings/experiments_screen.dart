@@ -6,11 +6,11 @@ import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/app/settings_controller.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/core/widgets/app_dialog.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 import 'package:university_messenger/core/widgets/app_switch_row.dart';
 import 'package:university_messenger/core/widgets/inline_error.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
-import 'package:university_messenger/core/widgets/app_icon.dart';
 
 /// Experimental feature toggles, reachable by holding the version label in
 /// Settings.
@@ -28,7 +28,6 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
   bool _saving = false;
   bool _saveFailed = false;
   double? _speedDraft;
-  double? _hueDraft;
 
   Future<void> _save(Future<void> Function() update) async {
     if (_saving) return;
@@ -52,7 +51,8 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
     final report = _colorReport(
       scheme,
       preset: settings.themePreset.name,
-      hueShift: settings.uiHueShift,
+      primaryOverride: settings.uiPrimaryColor,
+      accentOverride: settings.uiAccentColor,
     );
     await showDialog<void>(
       context: context,
@@ -93,13 +93,61 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
     );
   }
 
+  Future<void> _pickColor({
+    required String title,
+    required Color current,
+    required bool overridden,
+    required Future<void> Function(Color?) onSave,
+  }) async {
+    final l10n = context.l10n;
+    var draft = current;
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (context, setDialogState) => AppDialog(
+          title: Text(title),
+          content: SizedBox(
+            width: 320,
+            height: 420,
+            child: SingleChildScrollView(
+              child: shadcn.ColorPicker(
+                value: shadcn.ColorDerivative.fromColor(draft),
+                onChanging: (value) =>
+                    setDialogState(() => draft = value.toColor()),
+                onChanged: (value) =>
+                    setDialogState(() => draft = value.toColor()),
+              ),
+            ),
+          ),
+          actions: [
+            shadcn.GhostButton(
+              onPressed: overridden
+                  ? () {
+                      Navigator.of(dialogContext).pop();
+                      onSave(null);
+                    }
+                  : null,
+              child: Text(l10n.reset),
+            ),
+            shadcn.PrimaryButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+                onSave(draft);
+              },
+              child: Text(l10n.done),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final settings = ref.watch(settingsControllerProvider);
     final theme = Theme.of(context);
     final speed = _speedDraft ?? settings.sendAnimationSpeed;
-    final hue = _hueDraft ?? settings.uiHueShift;
     return Scaffold(
       appBar: IslandAppBar(title: Text(l10n.experiments)),
       body: SafeArea(
@@ -220,49 +268,42 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
                         title: l10n.uiColorAdjustment,
                         description: l10n.uiColorAdjustmentDescription,
                       ),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 12),
-                        child: Row(
-                          children: [
-                            Text(l10n.hueShift),
-                            Expanded(
-                              child: Slider(
-                                value: hue,
-                                max: 360,
-                                divisions: 72,
-                                onChanged: (value) =>
-                                    setState(() => _hueDraft = value),
-                                onChangeEnd: (value) {
-                                  _save(() => settings.setUiHueShift(value));
-                                  setState(() => _hueDraft = null);
-                                },
-                              ),
-                            ),
-                            SizedBox(
-                              width: 42,
-                              child: Text(
-                                '${hue.round()}°',
-                                textAlign: TextAlign.end,
-                                style: theme.textTheme.labelLarge,
-                              ),
-                            ),
-                          ],
+                      _ColorOverrideRow(
+                        label: l10n.primaryColor,
+                        color:
+                            settings.uiPrimaryColor ??
+                            theme.colorScheme.primary,
+                        onPressed: () => _pickColor(
+                          title: l10n.primaryColor,
+                          current:
+                              settings.uiPrimaryColor ??
+                              theme.colorScheme.primary,
+                          overridden: settings.uiPrimaryColor != null,
+                          onSave: (color) =>
+                              _save(() => settings.setUiPrimaryColor(color)),
                         ),
                       ),
-                      Row(
-                        mainAxisAlignment: MainAxisAlignment.end,
-                        spacing: 8,
-                        children: [
-                          shadcn.GhostButton(
-                            onPressed: hue == 0
-                                ? null
-                                : () {
-                                    _save(() => settings.setUiHueShift(0));
-                                    setState(() => _hueDraft = null);
-                                  },
-                            child: Text(l10n.reset),
-                          ),
-                          shadcn.SecondaryButton(
+                      const shadcn.Divider(),
+                      _ColorOverrideRow(
+                        label: l10n.accentColor,
+                        color:
+                            settings.uiAccentColor ??
+                            theme.colorScheme.secondary,
+                        onPressed: () => _pickColor(
+                          title: l10n.accentColor,
+                          current:
+                              settings.uiAccentColor ??
+                              theme.colorScheme.secondary,
+                          overridden: settings.uiAccentColor != null,
+                          onSave: (color) =>
+                              _save(() => settings.setUiAccentColor(color)),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Align(
+                          alignment: AlignmentDirectional.centerEnd,
+                          child: shadcn.SecondaryButton(
                             onPressed: _exportColors,
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -276,7 +317,7 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
                               ],
                             ),
                           ),
-                        ],
+                        ),
                       ),
                     ],
                   ),
@@ -290,6 +331,41 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
           ),
         ),
       ),
+    );
+  }
+}
+
+class _ColorOverrideRow extends StatelessWidget {
+  const _ColorOverrideRow({
+    required this.label,
+    required this.color,
+    required this.onPressed,
+  });
+
+  final String label;
+  final Color color;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return AppActionRow(
+      leading: Container(
+        width: 22,
+        height: 22,
+        decoration: BoxDecoration(
+          color: color,
+          shape: BoxShape.circle,
+          border: Border.all(color: theme.colorScheme.outlineVariant),
+        ),
+      ),
+      title: Text(label),
+      subtitle: Text(
+        _hex(color),
+        style: const TextStyle(fontFamily: 'monospace'),
+      ),
+      trailing: const AppIcon(shadcn.LucideIcons.chevronRight, size: 18),
+      onPressed: onPressed,
     );
   }
 }
@@ -328,7 +404,8 @@ String _hex(Color color) =>
 String _colorReport(
   ColorScheme scheme, {
   required String preset,
-  required double hueShift,
+  Color? primaryOverride,
+  Color? accentOverride,
 }) {
   final entries = <(String, Color, String)>[
     (
@@ -354,9 +431,14 @@ String _colorReport(
   ];
   final buffer = StringBuffer()
     ..writeln('TelePayam UI colors')
-    ..writeln('Theme: $preset · ${scheme.brightness.name}')
-    ..writeln('Hue shift: ${hueShift.round()}°')
-    ..writeln();
+    ..writeln('Theme: $preset · ${scheme.brightness.name}');
+  if (primaryOverride != null) {
+    buffer.writeln('Primary override: ${_hex(primaryOverride)}');
+  }
+  if (accentOverride != null) {
+    buffer.writeln('Accent override: ${_hex(accentOverride)}');
+  }
+  buffer.writeln();
   for (final (name, color, usage) in entries) {
     buffer.writeln('${name.padRight(22)}${_hex(color)}  $usage');
   }

@@ -72,7 +72,8 @@ class SettingsController extends ChangeNotifier {
   static const sendAnimationKey = 'settings.experiments.send_animation';
   static const sendAnimationSpeedKey =
       'settings.experiments.send_animation_speed';
-  static const uiHueShiftKey = 'settings.experiments.ui_hue_shift';
+  static const uiPrimaryColorKey = 'settings.experiments.ui_primary_color';
+  static const uiAccentColorKey = 'settings.experiments.ui_accent_color';
 
   final AppSettingsStore _store;
   late final Future<void> _initialLoad;
@@ -84,7 +85,8 @@ class SettingsController extends ChangeNotifier {
   bool _curvedNavigation = false;
   SendAnimationStyle _sendAnimationStyle = SendAnimationStyle.off;
   double _sendAnimationSpeed = 1;
-  double _uiHueShift = 0;
+  Color? _uiPrimaryColor;
+  Color? _uiAccentColor;
   bool? _introductionSeen;
   bool _disposed = false;
 
@@ -110,33 +112,33 @@ class SettingsController extends ChangeNotifier {
   /// Experimental: send animation speed multiplier (0.5x to 2x).
   double get sendAnimationSpeed => _sendAnimationSpeed;
 
-  /// Experimental: hue rotation applied to the theme's primary color.
-  double get uiHueShift => _uiHueShift;
+  /// Experimental: overrides for the theme's primary and accent colors.
+  Color? get uiPrimaryColor => _uiPrimaryColor;
+  Color? get uiAccentColor => _uiAccentColor;
 
   /// Null until the stored preference has been loaded.
   bool? get introductionSeen => _introductionSeen;
 
   Future<void> _load() async {
-    final (
-      locale,
-      theme,
-      palette,
-      chatBackground,
-      introductionSeen,
-      curvedNavigation,
-      sendAnimation,
-      sendAnimationSpeed,
-      uiHueShift,
-    ) = await (
+    final (locale, theme, palette, chatBackground, introductionSeen) = await (
       _read(localeKey),
       _read(themeKey),
       _read(paletteKey),
       _read(chatBackgroundKey),
       _read(introductionSeenKey),
+    ).wait;
+    final (
+      curvedNavigation,
+      sendAnimation,
+      sendAnimationSpeed,
+      uiPrimaryColor,
+      uiAccentColor,
+    ) = await (
       _read(curvedNavigationKey),
       _read(sendAnimationKey),
       _read(sendAnimationSpeedKey),
-      _read(uiHueShiftKey),
+      _read(uiPrimaryColorKey),
+      _read(uiAccentColorKey),
     ).wait;
     if (_disposed) return;
     _locale = AppLocalizations.supportedLocales.firstWhere(
@@ -160,7 +162,8 @@ class SettingsController extends ChangeNotifier {
     _sendAnimationStyle = SendAnimationStyle.fromStored(sendAnimation);
     _sendAnimationSpeed =
         double.tryParse(sendAnimationSpeed ?? '')?.clamp(0.5, 2.0) ?? 1;
-    _uiHueShift = double.tryParse(uiHueShift ?? '')?.clamp(0.0, 360.0) ?? 0;
+    _uiPrimaryColor = _colorFromStored(uiPrimaryColor);
+    _uiAccentColor = _colorFromStored(uiAccentColor);
     notifyListeners();
   }
 
@@ -212,13 +215,24 @@ class SettingsController extends ChangeNotifier {
     );
   }
 
-  Future<void> setUiHueShift(double degrees) {
-    final clamped = degrees.clamp(0.0, 360.0).toDouble();
-    return _save(
-      uiHueShiftKey,
-      clamped.toStringAsFixed(1),
-      () => _uiHueShift = clamped,
-    );
+  Future<void> setUiPrimaryColor(Color? color) => _save(
+    uiPrimaryColorKey,
+    color == null ? '' : _colorToStored(color),
+    () => _uiPrimaryColor = color,
+  );
+
+  Future<void> setUiAccentColor(Color? color) => _save(
+    uiAccentColorKey,
+    color == null ? '' : _colorToStored(color),
+    () => _uiAccentColor = color,
+  );
+
+  static String _colorToStored(Color color) =>
+      color.toARGB32().toRadixString(16).padLeft(8, '0');
+
+  static Color? _colorFromStored(String? value) {
+    final parsed = int.tryParse(value?.trim() ?? '', radix: 16);
+    return parsed == null ? null : Color(parsed);
   }
 
   void markIntroductionSeen() {

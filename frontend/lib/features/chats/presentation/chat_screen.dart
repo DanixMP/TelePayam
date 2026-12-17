@@ -20,6 +20,7 @@ import 'package:university_messenger/core/media/media_thumbnail.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/core/widgets/app_dialog.dart';
 import 'package:university_messenger/core/widgets/app_form_fields.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/chat_backdrop.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
@@ -34,7 +35,6 @@ import 'package:university_messenger/features/communities/data/community_api.dar
 import 'package:university_messenger/features/people/profile_screen.dart';
 import 'package:university_messenger/features/reports/reports.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
-import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({
@@ -328,9 +328,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     }
     final Rect end;
     if (messageBox != null && messageBox.hasSize) {
-      end =
+      final row =
           messageBox.localToGlobal(Offset.zero, ancestor: overlayBox) &
           messageBox.size;
+      // The message row spans the whole chat width. Growing the flying bubble
+      // to that size makes the animation look like it stretches the app, so
+      // keep it compact and anchored to the bubble's corner.
+      final width = row.width > 320 ? 320.0 : row.width;
+      final height = row.height > 64 ? 64.0 : row.height;
+      end = Rect.fromLTWH(
+        row.right - width - 4,
+        row.bottom - height,
+        width,
+        height,
+      );
     } else if (historyBox != null) {
       final historyRect =
           historyBox.localToGlobal(Offset.zero, ancestor: overlayBox) &
@@ -361,12 +372,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
           : (historyBox.localToGlobal(Offset.zero, ancestor: overlayBox) &
                     historyBox.size)
                 .right;
-      start = Rect.fromLTWH(
-        edge > end.right ? edge : end.right,
-        end.top,
-        end.width,
-        end.height,
-      );
+      // Only a sliver starts visible so the bubble never paints outside the
+      // app or across other panes.
+      final left = (edge - 24).clamp(0.0, overlayBox.size.width).toDouble();
+      start = Rect.fromLTWH(left, end.top, end.width, end.height);
     } else if (fromBar) {
       // Style 2: the chat bar itself lifts off and morphs into the message.
       final barHeight = (composerRect.height - 16).clamp(40.0, 56.0).toDouble();

@@ -894,10 +894,13 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiColorAdjustmentDescription =>
-      'Rotate the hue of the app\'s primary color.';
+      'Pick primary and accent colors to preview a new UI.';
 
   @override
-  String get hueShift => 'Hue';
+  String get primaryColor => 'Primary color';
+
+  @override
+  String get accentColor => 'Accent color';
 
   @override
   String get reset => 'Reset';

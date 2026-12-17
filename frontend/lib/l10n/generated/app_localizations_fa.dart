@@ -849,10 +849,14 @@ class AppLocalizationsFa extends AppLocalizations {
   String get uiColorAdjustment => 'تنظیم رنگ رابط کاربری';
 
   @override
-  String get uiColorAdjustmentDescription => 'رنگ اصلی برنامه را تغییر دهید.';
+  String get uiColorAdjustmentDescription =>
+      'رنگ اصلی و تأکیدی را برای پیش‌نمایش رابط کاربری جدید انتخاب کنید.';
 
   @override
-  String get hueShift => 'رنگ';
+  String get primaryColor => 'رنگ اصلی';
+
+  @override
+  String get accentColor => 'رنگ تأکیدی';
 
   @override
   String get reset => 'بازنشانی';

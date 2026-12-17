@@ -1535,14 +1535,20 @@ abstract class AppLocalizations {
   /// No description provided for @uiColorAdjustmentDescription.
   ///
   /// In en, this message translates to:
-  /// **'Rotate the hue of the app\'s primary color.'**
+  /// **'Pick primary and accent colors to preview a new UI.'**
   String get uiColorAdjustmentDescription;
 
-  /// No description provided for @hueShift.
+  /// No description provided for @primaryColor.
   ///
   /// In en, this message translates to:
-  /// **'Hue'**
-  String get hueShift;
+  /// **'Primary color'**
+  String get primaryColor;
+
+  /// No description provided for @accentColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent color'**
+  String get accentColor;
 
   /// No description provided for @reset.
   ///

@@ -53,13 +53,6 @@ class AppTheme {
     ), () => _material(design(preset, resolved), preset));
   }
 
-  /// Rotates [color]'s hue by [degrees], for the UI color experiment.
-  static Color shiftHue(Color color, double degrees) {
-    if (degrees == 0) return color;
-    final hsl = HSLColor.fromColor(color);
-    return hsl.withHue((hsl.hue + degrees) % 360).toColor();
-  }
-
   static shadcn.ColorScheme _classic(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
     final base = isDark
