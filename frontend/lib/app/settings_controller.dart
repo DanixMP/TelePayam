@@ -38,6 +38,24 @@ class MemoryAppSettingsStore implements AppSettingsStore {
   Future<void> write(String key, String value) async => _values[key] = value;
 }
 
+/// Experimental message-send animation variants.
+enum SendAnimationStyle {
+  off('off'),
+  fromButton('button'),
+  fromBar('bar');
+
+  const SendAnimationStyle(this.storedValue);
+
+  final String storedValue;
+
+  /// Also understands the `true`/`false` values of the first iteration.
+  static SendAnimationStyle fromStored(String? value) => switch (value) {
+    'button' || 'true' => fromButton,
+    'bar' => fromBar,
+    _ => off,
+  };
+}
+
 class SettingsController extends ChangeNotifier {
   SettingsController({required AppSettingsStore store}) : _store = store {
     _initialLoad = _load();
@@ -59,7 +77,7 @@ class SettingsController extends ChangeNotifier {
   ThemePreset _themePreset = ThemePreset.classic;
   ChatBackground _chatBackground = ChatBackground.plain;
   bool _curvedNavigation = false;
-  bool _sendAnimation = false;
+  SendAnimationStyle _sendAnimationStyle = SendAnimationStyle.off;
   bool? _introductionSeen;
   bool _disposed = false;
 
@@ -77,7 +95,10 @@ class SettingsController extends ChangeNotifier {
   bool get curvedNavigation => _curvedNavigation;
 
   /// Experimental: animates a bubble from the composer to the message list.
-  bool get sendAnimation => _sendAnimation;
+  bool get sendAnimation => _sendAnimationStyle != SendAnimationStyle.off;
+
+  /// Experimental: which send animation to play.
+  SendAnimationStyle get sendAnimationStyle => _sendAnimationStyle;
 
   /// Null until the stored preference has been loaded.
   bool? get introductionSeen => _introductionSeen;
@@ -119,7 +140,7 @@ class SettingsController extends ChangeNotifier {
     );
     _introductionSeen ??= introductionSeen == 'true';
     _curvedNavigation = curvedNavigation == 'true';
-    _sendAnimation = sendAnimation == 'true';
+    _sendAnimationStyle = SendAnimationStyle.fromStored(sendAnimation);
     notifyListeners();
   }
 
@@ -156,10 +177,10 @@ class SettingsController extends ChangeNotifier {
     () => _curvedNavigation = enabled,
   );
 
-  Future<void> setSendAnimation(bool enabled) => _save(
+  Future<void> setSendAnimationStyle(SendAnimationStyle style) => _save(
     sendAnimationKey,
-    enabled ? 'true' : 'false',
-    () => _sendAnimation = enabled,
+    style.storedValue,
+    () => _sendAnimationStyle = style,
   );
 
   void markIntroductionSeen() {

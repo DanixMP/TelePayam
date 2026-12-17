@@ -10,6 +10,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/app/settings_controller.dart';
 import 'package:university_messenger/app/theme/app_tokens.dart';
 import 'package:university_messenger/app/theme/theme_preset.dart';
 import 'package:university_messenger/core/config/app_config.dart';
@@ -340,20 +341,39 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
       return;
     }
 
+    final style = ref.read(settingsControllerProvider).sendAnimationStyle;
+    final fromBar = style == SendAnimationStyle.fromBar;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     // Outgoing bubbles sit on the right; the composer's send button is on the
     // end side, which flips with the text direction.
-    const startHeight = 38.0;
-    final startWidth = (composerRect.width * 0.4).clamp(72.0, 160.0).toDouble();
-    final start = Rect.fromLTWH(
-      rtl ? composerRect.left + 12 : composerRect.right - startWidth - 12,
-      composerRect.bottom - startHeight - 8,
-      startWidth,
-      startHeight,
-    );
+    final Rect start;
+    if (fromBar) {
+      // Style 2: the chat bar itself lifts off and morphs into the message.
+      final barHeight = (composerRect.height - 16).clamp(40.0, 56.0).toDouble();
+      start = Rect.fromLTWH(
+        composerRect.left + 12,
+        composerRect.bottom - barHeight - 8,
+        composerRect.width - 24,
+        barHeight,
+      );
+    } else {
+      // Style 1: the send button shoots the bubble out.
+      const startHeight = 38.0;
+      final startWidth = (composerRect.width * 0.4)
+          .clamp(72.0, 160.0)
+          .toDouble();
+      start = Rect.fromLTWH(
+        rtl ? composerRect.left + 12 : composerRect.right - startWidth - 12,
+        composerRect.bottom - startHeight - 8,
+        startWidth,
+        startHeight,
+      );
+    }
 
     final bubbleColor = ChatBackdrop.bubbleColor(context, mine: true);
     final foreground = ChatBackdrop.bubbleForeground(context, mine: true);
+    final barColor = Theme.of(context).colorScheme.surfaceContainerLow;
+    final barForeground = Theme.of(context).colorScheme.onSurfaceVariant;
     final textStyle = Theme.of(context).textTheme.bodyMedium
         ?.copyWith(color: foreground);
 
@@ -367,6 +387,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
             _sendAnimationController.value,
           );
           final rect = Rect.lerp(start, end, t)!;
+          final color = fromBar
+              ? Color.lerp(barColor, bubbleColor, t)!
+              : bubbleColor;
+          final textColor = fromBar
+              ? Color.lerp(barForeground, foreground, t)!
+              : foreground;
           return Positioned.fromRect(
             rect: rect,
             child: IgnorePointer(
@@ -379,8 +405,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                     vertical: 6,
                   ),
                   decoration: BoxDecoration(
-                    color: bubbleColor,
-                    borderRadius: BorderRadius.circular(18),
+                    color: color,
+                    borderRadius: BorderRadius.circular(
+                      fromBar ? 26 - 8 * t : 18,
+                    ),
                     boxShadow: [
                       BoxShadow(
                         color: Colors.black.withValues(alpha: 0.12),
@@ -393,7 +421,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                     text,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: textStyle,
+                    style: textStyle?.copyWith(color: textColor),
                   ),
                 ),
               ),

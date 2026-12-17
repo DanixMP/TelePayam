@@ -831,6 +831,15 @@ class AppLocalizationsFa extends AppLocalizations {
       'هنگام ارسال پیام، حبابی از کادر نوشتن به محل ارسال پیام حرکت می‌کند.';
 
   @override
+  String get sendAnimationOff => 'خاموش';
+
+  @override
+  String get sendAnimationFromButton => 'سبک ۱ · از دکمه ارسال';
+
+  @override
+  String get sendAnimationFromBar => 'سبک ۲ · از نوار چت با تغییر رنگ';
+
+  @override
   String get colorThemes => 'تم‌های رنگی';
 
   @override

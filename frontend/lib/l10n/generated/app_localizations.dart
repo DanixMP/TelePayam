@@ -1496,6 +1496,24 @@ abstract class AppLocalizations {
   /// **'A bubble flies from the composer to the sent message area when you send a message.'**
   String get sendMessageAnimationDescription;
 
+  /// No description provided for @sendAnimationOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get sendAnimationOff;
+
+  /// No description provided for @sendAnimationFromButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Style 1 · from the send button'**
+  String get sendAnimationFromButton;
+
+  /// No description provided for @sendAnimationFromBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Style 2 · from the chat bar, changing color'**
+  String get sendAnimationFromBar;
+
   /// No description provided for @colorThemes.
   ///
   /// In en, this message translates to:

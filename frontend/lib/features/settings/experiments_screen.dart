@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/app/settings_controller.dart';
+import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/core/widgets/app_switch_row.dart';
 import 'package:university_messenger/core/widgets/inline_error.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
@@ -79,14 +81,54 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
                 const SizedBox(height: 12),
                 shadcn.Card(
                   theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
-                  child: AppSwitchRow(
-                    title: Text(l10n.sendMessageAnimation),
-                    subtitle: Text(l10n.sendMessageAnimationDescription),
-                    value: settings.sendAnimation,
-                    onChanged: _saving
-                        ? null
-                        : (value) =>
-                              _save(() => settings.setSendAnimation(value)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Padding(
+                        padding: const EdgeInsetsDirectional.fromSTEB(
+                          12,
+                          12,
+                          12,
+                          4,
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          spacing: 4,
+                          children: [
+                            Text(
+                              l10n.sendMessageAnimation,
+                              style: Theme.of(context).textTheme.titleSmall,
+                            ),
+                            Text(
+                              l10n.sendMessageAnimationDescription,
+                              style: Theme.of(context).textTheme.bodySmall
+                                  ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      for (final (style, label) in [
+                        (SendAnimationStyle.off, l10n.sendAnimationOff),
+                        (
+                          SendAnimationStyle.fromButton,
+                          l10n.sendAnimationFromButton,
+                        ),
+                        (SendAnimationStyle.fromBar, l10n.sendAnimationFromBar),
+                      ])
+                        AppActionRow(
+                          title: Text(label),
+                          selected: settings.sendAnimationStyle == style,
+                          onPressed: _saving
+                              ? null
+                              : () => _save(
+                                  () => settings.setSendAnimationStyle(style),
+                                ),
+                        ),
+                    ],
                   ),
                 ),
                 if (_saving) ...[

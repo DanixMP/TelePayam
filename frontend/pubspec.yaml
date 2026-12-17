@@ -46,7 +46,9 @@ flutter:
   assets:
     - assets/fonts/OFL.txt
     - assets/Logo.png
-    - assets/icons/swm/
+    - assets/icons/swm/broken/
+    - assets/icons/swm/curved/
+    - assets/icons/swm/outline/
   fonts:
     - family: Vazirmatn
       fonts:

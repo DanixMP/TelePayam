@@ -874,6 +874,16 @@ class AppLocalizationsEn extends AppLocalizations {
       'A bubble flies from the composer to the sent message area when you send a message.';
 
   @override
+  String get sendAnimationOff => 'Off';
+
+  @override
+  String get sendAnimationFromButton => 'Style 1 · from the send button';
+
+  @override
+  String get sendAnimationFromBar =>
+      'Style 2 · from the chat bar, changing color';
+
+  @override
   String get colorThemes => 'Color themes';
 
   @override
