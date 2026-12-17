@@ -77,6 +77,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
   final _changingReactions = <String>{};
   bool _selectionBusy = false;
   final Map<String, GlobalKey> _messageKeys = {};
+  final Map<String, GlobalKey> _bubbleKeys = {};
   Map<String, String> _memberNames = const {};
   String? _memberNamesFor;
   var _memberNamesLoaded = false;
@@ -85,15 +86,30 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
   var _panelOpen = false;
   var _panelTab = 0;
   final _composerKey = GlobalKey();
+  final _composerFieldKey = GlobalKey();
+  final _sendButtonKey = GlobalKey();
   final _historyKey = GlobalKey();
   late final _sendAnimationController = AnimationController(
     vsync: this,
-    duration: const Duration(milliseconds: 480),
+    duration: const Duration(milliseconds: 300),
   );
   OverlayEntry? _sendAnimationEntry;
   bool _sendAnimationPending = false;
   String? _sendAnimationClientId;
   String? _sendAnimationTargetId;
+  SendAnimationStyle _sendAnimationStartStyle = SendAnimationStyle.off;
+  double _sendAnimationStartSpeed = 1;
+  Rect? _sendAnimationStartButtonRect;
+  Rect? _sendAnimationStartFieldRect;
+  Rect? _sendAnimationStartComposerRect;
+  ChatMessage? _sendAnimationMessage;
+  ChatMessage? _sendAnimationReply;
+  bool _sendAnimationShowReply = false;
+  bool _sendAnimationColorBySender = false;
+  String? _sendAnimationSenderName;
+  String? _sendAnimationReplyName;
+  int _sendAnimationPeerReadSequence = 0;
+  int _sendAnimationRun = 0;
 
   @override
   void initState() {
@@ -193,6 +209,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     _memberNamesRun++;
     _memberNameMisses.clear();
     _messageKeys.clear();
+    _bubbleKeys.clear();
+    _sendAnimationRun++;
+    _sendAnimationController.stop();
+    _sendAnimationEntry?.remove();
+    _sendAnimationEntry = null;
+    _sendAnimationPending = false;
+    _sendAnimationClientId = null;
+    _sendAnimationTargetId = null;
+    _sendAnimationMessage = null;
+    _sendAnimationReply = null;
+    _sendAnimationStartButtonRect = null;
+    _sendAnimationStartFieldRect = null;
+    _sendAnimationStartComposerRect = null;
     _messageController.clear();
     _panelOpen = false;
     _focusComposerOnWeb();
@@ -247,6 +276,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     _messageFocusNode.dispose();
     _selectionFocusNode.dispose();
     _scrollController.dispose();
+    _sendAnimationRun++;
     _sendAnimationController
       ..removeStatusListener(_onSendAnimationStatus)
       ..dispose();
@@ -274,208 +304,305 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     if (status == AnimationStatus.completed) _finishSendAnimation();
   }
 
-  /// Experimental: the sent message stays hidden until the bubble that leaves
-  /// the composer lands on it, so the message appears to move into the chat.
+  Rect? _overlayRect(GlobalKey key, RenderBox? overlayBox) {
+    if (overlayBox == null) return null;
+    final box = key.currentContext?.findRenderObject() as RenderBox?;
+    if (box == null || !box.attached || !box.hasSize) return null;
+    return box.localToGlobal(Offset.zero, ancestor: overlayBox) & box.size;
+  }
+
+  /// Experimental: the sent message stays hidden until a copy of its real
+  /// bubble flies from the composer and lands exactly on it.
   void _animateMessageSent(String text) {
-    if (!ref.read(settingsControllerProvider).sendAnimation) return;
+    final settings = ref.read(settingsControllerProvider);
+    if (!settings.sendAnimation) return;
     if (text.trim().isEmpty || MediaQuery.disableAnimationsOf(context)) return;
+    final overlay = Overlay.maybeOf(context);
+    final overlayBox = overlay?.context.findRenderObject() as RenderBox?;
+    final run = ++_sendAnimationRun;
+    _sendAnimationController.stop();
+    _sendAnimationEntry?.remove();
+    _sendAnimationEntry = null;
     _sendAnimationPending = true;
     _sendAnimationClientId = null;
     _sendAnimationTargetId = null;
+    _sendAnimationStartStyle = settings.sendAnimationStyle;
+    _sendAnimationStartSpeed = settings.sendAnimationSpeed;
+    _sendAnimationStartButtonRect = _overlayRect(_sendButtonKey, overlayBox);
+    _sendAnimationStartFieldRect = _overlayRect(_composerFieldKey, overlayBox);
+    _sendAnimationStartComposerRect = _overlayRect(_composerKey, overlayBox);
+    _sendAnimationMessage = null;
+    _sendAnimationReply = null;
+    _sendAnimationShowReply = false;
+    _sendAnimationColorBySender = false;
+    _sendAnimationSenderName = null;
+    _sendAnimationReplyName = null;
+    _sendAnimationPeerReadSequence = 0;
     WidgetsBinding.instance.addPostFrameCallback(
-      (_) => _flySendAnimation(text, 0),
+      (_) => _flySendAnimation(0, run),
     );
   }
 
-  void _flySendAnimation(String text, int attempt) {
-    if (!mounted || !_sendAnimationPending) return;
-    final style = ref.read(settingsControllerProvider).sendAnimationStyle;
-    final fromBar = style == SendAnimationStyle.fromBar;
-    final fromSide = style == SendAnimationStyle.fromSide;
+  void _flySendAnimation(int attempt, int run) {
+    if (!mounted || !_sendAnimationPending || run != _sendAnimationRun) return;
+    final style = _sendAnimationStartStyle;
     final overlay = Overlay.maybeOf(context);
     final overlayBox = overlay?.context.findRenderObject() as RenderBox?;
-    final composerBox = fromSide
-        ? null
-        : _composerKey.currentContext?.findRenderObject() as RenderBox?;
     final historyBox =
         _historyKey.currentContext?.findRenderObject() as RenderBox?;
-    if (overlay == null ||
-        overlayBox == null ||
-        (!fromSide && composerBox == null)) {
-      _finishSendAnimation();
-      return;
-    }
     final targetId = _sendAnimationTargetId;
-    final messageBox = targetId == null
+    final message = _sendAnimationMessage;
+    final bubbleBox = targetId == null
         ? null
-        : _messageKeys[targetId]?.currentContext?.findRenderObject()
+        : _bubbleKeys[targetId]?.currentContext?.findRenderObject()
               as RenderBox?;
-    if (messageBox == null && attempt < 3) {
-      // The optimistic message may need a frame or two to be laid out.
+    if ((targetId == null ||
+            message == null ||
+            bubbleBox == null ||
+            !bubbleBox.hasSize) &&
+        attempt < 24) {
+      // The optimistic message may need a few frames to be stored, streamed
+      // and laid out before its final bubble position is known.
       WidgetsBinding.instance.addPostFrameCallback(
-        (_) => _flySendAnimation(text, attempt + 1),
+        (_) => _flySendAnimation(attempt + 1, run),
       );
       WidgetsBinding.instance.scheduleFrame();
       return;
     }
-    final composerRect = composerBox == null
-        ? Rect.zero
-        : composerBox.localToGlobal(Offset.zero, ancestor: overlayBox) &
-              composerBox.size;
-    if (!fromSide && composerRect.isEmpty) {
-      _finishSendAnimation();
+    if (overlay == null ||
+        overlayBox == null ||
+        targetId == null ||
+        message == null ||
+        bubbleBox == null ||
+        !bubbleBox.hasSize) {
+      _finishSendAnimation(run);
       return;
     }
-    final Rect end;
-    if (messageBox != null && messageBox.hasSize) {
-      final row =
-          messageBox.localToGlobal(Offset.zero, ancestor: overlayBox) &
-          messageBox.size;
-      // The message row spans the whole chat width. Growing the flying bubble
-      // to that size makes the animation look like it stretches the app, so
-      // keep it compact and anchored to the bubble's corner.
-      final width = row.width > 320 ? 320.0 : row.width;
-      final height = row.height > 64 ? 64.0 : row.height;
-      end = Rect.fromLTWH(
-        row.right - width - 4,
-        row.bottom - height,
-        width,
-        height,
-      );
-    } else if (historyBox != null) {
-      final historyRect =
-          historyBox.localToGlobal(Offset.zero, ancestor: overlayBox) &
-          historyBox.size;
-      end = Rect.fromLTWH(
-        historyRect.right - 260,
-        historyRect.bottom - 56,
-        260,
-        44,
-      );
-    } else {
-      _finishSendAnimation();
+    final end =
+        bubbleBox.localToGlobal(Offset.zero, ancestor: overlayBox) &
+        bubbleBox.size;
+    if (end.isEmpty || end.width < 1 || end.height < 1) {
+      _finishSendAnimation(run);
       return;
     }
-    if (end.isEmpty) {
-      _finishSendAnimation();
+    final historyRect =
+        historyBox != null && historyBox.attached && historyBox.hasSize
+        ? historyBox.localToGlobal(Offset.zero, ancestor: overlayBox) &
+              historyBox.size
+        : Rect.fromLTWH(0, 0, overlayBox.size.width, overlayBox.size.height);
+    if (historyRect.isEmpty) {
+      _finishSendAnimation(run);
       return;
     }
 
     final rtl = Directionality.of(context) == TextDirection.rtl;
-    // Outgoing bubbles sit on the right; the composer's send button is on the
-    // end side, which flips with the text direction.
-    final Rect start;
-    if (fromSide) {
-      // Style 3: the message swipes in from the edge next to its final spot.
-      final edge = historyBox == null
-          ? end.right
-          : (historyBox.localToGlobal(Offset.zero, ancestor: overlayBox) &
-                    historyBox.size)
-                .right;
-      // Only a sliver starts visible so the bubble never paints outside the
-      // app or across other panes.
-      final left = (edge - 24).clamp(0.0, overlayBox.size.width).toDouble();
-      start = Rect.fromLTWH(left, end.top, end.width, end.height);
-    } else if (fromBar) {
-      // Style 2: the chat bar itself lifts off and morphs into the message.
-      final barHeight = (composerRect.height - 16).clamp(40.0, 56.0).toDouble();
-      start = Rect.fromLTWH(
-        composerRect.left + 12,
-        composerRect.bottom - barHeight - 8,
-        composerRect.width - 24,
-        barHeight,
-      );
-    } else {
-      // Style 1: the send button shoots the bubble out.
-      const startHeight = 38.0;
-      final startWidth = (composerRect.width * 0.4)
-          .clamp(72.0, 160.0)
-          .toDouble();
-      start = Rect.fromLTWH(
-        rtl ? composerRect.left + 12 : composerRect.right - startWidth - 12,
-        composerRect.bottom - startHeight - 8,
-        startWidth,
-        startHeight,
-      );
-    }
+    final composerRect = _sendAnimationStartComposerRect;
+    final fieldRect =
+        _sendAnimationStartFieldRect ??
+        (composerRect == null
+            ? null
+            : Rect.fromLTWH(
+                composerRect.left + 8,
+                composerRect.bottom - 56,
+                composerRect.width - 16,
+                48,
+              )) ??
+        Rect.fromLTWH(end.left, end.bottom, end.width, 48);
+    final buttonRect =
+        _sendAnimationStartButtonRect ??
+        (composerRect == null
+            ? Rect.fromLTWH(
+                rtl ? end.left : end.right - 48,
+                end.bottom + 64,
+                48,
+                48,
+              )
+            : Rect.fromLTWH(
+                rtl ? composerRect.left + 8 : composerRect.right - 56,
+                composerRect.bottom - 56,
+                48,
+                48,
+              ));
 
-    final bubbleColor = ChatBackdrop.bubbleColor(context, mine: true);
-    final foreground = ChatBackdrop.bubbleForeground(context, mine: true);
-    final barColor = Theme.of(context).colorScheme.surfaceContainerLow;
-    final barForeground = Theme.of(context).colorScheme.onSurfaceVariant;
-    final textStyle = Theme.of(context).textTheme.bodyMedium
-        ?.copyWith(color: foreground);
+    final reply = _sendAnimationReply;
+    final showReply = _sendAnimationShowReply;
+    final colorBySender = _sendAnimationColorBySender;
+    final senderName = _sendAnimationSenderName;
+    final replyName = _sendAnimationReplyName;
+    final peerReadSequence = _sendAnimationPeerReadSequence;
+    final controller = _sendAnimationController;
 
-    _sendAnimationController.stop();
+    Widget surface(BuildContext context) => _MessageBubbleSurface(
+      message: message,
+      peerReadSequence: peerReadSequence,
+      reply: reply,
+      showReply: showReply,
+      senderName: senderName,
+      replyName: replyName,
+      colorBySender: colorBySender,
+      mine: true,
+    );
+
+    controller.stop();
     _sendAnimationEntry?.remove();
-    final entry = OverlayEntry(
-      builder: (_) => AnimatedBuilder(
-        animation: _sendAnimationController,
-        builder: (context, _) {
-          final t = Curves.easeInOutCubic.transform(
-            _sendAnimationController.value,
-          );
-          final rect = Rect.lerp(start, end, t)!;
-          // Style 2 keeps the chat bar's color for the whole trip and only
-          // turns into the message bubble as it lands.
-          final colorT = ((t - 0.9) / 0.1).clamp(0.0, 1.0).toDouble();
-          final color = fromBar
-              ? Color.lerp(barColor, bubbleColor, colorT)!
-              : bubbleColor;
-          final textColor = fromBar
-              ? Color.lerp(barForeground, foreground, colorT)!
-              : foreground;
-          return Positioned.fromRect(
-            rect: rect,
-            child: IgnorePointer(
-              child: Material(
-                color: Colors.transparent,
-                child: Container(
-                  alignment: AlignmentDirectional.centerStart,
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 12,
-                    vertical: 6,
+    final OverlayEntry entry;
+    if (style == SendAnimationStyle.fromSide) {
+      // Slide the complete bubble in from the chat edge at its exact final
+      // vertical position and size, clipped to the history pane.
+      entry = OverlayEntry(
+        builder: (context) => AnimatedBuilder(
+          animation: controller,
+          builder: (context, _) {
+            final t = Curves.easeOutCubic.transform(controller.value);
+            final startLeft = historyRect.right + 8;
+            final left = startLeft + (end.left - startLeft) * t;
+            return Positioned.fromRect(
+              rect: historyRect,
+              child: IgnorePointer(
+                child: ClipRect(
+                  child: Stack(
+                    clipBehavior: Clip.hardEdge,
+                    children: [
+                      Positioned(
+                        left: left - historyRect.left,
+                        top: end.top - historyRect.top,
+                        width: end.width,
+                        height: end.height,
+                        child: surface(context),
+                      ),
+                    ],
                   ),
+                ),
+              ),
+            );
+          },
+        ),
+      );
+    } else if (style == SendAnimationStyle.fromBar) {
+      // Morph the composer field pill into the message bubble while it moves
+      // to the sent message, fading the actual message content in on arrival.
+      final bubbleColor = ChatBackdrop.bubbleColor(context, mine: true);
+      final fieldColor = _composerColors(context).$2;
+      final endRadius = _bubbleRadius(true);
+      final startRadius = BorderRadius.circular(fieldRect.height / 2);
+      entry = OverlayEntry(
+        builder: (context) => AnimatedBuilder(
+          animation: controller,
+          builder: (context, _) {
+            final raw = controller.value;
+            final t = Curves.easeOutCubic.transform(raw);
+            final rect = Rect.lerp(fieldRect, end, t)!;
+            final radius = BorderRadius.lerp(startRadius, endRadius, t)!;
+            final colorT = ((raw - 0.05) / 0.5).clamp(0.0, 1.0);
+            final color = Color.lerp(fieldColor, bubbleColor, colorT)!;
+            final contentT = Curves.easeOut.transform(
+              ((raw - 0.08) / 0.55).clamp(0.0, 1.0),
+            );
+            final shadowAlpha = 0.14 * (4 * t * (1 - t)).clamp(0.0, 1.0);
+            return Positioned.fromRect(
+              rect: rect,
+              child: IgnorePointer(
+                child: Container(
+                  clipBehavior: Clip.antiAlias,
                   decoration: BoxDecoration(
                     color: color,
-                    borderRadius: BorderRadius.circular(
-                      fromBar ? 26 - 8 * t : 18,
-                    ),
+                    borderRadius: radius,
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withValues(alpha: 0.12),
+                        color: Colors.black.withValues(alpha: shadowAlpha),
                         blurRadius: 8,
                         offset: const Offset(0, 2),
                       ),
                     ],
                   ),
-                  child: Text(
-                    text,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: textStyle?.copyWith(color: textColor),
+                  child: OverflowBox(
+                    alignment: Alignment.bottomRight,
+                    minWidth: end.width,
+                    maxWidth: end.width,
+                    minHeight: end.height,
+                    maxHeight: end.height,
+                    child: Opacity(
+                      opacity: contentT,
+                      child: surface(context),
+                    ),
                   ),
                 ),
               ),
-            ),
-          );
-        },
-      ),
-    );
+            );
+          },
+        ),
+      );
+    } else {
+      // Snappy native-style launch: the real bubble scales out of the send
+      // button and eases into its final bubble position.
+      final startCenter = buttonRect.center;
+      final endCenter = end.center;
+      final longestSide = end.width > end.height ? end.width : end.height;
+      final scale0 = (buttonRect.shortestSide / longestSide)
+          .clamp(0.22, 0.55)
+          .toDouble();
+      entry = OverlayEntry(
+        builder: (context) => AnimatedBuilder(
+          animation: controller,
+          builder: (context, _) {
+            final raw = controller.value;
+            final t = Curves.easeOutCubic.transform(raw);
+            final scale = scale0 + (1 - scale0) * t;
+            final translation = Offset.lerp(
+              startCenter - endCenter,
+              Offset.zero,
+              t,
+            )!;
+            final opacity = Curves.easeOut.transform(
+              (raw / 0.35).clamp(0.0, 1.0),
+            );
+            return Positioned.fromRect(
+              rect: end,
+              child: IgnorePointer(
+                child: Opacity(
+                  opacity: opacity,
+                  child: Transform.translate(
+                    offset: translation,
+                    child: Transform.scale(
+                      scale: scale,
+                      alignment: Alignment.center,
+                      child: surface(context),
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        ),
+      );
+    }
     _sendAnimationEntry = entry;
     overlay.insert(entry);
-    final speed = ref.read(settingsControllerProvider).sendAnimationSpeed;
-    _sendAnimationController.duration = Duration(
-      milliseconds: (480 / speed).round(),
-    );
-    _sendAnimationController.forward(from: 0);
+    final baseMs = switch (style) {
+      SendAnimationStyle.fromBar => 320,
+      SendAnimationStyle.fromSide => 280,
+      _ => 280,
+    };
+    final milliseconds = (baseMs / _sendAnimationStartSpeed)
+        .round()
+        .clamp(80, 2000);
+    controller.duration = Duration(milliseconds: milliseconds);
+    controller.forward(from: 0);
   }
 
-  void _finishSendAnimation() {
+  void _finishSendAnimation([int? run]) {
+    if (run != null && run != _sendAnimationRun) return;
     _sendAnimationEntry?.remove();
     _sendAnimationEntry = null;
+    _sendAnimationMessage = null;
+    _sendAnimationReply = null;
+    _sendAnimationStartButtonRect = null;
+    _sendAnimationStartFieldRect = null;
+    _sendAnimationStartComposerRect = null;
     if (!mounted) {
       _sendAnimationPending = false;
+      _sendAnimationClientId = null;
+      _sendAnimationTargetId = null;
       return;
     }
     setState(() {
@@ -495,8 +622,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     ref.read(chatRepositoryProvider).setTyping(widget.conversationId, false);
     final chat = widget.conversationId;
     if (editing == null) {
-      _messageController.clear();
+      // Capture the send-button / composer geometry before the field clears
+      // and the send button slides away.
       _animateMessageSent(body);
+      _messageController.clear();
     }
     await _runChatAction(() async {
       final repository = ref.read(chatRepositoryProvider);
@@ -1464,10 +1593,34 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                       }
                     }
                     String? sendAnimationTargetId;
-                    if (_sendAnimationPending) {
+                    if (_sendAnimationPending &&
+                        _sendAnimationClientId != null) {
                       for (final item in visible) {
                         if (item.clientMessageId == _sendAnimationClientId) {
                           sendAnimationTargetId = item.id;
+                          _sendAnimationMessage = item;
+                          final reply = item.replyToId == null
+                              ? null
+                              : visible
+                                    .where(
+                                      (other) => other.id == item.replyToId,
+                                    )
+                                    .firstOrNull;
+                          _sendAnimationReply = reply;
+                          _sendAnimationShowReply =
+                              item.replyToId != null &&
+                              !items.any(
+                                (other) =>
+                                    other.id == item.replyToId &&
+                                    other.deletedAt != null,
+                              );
+                          _sendAnimationSenderName = senderLabelFor(item);
+                          _sendAnimationReplyName = reply == null
+                              ? null
+                              : replyLabelFor(reply);
+                          _sendAnimationColorBySender =
+                              conversation?.type == ConversationType.group;
+                          _sendAnimationPeerReadSequence = peerReadSequence;
                         }
                       }
                     }
@@ -1484,6 +1637,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                       peerReadSequence: peerReadSequence,
                       controller: _scrollController,
                       messageKeys: _messageKeys,
+                      bubbleKeys: _bubbleKeys,
                       onJumpToMessage: _jumpToMessage,
                       accountId: myId,
                       colorBySender:
@@ -1531,6 +1685,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
             key: _composerKey,
             child: _Composer(
               key: const ValueKey('chat-composer'),
+              fieldKey: _composerFieldKey,
+              sendButtonKey: _sendButtonKey,
               controller: _messageController,
               focusNode: _messageFocusNode,
               onChanged: _onChanged,
@@ -1951,6 +2107,7 @@ class _MessageList extends StatelessWidget {
     required this.peerReadSequence,
     required this.controller,
     required this.messageKeys,
+    required this.bubbleKeys,
     required this.onJumpToMessage,
     required this.accountId,
     required this.colorBySender,
@@ -1974,6 +2131,7 @@ class _MessageList extends StatelessWidget {
   final int peerReadSequence;
   final ScrollController controller;
   final Map<String, GlobalKey> messageKeys;
+  final Map<String, GlobalKey> bubbleKeys;
   final ValueChanged<String> onJumpToMessage;
   final String? accountId;
   final bool colorBySender;
@@ -2024,6 +2182,7 @@ class _MessageList extends StatelessWidget {
             if (showDate) _DateSeparator(date: message.createdAt),
             _MessageBubble(
               message: message,
+              bubbleKey: bubbleKeys.putIfAbsent(message.id, GlobalKey.new),
               peerReadSequence: peerReadSequence,
               reply: byId[message.replyToId],
               showReply:
@@ -2084,9 +2243,31 @@ class _DateSeparator extends StatelessWidget {
   }
 }
 
+(Color, Color) _composerColors(BuildContext context) {
+  final scheme = Theme.of(context).colorScheme;
+  final preset =
+      Theme.of(context).extension<AppTokens>()?.preset ?? ThemePreset.classic;
+  return switch (preset) {
+    ThemePreset.telegramLight => (Colors.white, const Color(0xFFF0F2F5)),
+    ThemePreset.telegramDark => (
+      const Color(0xFF17212B),
+      const Color(0xFF242F3D),
+    ),
+    _ => (scheme.surface, scheme.surfaceContainerHigh),
+  };
+}
+
+BorderRadius _bubbleRadius(bool mine) => BorderRadius.only(
+  topLeft: const Radius.circular(AppRadius.bubble),
+  topRight: const Radius.circular(AppRadius.bubble),
+  bottomLeft: Radius.circular(mine ? AppRadius.bubble : AppRadius.bubbleTail),
+  bottomRight: Radius.circular(mine ? AppRadius.bubbleTail : AppRadius.bubble),
+);
+
 class _MessageBubble extends StatelessWidget {
   const _MessageBubble({
     required this.message,
+    this.bubbleKey,
     required this.peerReadSequence,
     required this.showReply,
     this.reply,
@@ -2106,6 +2287,7 @@ class _MessageBubble extends StatelessWidget {
   });
 
   final ChatMessage message;
+  final Key? bubbleKey;
   final int peerReadSequence;
   final ChatMessage? reply;
   final bool showReply;
@@ -2127,21 +2309,121 @@ class _MessageBubble extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final l10n = context.l10n;
+    final failed = message.delivery == MessageDelivery.failed;
+    final sent = message.delivery == MessageDelivery.sent;
+    final radius = _bubbleRadius(mine);
+    final alignment = mine ? Alignment.centerRight : Alignment.centerLeft;
+    final surface = _MessageBubbleSurface(
+      key: bubbleKey,
+      message: message,
+      peerReadSequence: peerReadSequence,
+      reply: reply,
+      showReply: showReply,
+      senderName: senderName,
+      replyName: replyName,
+      colorBySender: colorBySender,
+      mine: mine,
+      onJumpToMessage: onJumpToMessage,
+      onReaction: onReaction,
+      onVote: onVote,
+    );
+    // Only wrap while selecting: ExcludeFocus adds a focus node that would
+    // otherwise sit between the message and its own activation focus.
+    final bubble = IgnorePointer(
+      ignoring: selecting,
+      child: Padding(
+        padding: EdgeInsets.only(bottom: sent ? 0 : 5),
+        child: selecting ? ExcludeFocus(child: surface) : surface,
+      ),
+    );
+    final indicator = Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 4),
+      child: ExcludeSemantics(
+        child: AppIcon(
+          selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
+          color: selected ? scheme.primary : scheme.onSurfaceVariant,
+        ),
+      ),
+    );
+    return Column(
+      children: [
+        // The interaction layer spans the full row width (so tapping the empty
+        // space beside a bubble opens its menu); the bubble itself keeps its
+        // own size and alignment inside it.
+        _MessageInteraction(
+          alignment: alignment,
+          onActivate: switch ((sent, selecting)) {
+            (true, false) => onActions,
+            (true, true) => (_) => onSelect(),
+            (false, false) when failed && onRetry != null => (_) => onRetry!(),
+            _ => null,
+          },
+          onSecondaryTap: sent && !selecting ? onActions : null,
+          onSelect: sent ? onSelect : null,
+          onSwipeReply: sent && !selecting ? onReply : null,
+          selected: selecting && sent ? selected : null,
+          label: failed ? l10n.messageFailed : null,
+          borderRadius: radius,
+          child: selecting && sent
+              ? Row(
+                  textDirection: TextDirection.ltr,
+                  children: [
+                    if (mine) indicator,
+                    Expanded(
+                      child: Align(alignment: alignment, child: bubble),
+                    ),
+                    if (!mine) indicator,
+                  ],
+                )
+              : bubble,
+        ),
+        // Space between consecutive messages (sent bubbles have no bottom
+        // margin of their own, so the menu anchor stays exactly on the bubble).
+        if (sent) const SizedBox(height: 6),
+      ],
+    );
+  }
+}
+
+/// The visual bubble itself, shared by the chat list and the send animation so
+/// the flying bubble is a pixel-identical copy of the real message.
+class _MessageBubbleSurface extends StatelessWidget {
+  const _MessageBubbleSurface({
+    super.key,
+    required this.message,
+    required this.peerReadSequence,
+    required this.reply,
+    required this.showReply,
+    required this.senderName,
+    required this.replyName,
+    required this.colorBySender,
+    required this.mine,
+    this.onJumpToMessage,
+    this.onReaction,
+    this.onVote,
+  });
+
+  final ChatMessage message;
+  final int peerReadSequence;
+  final ChatMessage? reply;
+  final bool showReply;
+  final String? senderName;
+  final String? replyName;
+  final bool colorBySender;
+  final bool mine;
+  final ValueChanged<String>? onJumpToMessage;
+  final ValueChanged<String>? onReaction;
+  final ValueChanged<int>? onVote;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final l10n = context.l10n;
     final body = chatMessageBody(l10n, message);
     final forwardedBy = message.forwardFrom?['name']?.toString();
     final failed = message.delivery == MessageDelivery.failed;
-    final sent = message.delivery == MessageDelivery.sent;
     final bubbleColor = ChatBackdrop.bubbleColor(context, mine: mine);
-    final radius = BorderRadius.only(
-      topLeft: const Radius.circular(AppRadius.bubble),
-      topRight: const Radius.circular(AppRadius.bubble),
-      bottomLeft: Radius.circular(
-        mine ? AppRadius.bubble : AppRadius.bubbleTail,
-      ),
-      bottomRight: Radius.circular(
-        mine ? AppRadius.bubbleTail : AppRadius.bubble,
-      ),
-    );
+    final radius = _bubbleRadius(mine);
     final hasText = body != null && body.isNotEmpty;
     final bodyDirection = hasText ? _textDirection(body) : TextDirection.ltr;
     final bodyStyle = TextStyle(
@@ -2277,7 +2559,9 @@ class _MessageBubble extends StatelessWidget {
             nameColor: colorBySender && reply != null
                 ? _senderColor(scheme, reply!.senderId)
                 : scheme.primary,
-            onTap: () => onJumpToMessage(message.replyToId!),
+            onTap: onJumpToMessage == null
+                ? null
+                : () => onJumpToMessage!(message.replyToId!),
           ),
         if (message.forwardFrom != null)
           Padding(
@@ -2291,7 +2575,7 @@ class _MessageBubble extends StatelessWidget {
             ),
           ),
         if (message.poll != null)
-          _PollContent(poll: message.poll!, onVote: onVote)
+          _PollContent(poll: message.poll!, onVote: onVote ?? (_) {})
         else ...[
           if (hasText)
             Directionality(
@@ -2339,7 +2623,9 @@ class _MessageBubble extends StatelessWidget {
                   emoji: entry.key,
                   count: entry.value,
                   mine: message.myReaction == entry.key,
-                  onTap: selecting ? null : () => onReaction(entry.key),
+                  onTap: onReaction == null
+                      ? null
+                      : () => onReaction!(entry.key),
                 ),
             ],
           ),
@@ -2358,70 +2644,16 @@ class _MessageBubble extends StatelessWidget {
       ],
     );
 
-    final alignment = mine ? Alignment.centerRight : Alignment.centerLeft;
-    final surface = Container(
+    return Container(
       constraints: BoxConstraints(
         maxWidth: MediaQuery.sizeOf(context).width.clamp(280, 760) * 0.72,
       ),
-      margin: EdgeInsets.only(bottom: sent ? 0 : 5),
       padding: const EdgeInsets.fromLTRB(11, 7, 10, 6),
       decoration: BoxDecoration(
         color: failed ? scheme.errorContainer : bubbleColor,
         borderRadius: radius,
       ),
       child: inlineTime ? IntrinsicWidth(child: stacked) : stacked,
-    );
-    // Only wrap while selecting: ExcludeFocus adds a focus node that would
-    // otherwise sit between the message and its own activation focus.
-    final bubble = IgnorePointer(
-      ignoring: selecting,
-      child: selecting ? ExcludeFocus(child: surface) : surface,
-    );
-    final indicator = Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 4),
-      child: ExcludeSemantics(
-        child: AppIcon(
-          selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
-          color: selected ? scheme.primary : scheme.onSurfaceVariant,
-        ),
-      ),
-    );
-    return Column(
-      children: [
-        // The interaction layer spans the full row width (so tapping the empty
-        // space beside a bubble opens its menu); the bubble itself keeps its
-        // own size and alignment inside it.
-        _MessageInteraction(
-          alignment: alignment,
-          onActivate: switch ((sent, selecting)) {
-            (true, false) => onActions,
-            (true, true) => (_) => onSelect(),
-            (false, false) when failed && onRetry != null => (_) => onRetry!(),
-            _ => null,
-          },
-          onSecondaryTap: sent && !selecting ? onActions : null,
-          onSelect: sent ? onSelect : null,
-          onSwipeReply: sent && !selecting ? onReply : null,
-          selected: selecting && sent ? selected : null,
-          label: failed ? l10n.messageFailed : null,
-          borderRadius: radius,
-          child: selecting && sent
-              ? Row(
-                  textDirection: TextDirection.ltr,
-                  children: [
-                    if (mine) indicator,
-                    Expanded(
-                      child: Align(alignment: alignment, child: bubble),
-                    ),
-                    if (!mine) indicator,
-                  ],
-                )
-              : bubble,
-        ),
-        // Space between consecutive messages (sent bubbles have no bottom
-        // margin of their own, so the menu anchor stays exactly on the bubble).
-        if (sent) const SizedBox(height: 6),
-      ],
     );
   }
 }
@@ -2690,7 +2922,7 @@ class _ReplyQuote extends StatelessWidget {
 
   final String id;
   final ChatMessage? cached;
-  final VoidCallback onTap;
+  final VoidCallback? onTap;
   final String? senderName;
   final Color nameColor;
 
@@ -2887,11 +3119,15 @@ class _Composer extends StatefulWidget {
     required this.contextTitle,
     required this.editing,
     required this.onCancelContext,
+    this.fieldKey,
+    this.sendButtonKey,
     this.panel,
   });
 
   final TextEditingController controller;
   final FocusNode focusNode;
+  final Key? fieldKey;
+  final Key? sendButtonKey;
   final ValueChanged<String> onChanged;
   final VoidCallback onSend;
   final VoidCallback onAttach;
@@ -2942,15 +3178,7 @@ class _ComposerState extends State<_Composer> {
     final l10n = context.l10n;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final preset = theme.extension<AppTokens>()?.preset ?? ThemePreset.classic;
-    final (Color barColor, Color fieldColor) = switch (preset) {
-      ThemePreset.telegramLight => (Colors.white, const Color(0xFFF0F2F5)),
-      ThemePreset.telegramDark => (
-        const Color(0xFF17212B),
-        const Color(0xFF242F3D),
-      ),
-      _ => (scheme.surface, scheme.surfaceContainerHigh),
-    };
+    final (Color barColor, Color fieldColor) = _composerColors(context);
     final instant = MediaQuery.disableAnimationsOf(context);
     final duration = instant
         ? Duration.zero
@@ -3034,6 +3262,7 @@ class _ComposerState extends State<_Composer> {
             children: [
               Expanded(
                 child: DecoratedBox(
+                  key: widget.fieldKey,
                   decoration: BoxDecoration(
                     color: fieldColor,
                     borderRadius: BorderRadius.circular(24),
@@ -3116,6 +3345,7 @@ class _ComposerState extends State<_Composer> {
                     ? Padding(
                         padding: const EdgeInsetsDirectional.only(start: 8),
                         child: _SendButton(
+                          key: widget.sendButtonKey,
                           editing: widget.editing,
                           busy: widget.busy,
                           onPressed: widget.onSend,
@@ -3163,6 +3393,7 @@ class _ComposerState extends State<_Composer> {
 /// a small spinner while an upload is in flight.
 class _SendButton extends StatelessWidget {
   const _SendButton({
+    super.key,
     required this.editing,
     required this.busy,
     required this.onPressed,

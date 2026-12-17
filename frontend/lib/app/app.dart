@@ -17,33 +17,20 @@ class UniversityMessengerApp extends ConsumerWidget {
     final settings = ref.watch(settingsControllerProvider);
     final preset = settings.themePreset;
     final themeMode = settings.effectiveThemeMode;
-    final primaryOverride = settings.uiPrimaryColor;
-    final accentOverride = settings.uiAccentColor;
+    final customTheme = settings.customTheme;
     final router = ref.watch(routerProvider);
 
-    ThemeData materialTheme(Brightness brightness) {
-      final theme = AppTheme.material(preset, brightness);
-      if (primaryOverride == null && accentOverride == null) return theme;
-      final scheme = theme.colorScheme;
-      return theme.copyWith(
-        colorScheme: scheme.copyWith(
-          primary: primaryOverride ?? scheme.primary,
-          secondary: accentOverride ?? scheme.secondary,
-        ),
-      );
-    }
+    ThemeData materialTheme(Brightness brightness) => AppTheme.material(
+      preset,
+      brightness,
+      custom: customTheme,
+    );
 
-    shadcn.ThemeData designTheme(Brightness brightness) {
-      final theme = AppTheme.design(preset, brightness);
-      if (primaryOverride == null && accentOverride == null) return theme;
-      final scheme = theme.colorScheme;
-      return theme.copyWith(
-        colorScheme: () => scheme.copyWith(
-          primary: () => primaryOverride ?? scheme.primary,
-          secondary: () => accentOverride ?? scheme.secondary,
-        ),
-      );
-    }
+    shadcn.ThemeData designTheme(Brightness brightness) => AppTheme.design(
+      preset,
+      brightness,
+      custom: customTheme,
+    );
 
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,

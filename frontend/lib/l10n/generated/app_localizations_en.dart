@@ -890,11 +890,57 @@ class AppLocalizationsEn extends AppLocalizations {
   String get animationSpeed => 'Animation speed';
 
   @override
-  String get uiColorAdjustment => 'UI color adjustment';
+  String get uiColorAdjustment => 'Custom theme colors';
 
   @override
   String get uiColorAdjustmentDescription =>
-      'Pick primary and accent colors to preview a new UI.';
+      'Tune any color to build your own theme. Your first change creates and activates it automatically.';
+
+  @override
+  String get themeCustom => 'Custom';
+
+  @override
+  String get customThemeModeDescription =>
+      'The custom theme chooses light or dark from its own background color.';
+
+  @override
+  String get colorPrimary => 'Primary';
+
+  @override
+  String get colorOnPrimary => 'Text on primary';
+
+  @override
+  String get colorAccent => 'Accent';
+
+  @override
+  String get colorOnAccent => 'Text on accent';
+
+  @override
+  String get colorBackground => 'Background';
+
+  @override
+  String get colorSurface => 'Cards and surfaces';
+
+  @override
+  String get colorSecondarySurface => 'Secondary surface';
+
+  @override
+  String get colorForeground => 'Text';
+
+  @override
+  String get colorMutedForeground => 'Secondary text';
+
+  @override
+  String get colorBorder => 'Borders';
+
+  @override
+  String get colorDestructive => 'Error';
+
+  @override
+  String get colorOnDestructive => 'Text on error';
+
+  @override
+  String get resetCustomTheme => 'Reset custom theme';
 
   @override
   String get primaryColor => 'Primary color';

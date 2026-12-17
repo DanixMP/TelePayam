@@ -846,11 +846,57 @@ class AppLocalizationsFa extends AppLocalizations {
   String get animationSpeed => 'سرعت انیمیشن';
 
   @override
-  String get uiColorAdjustment => 'تنظیم رنگ رابط کاربری';
+  String get uiColorAdjustment => 'رنگ‌های تم سفارشی';
 
   @override
   String get uiColorAdjustmentDescription =>
-      'رنگ اصلی و تأکیدی را برای پیش‌نمایش رابط کاربری جدید انتخاب کنید.';
+      'هر رنگ را برای ساخت تم خودتان تنظیم کنید. اولین تغییر، تم سفارشی را می‌سازد و فعال می‌کند.';
+
+  @override
+  String get themeCustom => 'سفارشی';
+
+  @override
+  String get customThemeModeDescription =>
+      'تم سفارشی حالت روشن یا تیره را از رنگ پس‌زمینهٔ خودش انتخاب می‌کند.';
+
+  @override
+  String get colorPrimary => 'رنگ اصلی';
+
+  @override
+  String get colorOnPrimary => 'متن روی رنگ اصلی';
+
+  @override
+  String get colorAccent => 'رنگ تأکیدی';
+
+  @override
+  String get colorOnAccent => 'متن روی رنگ تأکیدی';
+
+  @override
+  String get colorBackground => 'پس‌زمینه';
+
+  @override
+  String get colorSurface => 'کارت‌ها و سطوح';
+
+  @override
+  String get colorSecondarySurface => 'سطح فرعی';
+
+  @override
+  String get colorForeground => 'متن';
+
+  @override
+  String get colorMutedForeground => 'متن فرعی';
+
+  @override
+  String get colorBorder => 'حاشیه‌ها';
+
+  @override
+  String get colorDestructive => 'خطا';
+
+  @override
+  String get colorOnDestructive => 'متن روی خطا';
+
+  @override
+  String get resetCustomTheme => 'بازنشانی تم سفارشی';
 
   @override
   String get primaryColor => 'رنگ اصلی';

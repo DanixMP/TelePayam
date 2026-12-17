@@ -4,12 +4,15 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/app/settings_controller.dart';
+import 'package:university_messenger/app/theme/app_theme.dart';
+import 'package:university_messenger/app/theme/custom_theme.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/core/widgets/app_dialog.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 import 'package:university_messenger/core/widgets/app_switch_row.dart';
 import 'package:university_messenger/core/widgets/inline_error.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
+import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
 /// Experimental feature toggles, reachable by holding the version label in
@@ -48,12 +51,7 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
     final l10n = context.l10n;
     final settings = ref.read(settingsControllerProvider);
     final scheme = Theme.of(context).colorScheme;
-    final report = _colorReport(
-      scheme,
-      preset: settings.themePreset.name,
-      primaryOverride: settings.uiPrimaryColor,
-      accentOverride: settings.uiAccentColor,
-    );
+    final report = _colorReport(scheme, preset: settings.themePreset.name);
     await showDialog<void>(
       context: context,
       builder: (dialogContext) => AppDialog(
@@ -96,8 +94,7 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
   Future<void> _pickColor({
     required String title,
     required Color current,
-    required bool overridden,
-    required Future<void> Function(Color?) onSave,
+    required Future<void> Function(Color) onSave,
   }) async {
     final l10n = context.l10n;
     var draft = current;
@@ -121,13 +118,8 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
           ),
           actions: [
             shadcn.GhostButton(
-              onPressed: overridden
-                  ? () {
-                      Navigator.of(dialogContext).pop();
-                      onSave(null);
-                    }
-                  : null,
-              child: Text(l10n.reset),
+              onPressed: () => Navigator.of(dialogContext).pop(),
+              child: Text(l10n.cancel),
             ),
             shadcn.PrimaryButton(
               onPressed: () {
@@ -148,6 +140,15 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
     final settings = ref.watch(settingsControllerProvider);
     final theme = Theme.of(context);
     final speed = _speedDraft ?? settings.sendAnimationSpeed;
+    final customPalette =
+        settings.customTheme ??
+        CustomThemePalette.fromScheme(
+          AppTheme.design(
+            settings.themePreset,
+            theme.brightness,
+            custom: settings.customTheme,
+          ).colorScheme,
+        );
     return Scaffold(
       appBar: IslandAppBar(title: Text(l10n.experiments)),
       body: SafeArea(
@@ -268,55 +269,52 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
                         title: l10n.uiColorAdjustment,
                         description: l10n.uiColorAdjustmentDescription,
                       ),
-                      _ColorOverrideRow(
-                        label: l10n.primaryColor,
-                        color:
-                            settings.uiPrimaryColor ??
-                            theme.colorScheme.primary,
-                        onPressed: () => _pickColor(
-                          title: l10n.primaryColor,
-                          current:
-                              settings.uiPrimaryColor ??
-                              theme.colorScheme.primary,
-                          overridden: settings.uiPrimaryColor != null,
-                          onSave: (color) =>
-                              _save(() => settings.setUiPrimaryColor(color)),
-                        ),
-                      ),
-                      const shadcn.Divider(),
-                      _ColorOverrideRow(
-                        label: l10n.accentColor,
-                        color:
-                            settings.uiAccentColor ??
-                            theme.colorScheme.secondary,
-                        onPressed: () => _pickColor(
-                          title: l10n.accentColor,
-                          current:
-                              settings.uiAccentColor ??
-                              theme.colorScheme.secondary,
-                          overridden: settings.uiAccentColor != null,
-                          onSave: (color) =>
-                              _save(() => settings.setUiAccentColor(color)),
-                        ),
-                      ),
-                      Padding(
-                        padding: const EdgeInsets.all(8),
-                        child: Align(
-                          alignment: AlignmentDirectional.centerEnd,
-                          child: shadcn.SecondaryButton(
-                            onPressed: _exportColors,
-                            child: Row(
-                              mainAxisSize: MainAxisSize.min,
-                              spacing: 6,
-                              children: [
-                                const AppIcon(
-                                  shadcn.LucideIcons.share,
-                                  size: 16,
-                                ),
-                                Text(l10n.exportColors),
-                              ],
+                      for (final role in CustomThemeColor.values) ...[
+                        if (role != CustomThemeColor.values.first)
+                          const shadcn.Divider(),
+                        _ColorOverrideRow(
+                          label: _colorLabel(l10n, role),
+                          color: customPalette.colorFor(role),
+                          onPressed: () => _pickColor(
+                            title: _colorLabel(l10n, role),
+                            current: customPalette.colorFor(role),
+                            onSave: (color) => _save(
+                              () => settings.setCustomThemePalette(
+                                customPalette.withColor(role, color),
+                              ),
                             ),
                           ),
+                        ),
+                      ],
+                      Padding(
+                        padding: const EdgeInsets.all(8),
+                        child: Wrap(
+                          alignment: WrapAlignment.end,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            shadcn.OutlineButton(
+                              onPressed: settings.customTheme == null
+                                  ? null
+                                  : () => _save(settings.resetCustomTheme),
+                              child: Text(l10n.resetCustomTheme),
+                            ),
+                            shadcn.SecondaryButton(
+                              onPressed: _exportColors,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                spacing: 6,
+                                children: [
+                                  const AppIcon(
+                                    shadcn.LucideIcons.share,
+                                    size: 16,
+                                  ),
+                                  Text(l10n.exportColors),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -398,15 +396,26 @@ class _SectionHeader extends StatelessWidget {
   }
 }
 
+String _colorLabel(AppLocalizations l10n, CustomThemeColor role) =>
+    switch (role) {
+      CustomThemeColor.primary => l10n.colorPrimary,
+      CustomThemeColor.onPrimary => l10n.colorOnPrimary,
+      CustomThemeColor.accent => l10n.colorAccent,
+      CustomThemeColor.onAccent => l10n.colorOnAccent,
+      CustomThemeColor.background => l10n.colorBackground,
+      CustomThemeColor.surface => l10n.colorSurface,
+      CustomThemeColor.secondary => l10n.colorSecondarySurface,
+      CustomThemeColor.foreground => l10n.colorForeground,
+      CustomThemeColor.mutedForeground => l10n.colorMutedForeground,
+      CustomThemeColor.border => l10n.colorBorder,
+      CustomThemeColor.destructive => l10n.colorDestructive,
+      CustomThemeColor.onDestructive => l10n.colorOnDestructive,
+    };
+
 String _hex(Color color) =>
     '#${color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
 
-String _colorReport(
-  ColorScheme scheme, {
-  required String preset,
-  Color? primaryOverride,
-  Color? accentOverride,
-}) {
+String _colorReport(ColorScheme scheme, {required String preset}) {
   final entries = <(String, Color, String)>[
     (
       'primary',
@@ -432,12 +441,6 @@ String _colorReport(
   final buffer = StringBuffer()
     ..writeln('TelePayam UI colors')
     ..writeln('Theme: $preset · ${scheme.brightness.name}');
-  if (primaryOverride != null) {
-    buffer.writeln('Primary override: ${_hex(primaryOverride)}');
-  }
-  if (accentOverride != null) {
-    buffer.writeln('Accent override: ${_hex(accentOverride)}');
-  }
   buffer.writeln();
   for (final (name, color, usage) in entries) {
     buffer.writeln('${name.padRight(22)}${_hex(color)}  $usage');
