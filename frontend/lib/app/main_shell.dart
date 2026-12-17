@@ -8,6 +8,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
+import 'package:university_messenger/core/widgets/swm_icon.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/calls/calls_feature.dart';
 import 'package:university_messenger/features/people/profile_screen.dart';
@@ -37,34 +38,34 @@ class MainShell extends ConsumerWidget {
       (
         path: '/home',
         label: l10n.chats,
-        icon: Icons.chat_bubble_outline_rounded,
-        selectedIcon: Icons.chat_bubble_rounded,
+        icon: 'message-circle',
+        selectedIcon: 'message-circle-dots',
       ),
       if (role?.canChat == true)
         (
           path: '/home/find',
           label: l10n.contacts,
-          icon: Icons.contacts_outlined,
-          selectedIcon: Icons.contacts_rounded,
+          icon: 'users',
+          selectedIcon: 'users-more',
         ),
       if (role?.canUseUniversityServices == true)
         (
           path: ServiceRoutes.root,
           label: l10n.universityServices,
-          icon: Icons.account_balance_outlined,
-          selectedIcon: Icons.account_balance_rounded,
+          icon: 'grid-4',
+          selectedIcon: 'grid-4',
         ),
       (
         path: SettingsScreen.path,
         label: l10n.settings,
-        icon: Icons.settings_outlined,
-        selectedIcon: Icons.settings_rounded,
+        icon: 'settings',
+        selectedIcon: 'settings',
       ),
       (
         path: ProfileScreen.path,
         label: l10n.profile,
-        icon: Icons.account_circle_outlined,
-        selectedIcon: Icons.account_circle_rounded,
+        icon: 'user-1',
+        selectedIcon: 'user-2',
       ),
     ];
     final selectedIndex = destinations.indexWhere(
@@ -177,8 +178,8 @@ class _CallBanner extends StatelessWidget {
 typedef _NavigationDestination = ({
   String path,
   String label,
-  IconData icon,
-  IconData selectedIcon,
+  String icon,
+  String selectedIcon,
 });
 
 class _CurvedNavigation extends StatelessWidget {
@@ -216,7 +217,7 @@ class _CurvedNavigation extends StatelessWidget {
           for (var index = 0; index < destinations.length; index++)
             Tooltip(
               message: destinations[index].label,
-              child: Icon(
+              child: SwmIcon(
                 selectedIndex == index
                     ? destinations[index].selectedIcon
                     : destinations[index].icon,
@@ -407,11 +408,12 @@ class _NavigationItemState extends State<_NavigationItem> {
                     duration: duration,
                     curve: Curves.easeOutCubic,
                     scale: _hovered ? 1.12 : 1,
-                    child: Icon(
+                    child: SwmIcon(
                       widget.selected
                           ? destination.selectedIcon
                           : destination.icon,
                       size: 24,
+                      color: foreground,
                     ),
                   ),
                   style:

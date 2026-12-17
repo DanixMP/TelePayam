@@ -21,6 +21,7 @@ import 'package:university_messenger/core/widgets/app_form_fields.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/chat_backdrop.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
+import 'package:university_messenger/core/widgets/swm_icon.dart';
 import 'package:university_messenger/features/calls/calls_feature.dart';
 import 'package:university_messenger/features/chats/chat_strings.dart';
 import 'package:university_messenger/features/chats/domain/chat_models.dart';
@@ -87,6 +88,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     duration: const Duration(milliseconds: 480),
   );
   OverlayEntry? _sendAnimationEntry;
+  bool _sendAnimationPending = false;
+  String? _sendAnimationClientId;
+  String? _sendAnimationTargetId;
 
   @override
   void initState() {
@@ -264,49 +268,81 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
   }
 
   void _onSendAnimationStatus(AnimationStatus status) {
-    if (status != AnimationStatus.completed) return;
-    _sendAnimationEntry?.remove();
-    _sendAnimationEntry = null;
+    if (status == AnimationStatus.completed) _finishSendAnimation();
   }
 
-  /// Experimental: one motion from the composer to where the message lands.
+  /// Experimental: the sent message stays hidden until the bubble that leaves
+  /// the composer lands on it, so the message appears to move into the chat.
   void _animateMessageSent(String text) {
     if (!ref.read(settingsControllerProvider).sendAnimation) return;
     if (text.trim().isEmpty || MediaQuery.disableAnimationsOf(context)) return;
+    _sendAnimationPending = true;
+    _sendAnimationClientId = null;
+    _sendAnimationTargetId = null;
+    WidgetsBinding.instance.addPostFrameCallback(
+      (_) => _flySendAnimation(text, 0),
+    );
+  }
+
+  void _flySendAnimation(String text, int attempt) {
+    if (!mounted || !_sendAnimationPending) return;
     final overlay = Overlay.maybeOf(context);
     final overlayBox = overlay?.context.findRenderObject() as RenderBox?;
     final composerBox =
         _composerKey.currentContext?.findRenderObject() as RenderBox?;
     final historyBox =
         _historyKey.currentContext?.findRenderObject() as RenderBox?;
-    if (overlay == null ||
-        overlayBox == null ||
-        composerBox == null ||
-        historyBox == null) {
+    if (overlay == null || overlayBox == null || composerBox == null) {
+      _finishSendAnimation();
+      return;
+    }
+    final targetId = _sendAnimationTargetId;
+    final messageBox = targetId == null
+        ? null
+        : _messageKeys[targetId]?.currentContext?.findRenderObject()
+              as RenderBox?;
+    if (messageBox == null && attempt < 3) {
+      // The optimistic message may need a frame or two to be laid out.
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _flySendAnimation(text, attempt + 1),
+      );
+      WidgetsBinding.instance.scheduleFrame();
       return;
     }
     final composerRect =
         composerBox.localToGlobal(Offset.zero, ancestor: overlayBox) &
         composerBox.size;
-    final historyRect =
-        historyBox.localToGlobal(Offset.zero, ancestor: overlayBox) &
-        historyBox.size;
-    if (composerRect.isEmpty || historyRect.isEmpty) return;
+    if (composerRect.isEmpty) {
+      _finishSendAnimation();
+      return;
+    }
+    final Rect end;
+    if (messageBox != null && messageBox.hasSize) {
+      end =
+          messageBox.localToGlobal(Offset.zero, ancestor: overlayBox) &
+          messageBox.size;
+    } else if (historyBox != null) {
+      final historyRect =
+          historyBox.localToGlobal(Offset.zero, ancestor: overlayBox) &
+          historyBox.size;
+      end = Rect.fromLTWH(
+        historyRect.right - 260,
+        historyRect.bottom - 56,
+        260,
+        44,
+      );
+    } else {
+      _finishSendAnimation();
+      return;
+    }
+    if (end.isEmpty) {
+      _finishSendAnimation();
+      return;
+    }
 
     final rtl = Directionality.of(context) == TextDirection.rtl;
     // Outgoing bubbles sit on the right; the composer's send button is on the
     // end side, which flips with the text direction.
-    final bubbleWidth = (historyRect.width * 0.66)
-        .clamp(120.0, 280.0)
-        .toDouble();
-    final lines = (text.length / (bubbleWidth / 8)).ceil().clamp(1, 2).toInt();
-    final bubbleHeight = 24.0 + lines * 20;
-    final end = Rect.fromLTWH(
-      historyRect.right - bubbleWidth - 16,
-      historyRect.bottom - bubbleHeight - 12,
-      bubbleWidth,
-      bubbleHeight,
-    );
     const startHeight = 38.0;
     final startWidth = (composerRect.width * 0.4).clamp(72.0, 160.0).toDouble();
     final start = Rect.fromLTWH(
@@ -331,39 +367,33 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
             _sendAnimationController.value,
           );
           final rect = Rect.lerp(start, end, t)!;
-          final opacity = t < 0.7
-              ? 1.0
-              : (1 - (t - 0.7) / 0.3).clamp(0.0, 1.0).toDouble();
           return Positioned.fromRect(
             rect: rect,
             child: IgnorePointer(
-              child: Opacity(
-                opacity: opacity,
-                child: Material(
-                  color: Colors.transparent,
-                  child: Container(
-                    alignment: AlignmentDirectional.centerStart,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 6,
-                    ),
-                    decoration: BoxDecoration(
-                      color: bubbleColor,
-                      borderRadius: BorderRadius.circular(18),
-                      boxShadow: [
-                        BoxShadow(
-                          color: Colors.black.withValues(alpha: 0.12),
-                          blurRadius: 8,
-                          offset: const Offset(0, 2),
-                        ),
-                      ],
-                    ),
-                    child: Text(
-                      text,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: textStyle,
-                    ),
+              child: Material(
+                color: Colors.transparent,
+                child: Container(
+                  alignment: AlignmentDirectional.centerStart,
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
+                  decoration: BoxDecoration(
+                    color: bubbleColor,
+                    borderRadius: BorderRadius.circular(18),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.12),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
+                      ),
+                    ],
+                  ),
+                  child: Text(
+                    text,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: textStyle,
                   ),
                 ),
               ),
@@ -375,6 +405,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     _sendAnimationEntry = entry;
     overlay.insert(entry);
     _sendAnimationController.forward(from: 0);
+  }
+
+  void _finishSendAnimation() {
+    _sendAnimationEntry?.remove();
+    _sendAnimationEntry = null;
+    if (!mounted) {
+      _sendAnimationPending = false;
+      return;
+    }
+    setState(() {
+      _sendAnimationPending = false;
+      _sendAnimationClientId = null;
+      _sendAnimationTargetId = null;
+    });
   }
 
   Future<void> _send() async {
@@ -1344,8 +1388,31 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                             .markRead(widget.conversationId, latestSequence),
                       );
                     }
+                    if (_sendAnimationPending &&
+                        _sendAnimationClientId == null) {
+                      for (final item in visible.reversed) {
+                        if (item.isMine(myId) &&
+                            item.delivery == MessageDelivery.sending &&
+                            item.clientMessageId != null) {
+                          _sendAnimationClientId = item.clientMessageId;
+                          break;
+                        }
+                      }
+                    }
+                    String? sendAnimationTargetId;
+                    if (_sendAnimationPending) {
+                      for (final item in visible) {
+                        if (item.clientMessageId == _sendAnimationClientId) {
+                          sendAnimationTargetId = item.id;
+                        }
+                      }
+                    }
+                    _sendAnimationTargetId = sendAnimationTargetId;
                     return _MessageList(
                       messages: visible,
+                      hiddenClientMessageId: _sendAnimationPending
+                          ? _sendAnimationClientId
+                          : null,
                       deletedIds: {
                         for (final item in items)
                           if (item.deletedAt != null) item.id,
@@ -1815,6 +1882,7 @@ class _PinnedMessagesPage extends ConsumerWidget {
 class _MessageList extends StatelessWidget {
   const _MessageList({
     required this.messages,
+    required this.hiddenClientMessageId,
     required this.deletedIds,
     required this.peerReadSequence,
     required this.controller,
@@ -1835,6 +1903,9 @@ class _MessageList extends StatelessWidget {
   });
 
   final List<ChatMessage> messages;
+
+  /// Kept in the layout but invisible while the send animation is in flight.
+  final String? hiddenClientMessageId;
   final Set<String> deletedIds;
   final int peerReadSequence;
   final ScrollController controller;
@@ -1880,7 +1951,10 @@ class _MessageList extends StatelessWidget {
         final showDate =
             previous == null ||
             !DateUtils.isSameDay(previous.createdAt, message.createdAt);
-        return Column(
+        final hidden =
+            hiddenClientMessageId != null &&
+            message.clientMessageId == hiddenClientMessageId;
+        final item = Column(
           key: messageKeys.putIfAbsent(message.id, GlobalKey.new),
           children: [
             if (showDate) _DateSeparator(date: message.createdAt),
@@ -1911,6 +1985,9 @@ class _MessageList extends StatelessWidget {
             ),
           ],
         );
+        return hidden
+            ? ExcludeSemantics(child: Opacity(opacity: 0, child: item))
+            : item;
       },
     );
   }
@@ -2898,10 +2975,8 @@ class _ComposerState extends State<_Composer> {
                         AppIconButton(
                           tooltip: l10n.chatEmoji,
                           onPressed: widget.onToggleEmoji,
-                          icon: Icon(
-                            widget.emojiOpen
-                                ? Icons.keyboard_outlined
-                                : Icons.emoji_emotions_outlined,
+                          icon: SwmIcon(
+                            widget.emojiOpen ? 'cross' : 'emote-smile',
                             size: 26,
                             color: scheme.onSurfaceVariant,
                           ),
@@ -2951,8 +3026,8 @@ class _ComposerState extends State<_Composer> {
                           onPressed: widget.busy || widget.editing
                               ? null
                               : widget.onAttach,
-                          icon: Icon(
-                            Icons.attach_file_rounded,
+                          icon: SwmIcon(
+                            'attachment',
                             size: 26,
                             color: scheme.onSurfaceVariant,
                           ),
@@ -3057,10 +3132,8 @@ class _SendButton extends StatelessWidget {
                       )
                     : AnimatedSwitcher(
                         duration: const Duration(milliseconds: 150),
-                        child: Icon(
-                          editing
-                              ? Icons.check_rounded
-                              : Icons.arrow_upward_rounded,
+                        child: SwmIcon(
+                          editing ? 'check' : 'send-1',
                           key: ValueKey(editing),
                           size: 26,
                           color: scheme.onPrimary,
