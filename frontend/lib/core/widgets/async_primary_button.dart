@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 class AsyncPrimaryButton extends StatefulWidget {
   const AsyncPrimaryButton({
@@ -90,7 +91,7 @@ class _AsyncPrimaryButtonState extends State<AsyncPrimaryButton>
   @override
   Widget build(BuildContext context) {
     return ConstrainedBox(
-      constraints: const BoxConstraints(minHeight: 52),
+      constraints: const BoxConstraints(minHeight: AppSizes.button),
       child: shadcn.PrimaryButton(
         onPressed: widget.isLoading ? null : widget.onPressed,
         alignment: Alignment.center,

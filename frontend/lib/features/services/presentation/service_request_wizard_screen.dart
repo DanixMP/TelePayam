@@ -15,6 +15,7 @@ import 'package:university_messenger/features/services/presentation/service_widg
 import 'package:university_messenger/features/services/services_providers.dart';
 import 'package:university_messenger/features/services/services_routes.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 enum _RequestStep { details, documents, review }
 
@@ -684,7 +685,7 @@ class _ReviewValues extends StatelessWidget {
   Widget build(BuildContext context) => DecoratedBox(
     decoration: BoxDecoration(
       color: Theme.of(context).colorScheme.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(14),
+      borderRadius: BorderRadius.circular(AppRadius.control),
     ),
     child: Column(
       children: values.entries.indexed.map((indexed) {

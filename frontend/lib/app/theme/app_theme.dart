@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/theme/app_tokens.dart';
 import 'package:university_messenger/app/theme/theme_preset.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 class AppTheme {
   const AppTheme._();
 
-  static const _blue = Color(0xFF1769AA);
+  static const _blue = Color(0xFF3390EC);
   static const _navy = Color(0xFF153B61);
   static const _fontFamily = 'Vazirmatn';
-  static const _controlRadius = 14.0;
+  static const _controlRadius = AppRadius.control;
   static const _typography = shadcn.Typography.geist(
     sans: TextStyle(fontFamily: _fontFamily),
     h1: TextStyle(
@@ -57,24 +58,24 @@ class AppTheme {
     final base = isDark
         ? shadcn.ColorSchemes.darkSlate
         : shadcn.ColorSchemes.lightSlate;
-    final primary = isDark ? const Color(0xFF70BAF2) : _blue;
-    final card = isDark ? const Color(0xFF16212C) : Colors.white;
-    final muted = isDark ? const Color(0xFF26323E) : const Color(0xFFE8EEF5);
-    final border = isDark ? const Color(0xFF303D49) : const Color(0xFFE2E8EF);
-    final accent = isDark ? const Color(0xFF173247) : const Color(0xFFE7F3FC);
+    final primary = isDark ? const Color(0xFF6AB2F2) : _blue;
+    final card = isDark ? const Color(0xFF17212B) : Colors.white;
+    final muted = isDark ? const Color(0xFF1F2B37) : const Color(0xFFF1F3F4);
+    final border = isDark ? const Color(0xFF0B121A) : const Color(0xFFE7E8EC);
+    final accent = isDark ? const Color(0xFF1C2A3A) : const Color(0xFFE8F2FD);
     final accentForeground = isDark ? const Color(0xFFCBE5FA) : _navy;
 
     return base.copyWith(
       background: () =>
-          isDark ? const Color(0xFF111A23) : const Color(0xFFF8FAFD),
+          isDark ? const Color(0xFF0E1621) : Colors.white,
       card: () => card,
       popover: () => card,
       primary: () => primary,
-      primaryForeground: () => isDark ? const Color(0xFF052A44) : Colors.white,
+      primaryForeground: () => isDark ? const Color(0xFF0E1621) : Colors.white,
       secondary: () => muted,
       muted: () => muted,
       mutedForeground: () =>
-          isDark ? const Color(0xFFB8C5D3) : const Color(0xFF475569),
+          isDark ? const Color(0xFF708499) : const Color(0xFF707579),
       accent: () => accent,
       accentForeground: () => accentForeground,
       destructive: () => _destructive(isDark),
@@ -166,8 +167,8 @@ class AppTheme {
           success: isDark ? const Color(0xFF72D6A1) : const Color(0xFF16885A),
           warning: isDark ? const Color(0xFFFFD18A) : const Color(0xFF9A5B00),
           infoSurface: colors.accent,
-          radius: 16,
-          pagePadding: 24,
+          radius: AppRadius.surface,
+          pagePadding: AppSpacing.page,
         ),
       ],
       dividerTheme: DividerThemeData(color: scheme.outlineVariant),
@@ -180,8 +181,8 @@ class AppTheme {
         filled: true,
         fillColor: scheme.surfaceContainerLow,
         contentPadding: const EdgeInsets.symmetric(
-          horizontal: 18,
-          vertical: 17,
+          horizontal: AppSpacing.lg,
+          vertical: AppSpacing.md + 2,
         ),
         border: OutlineInputBorder(
           borderRadius: controlRadius,
@@ -202,21 +203,24 @@ class AppTheme {
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
-          minimumSize: const Size(double.infinity, 52),
+          minimumSize: const Size(double.infinity, AppSizes.button),
           shape: RoundedRectangleBorder(borderRadius: controlRadius),
           textStyle: textTheme.labelLarge,
         ),
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          minimumSize: const Size(double.infinity, 52),
+          minimumSize: const Size(double.infinity, AppSizes.button),
           shape: RoundedRectangleBorder(borderRadius: controlRadius),
           side: BorderSide(color: scheme.outlineVariant),
           textStyle: textTheme.labelLarge,
         ),
       ),
       textButtonTheme: TextButtonThemeData(
-        style: TextButton.styleFrom(minimumSize: const Size(48, 48)),
+        style: TextButton.styleFrom(
+          minimumSize: const Size(48, AppSizes.button),
+          shape: RoundedRectangleBorder(borderRadius: controlRadius),
+        ),
       ),
       datePickerTheme: DatePickerThemeData(
         backgroundColor: colors.popover,

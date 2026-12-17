@@ -15,6 +15,7 @@ import 'package:university_messenger/features/people/profile_screen.dart';
 import 'package:university_messenger/features/services/services_routes.dart';
 import 'package:university_messenger/features/settings/settings_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 /// Hosts the compact navigation island on the messenger's main destinations.
 class MainShell extends ConsumerWidget {
@@ -246,7 +247,6 @@ class _NavigationIsland extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
-    const radius = BorderRadius.all(Radius.circular(32));
     final isDark = colors.brightness == Brightness.dark;
     final highContrast = MediaQuery.highContrastOf(context);
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
@@ -267,36 +267,28 @@ class _NavigationIsland extends StatelessWidget {
       child: Center(
         heightFactor: 1,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(8, 6, 8, 12),
+          padding: EdgeInsets.zero,
           child: Container(
-            width: 312,
+            width: double.infinity,
             clipBehavior: Clip.antiAlias,
-            decoration: BoxDecoration(
-              borderRadius: radius,
-              boxShadow: [
-                BoxShadow(
-                  color: colors.shadow.withValues(alpha: isDark ? 0.36 : 0.15),
-                  blurRadius: 10,
-                  offset: const Offset(0, 3),
-                  spreadRadius: -1,
-                ),
-              ],
-            ),
+            decoration: const BoxDecoration(),
             foregroundDecoration: BoxDecoration(
-              borderRadius: radius,
-              border: Border.all(
-                color: highContrast ? colors.outline : colors.outlineVariant,
+              border: Border(
+                top: BorderSide(
+                  color: highContrast ? colors.outline : colors.outlineVariant,
+                ),
               ),
             ),
             child: BackdropFilter(
               enabled: !highContrast,
               filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
               child: ColoredBox(
-                color: colors.surfaceContainerLow.withValues(
-                  alpha: highContrast ? 1 : 0.76,
-                ),
+                color: colors.surfaceContainerLow,
                 child: Padding(
-                  padding: const EdgeInsets.all(8),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.sm,
+                    vertical: AppSpacing.xs,
+                  ),
                   child: Semantics(
                     role: SemanticsRole.tabBar,
                     container: true,
@@ -331,11 +323,9 @@ class _NavigationIsland extends StatelessWidget {
                                         ),
                                         colors.surfaceContainerLow,
                                       ),
-                                      border: Border.all(
-                                        color: colors.primary.withValues(
-                                          alpha: highContrast ? 1 : 0.55,
-                                        ),
-                                      ),
+                                      border: highContrast
+                                          ? Border.all(color: colors.primary)
+                                          : null,
                                       shape: BoxShape.circle,
                                     ),
                                   ),
@@ -375,7 +365,7 @@ class _NavigationItemState extends State<_NavigationItem> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final foreground = widget.selected
-        ? colors.onSurface
+        ? colors.primary
         : colors.onSurfaceVariant;
     final duration = MediaQuery.disableAnimationsOf(context)
         ? Duration.zero

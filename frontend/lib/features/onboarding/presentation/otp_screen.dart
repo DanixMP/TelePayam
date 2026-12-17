@@ -10,6 +10,7 @@ import 'package:university_messenger/core/utils/validators.dart';
 import 'package:university_messenger/core/widgets/auth_form_widgets.dart';
 import 'package:university_messenger/features/auth/presentation/auth_form_scaffold.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 const _codeLength = 6;
 
@@ -222,7 +223,7 @@ class _VerificationCodeField extends StatelessWidget {
                     fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                   decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(14),
+                    borderRadius: BorderRadius.circular(AppRadius.control),
                     border: Border.all(color: scheme.outline),
                   ),
                 );

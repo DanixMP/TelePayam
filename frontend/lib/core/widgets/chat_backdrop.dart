@@ -19,11 +19,20 @@ class ChatBackdrop extends ConsumerWidget {
   static const _telegramDarkIncoming = Color(0xFF182533);
   static const _telegramDarkWallpaper = Color(0xFF0E1621);
 
+  /// The default (classic) theme now uses Telegram's look, following the
+  /// system brightness; other presets keep their own palettes.
+  static ThemePreset _telegramVariant(ThemePreset preset, Brightness b) =>
+      preset == ThemePreset.classic
+      ? (b == Brightness.dark
+            ? ThemePreset.telegramDark
+            : ThemePreset.telegramLight)
+      : preset;
+
   static Color bubbleColor(BuildContext context, {required bool mine}) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final preset = theme.extension<AppTokens>()?.preset ?? ThemePreset.classic;
-    switch (preset) {
+    switch (_telegramVariant(preset, colors.brightness)) {
       case ThemePreset.telegramLight:
         return mine ? _telegramLightOutgoing : _telegramLightIncoming;
       case ThemePreset.telegramDark:
@@ -42,7 +51,7 @@ class ChatBackdrop extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final preset = theme.extension<AppTokens>()?.preset ?? ThemePreset.classic;
-    switch (preset) {
+    switch (_telegramVariant(preset, colors.brightness)) {
       case ThemePreset.telegramLight:
         return Colors.black87;
       case ThemePreset.telegramDark:
@@ -60,10 +69,9 @@ class ChatBackdrop extends ConsumerWidget {
     final preset = theme.extension<AppTokens>()?.preset ?? ThemePreset.classic;
     final pattern =
         background ?? ref.watch(settingsControllerProvider).chatBackground;
-    final base = switch (preset) {
+    final base = switch (_telegramVariant(preset, colors.brightness)) {
       ThemePreset.telegramLight => _telegramLightWallpaper,
       ThemePreset.telegramDark => _telegramDarkWallpaper,
-      ThemePreset.classic => colors.surfaceContainerLow,
       _ => colors.surface,
     };
     return ColoredBox(
