@@ -11,6 +11,7 @@ import 'package:university_messenger/features/communities/data/community_api.dar
 import 'package:university_messenger/features/communities/domain/community_models.dart';
 import 'package:university_messenger/features/communities/presentation/community_widgets.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 enum CommunityCreationKind { group, channel }
 
@@ -187,7 +188,7 @@ class _CommunityCreateScreenState extends ConsumerState<CommunityCreateScreen> {
                   role == UserRole.professor) ...[
                 const SizedBox(height: 4),
                 shadcn.Alert(
-                  leading: const Icon(Icons.verified_rounded),
+                  leading: const AppIcon(Icons.verified_rounded),
                   title: Text(l10n.communityProfessorChannel),
                   content: Text(l10n.communityProfessorChannelHelp),
                 ),

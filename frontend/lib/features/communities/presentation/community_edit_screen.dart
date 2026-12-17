@@ -20,6 +20,7 @@ import 'package:university_messenger/features/communities/presentation/community
 import 'package:university_messenger/features/communities/presentation/community_type_screen.dart';
 import 'package:university_messenger/features/communities/presentation/community_widgets.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 /// What the management screen hands back to the info screen.
 class CommunityEditResult {
@@ -138,12 +139,12 @@ class _CommunityEditScreenState extends ConsumerState<CommunityEditScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             AppActionRow(
-              leading: const Icon(Icons.photo_camera_outlined),
+              leading: const AppIcon(Icons.photo_camera_outlined),
               title: Text(l10n.communityChangePhoto),
               onPressed: () => Navigator.pop(sheetContext, false),
             ),
             AppActionRow(
-              leading: Icon(
+              leading: AppIcon(
                 Icons.delete_outline_rounded,
                 color: Theme.of(sheetContext).colorScheme.error,
               ),
@@ -266,7 +267,7 @@ class _CommunityEditScreenState extends ConsumerState<CommunityEditScreen> {
       required VoidCallback onPressed,
       String? value,
     }) => AppActionRow(
-      leading: Icon(icon, color: scheme.onSurfaceVariant),
+      leading: AppIcon(icon, color: scheme.onSurfaceVariant),
       title: Text(title),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -274,7 +275,7 @@ class _CommunityEditScreenState extends ConsumerState<CommunityEditScreen> {
         children: [
           if (value != null)
             Text(value, style: TextStyle(color: scheme.primary)),
-          const Icon(Icons.navigate_next_rounded),
+          const AppIcon(Icons.navigate_next_rounded),
         ],
       ),
       onPressed: busy ? null : onPressed,
@@ -432,7 +433,7 @@ class _CommunityEditScreenState extends ConsumerState<CommunityEditScreen> {
                     shadcn.Card(
                       padding: const EdgeInsets.all(4),
                       child: AppActionRow(
-                        leading: Icon(
+                        leading: AppIcon(
                           Icons.delete_outline_rounded,
                           color: scheme.error,
                         ),
@@ -527,7 +528,7 @@ class _AvatarPicker extends StatelessWidget {
                             color: scheme.primary,
                             shape: BoxShape.circle,
                           ),
-                          child: Icon(
+                          child: AppIcon(
                             Icons.photo_camera_rounded,
                             color: scheme.onPrimary,
                             size: 30,

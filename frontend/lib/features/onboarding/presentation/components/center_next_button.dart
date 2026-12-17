@@ -4,6 +4,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/material.dart';
 import 'package:university_messenger/features/onboarding/presentation/components/introduction_slide.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class CenterNextButton extends StatelessWidget {
   const CenterNextButton({
@@ -88,7 +89,7 @@ class CenterNextButton extends StatelessWidget {
     final widthFactor = lerpDouble(collapsed, 1, expanded)!;
     final radius = lerpDouble(_buttonSize / 2, 14, expanded)!;
     final labelProgress = const Interval(0.56, 1).transform(expanded);
-    const arrow = Icon(Icons.arrow_forward_rounded);
+    const arrow = AppIcon(Icons.arrow_forward_rounded);
 
     final content = Stack(
       alignment: Alignment.center,

@@ -1514,6 +1514,150 @@ abstract class AppLocalizations {
   /// **'Style 2 · from the chat bar, changing color'**
   String get sendAnimationFromBar;
 
+  /// No description provided for @sendAnimationFromSide.
+  ///
+  /// In en, this message translates to:
+  /// **'Style 3 · swipe in from the side'**
+  String get sendAnimationFromSide;
+
+  /// No description provided for @animationSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Animation speed'**
+  String get animationSpeed;
+
+  /// No description provided for @uiColorAdjustment.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom theme colors'**
+  String get uiColorAdjustment;
+
+  /// No description provided for @uiColorAdjustmentDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Tune any color to build your own theme. Your first change creates and activates it automatically.'**
+  String get uiColorAdjustmentDescription;
+
+  /// No description provided for @themeCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get themeCustom;
+
+  /// No description provided for @customThemeModeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The custom theme chooses light or dark from its own background color.'**
+  String get customThemeModeDescription;
+
+  /// No description provided for @colorPrimary.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary'**
+  String get colorPrimary;
+
+  /// No description provided for @colorOnPrimary.
+  ///
+  /// In en, this message translates to:
+  /// **'Text on primary'**
+  String get colorOnPrimary;
+
+  /// No description provided for @colorAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent'**
+  String get colorAccent;
+
+  /// No description provided for @colorOnAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'Text on accent'**
+  String get colorOnAccent;
+
+  /// No description provided for @colorBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get colorBackground;
+
+  /// No description provided for @colorSurface.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards and surfaces'**
+  String get colorSurface;
+
+  /// No description provided for @colorSecondarySurface.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondary surface'**
+  String get colorSecondarySurface;
+
+  /// No description provided for @colorForeground.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get colorForeground;
+
+  /// No description provided for @colorMutedForeground.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondary text'**
+  String get colorMutedForeground;
+
+  /// No description provided for @colorBorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Borders'**
+  String get colorBorder;
+
+  /// No description provided for @colorDestructive.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get colorDestructive;
+
+  /// No description provided for @colorOnDestructive.
+  ///
+  /// In en, this message translates to:
+  /// **'Text on error'**
+  String get colorOnDestructive;
+
+  /// No description provided for @resetCustomTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset custom theme'**
+  String get resetCustomTheme;
+
+  /// No description provided for @primaryColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary color'**
+  String get primaryColor;
+
+  /// No description provided for @accentColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent color'**
+  String get accentColor;
+
+  /// No description provided for @reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get reset;
+
+  /// No description provided for @exportColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Export colors'**
+  String get exportColors;
+
+  /// No description provided for @colorsCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Colors copied to the clipboard.'**
+  String get colorsCopied;
+
   /// No description provided for @colorThemes.
   ///
   /// In en, this message translates to:

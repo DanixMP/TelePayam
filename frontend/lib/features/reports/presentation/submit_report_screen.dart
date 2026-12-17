@@ -11,6 +11,7 @@ import 'package:university_messenger/features/reports/presentation/report_ui.dar
 import 'package:university_messenger/features/reports/report_strings.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class SubmitReportScreen extends ConsumerStatefulWidget {
   const SubmitReportScreen({required this.target, this.onSubmitted, super.key});
@@ -194,7 +195,7 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(
+            AppIcon(
               Icons.task_alt_rounded,
               size: 64,
               color: Theme.of(context).colorScheme.primary,
@@ -244,7 +245,7 @@ class _TargetSummary extends StatelessWidget {
       ),
       child: Row(
         children: [
-          Icon(Icons.adjust_rounded, color: scheme.primary),
+          AppIcon(Icons.adjust_rounded, color: scheme.primary),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -294,7 +295,10 @@ class _PrivacyNotice extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.privacy_tip_outlined, color: scheme.onSecondaryContainer),
+          AppIcon(
+            Icons.privacy_tip_outlined,
+            color: scheme.onSecondaryContainer,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(

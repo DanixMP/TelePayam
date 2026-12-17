@@ -10,7 +10,8 @@ enum ThemePreset {
   crimsonRose,
   autumn,
   spring,
-  summer;
+  summer,
+  custom;
 
   Brightness? get fixedBrightness => switch (this) {
     oledDark => Brightness.dark,

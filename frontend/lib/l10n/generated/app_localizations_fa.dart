@@ -840,6 +840,80 @@ class AppLocalizationsFa extends AppLocalizations {
   String get sendAnimationFromBar => 'سبک ۲ · از نوار چت با تغییر رنگ';
 
   @override
+  String get sendAnimationFromSide => 'سبک ۳ · ورود کشویی از کناره';
+
+  @override
+  String get animationSpeed => 'سرعت انیمیشن';
+
+  @override
+  String get uiColorAdjustment => 'رنگ‌های تم سفارشی';
+
+  @override
+  String get uiColorAdjustmentDescription =>
+      'هر رنگ را برای ساخت تم خودتان تنظیم کنید. اولین تغییر، تم سفارشی را می‌سازد و فعال می‌کند.';
+
+  @override
+  String get themeCustom => 'سفارشی';
+
+  @override
+  String get customThemeModeDescription =>
+      'تم سفارشی حالت روشن یا تیره را از رنگ پس‌زمینهٔ خودش انتخاب می‌کند.';
+
+  @override
+  String get colorPrimary => 'رنگ اصلی';
+
+  @override
+  String get colorOnPrimary => 'متن روی رنگ اصلی';
+
+  @override
+  String get colorAccent => 'رنگ تأکیدی';
+
+  @override
+  String get colorOnAccent => 'متن روی رنگ تأکیدی';
+
+  @override
+  String get colorBackground => 'پس‌زمینه';
+
+  @override
+  String get colorSurface => 'کارت‌ها و سطوح';
+
+  @override
+  String get colorSecondarySurface => 'سطح فرعی';
+
+  @override
+  String get colorForeground => 'متن';
+
+  @override
+  String get colorMutedForeground => 'متن فرعی';
+
+  @override
+  String get colorBorder => 'حاشیه‌ها';
+
+  @override
+  String get colorDestructive => 'خطا';
+
+  @override
+  String get colorOnDestructive => 'متن روی خطا';
+
+  @override
+  String get resetCustomTheme => 'بازنشانی تم سفارشی';
+
+  @override
+  String get primaryColor => 'رنگ اصلی';
+
+  @override
+  String get accentColor => 'رنگ تأکیدی';
+
+  @override
+  String get reset => 'بازنشانی';
+
+  @override
+  String get exportColors => 'خروجی رنگ‌ها';
+
+  @override
+  String get colorsCopied => 'رنگ‌ها در کلیپ‌بورد کپی شدند.';
+
+  @override
   String get colorThemes => 'تم‌های رنگی';
 
   @override

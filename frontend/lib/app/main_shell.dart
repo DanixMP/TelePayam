@@ -16,6 +16,7 @@ import 'package:university_messenger/features/services/services_routes.dart';
 import 'package:university_messenger/features/settings/settings_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 /// Hosts the compact navigation island on the messenger's main destinations.
 class MainShell extends ConsumerWidget {
@@ -152,7 +153,7 @@ class _CallBanner extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
           child: AppActionRow(
             padding: EdgeInsets.zero,
-            leading: Icon(
+            leading: AppIcon(
               call.kind == CallKind.video
                   ? Icons.videocam_rounded
                   : Icons.call_rounded,
@@ -163,7 +164,7 @@ class _CallBanner extends StatelessWidget {
                   ? l10n.callActive
                   : l10n.callRinging,
             ),
-            trailing: const Icon(Icons.navigate_next_rounded),
+            trailing: const AppIcon(Icons.navigate_next_rounded),
             onPressed: () => context.push<void>(
               incoming
                   ? CallRoutes.incomingLocation(callId: call.id)

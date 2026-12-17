@@ -3,6 +3,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/features/onboarding/presentation/components/introduction_artwork.dart';
 import 'package:university_messenger/features/onboarding/presentation/components/introduction_slide.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class WelcomeView extends StatelessWidget {
   const WelcomeView({required this.timeline, required this.wide, super.key});
@@ -22,7 +23,7 @@ class WelcomeView extends StatelessWidget {
       titleEnter: const Offset(2, 0),
       artworkEnter: const Offset(4, 0),
       artwork: const IntroductionArtwork(
-        subject: Icon(shadcn.LucideIcons.smartphone),
+        subject: AppIcon(shadcn.LucideIcons.smartphone),
         startIcon: shadcn.LucideIcons.keyRound,
         endIcon: shadcn.LucideIcons.check,
       ),

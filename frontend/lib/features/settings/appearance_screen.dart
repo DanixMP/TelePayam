@@ -2,16 +2,18 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/app/theme/app_theme.dart';
 import 'package:university_messenger/app/theme/chat_background.dart';
+import 'package:university_messenger/app/theme/custom_theme.dart';
 import 'package:university_messenger/app/theme/theme_preset.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 import 'package:university_messenger/core/widgets/chat_backdrop.dart';
 import 'package:university_messenger/core/widgets/inline_error.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
-import 'package:university_messenger/app/theme/app_metrics.dart';
 
 class AppearanceScreen extends ConsumerStatefulWidget {
   const AppearanceScreen({super.key});
@@ -52,7 +54,7 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
       ThemeMode.light => Brightness.light,
       ThemeMode.dark => Brightness.dark,
     };
-    final fixedBrightness = settings.themePreset.fixedBrightness;
+    final fixedBrightness = settings.effectiveFixedBrightness;
     final preview = _AppearanceSection(
       title: l10n.chatPreview,
       child: const _ChatPreview(),
@@ -66,9 +68,28 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
             _AppearanceChoice(
               selected: preset == settings.themePreset,
               label: themePresetLabel(l10n, preset),
-              onPressed: () => _save(() => settings.setThemePreset(preset)),
+              onPressed: () => _save(() {
+                if (preset == ThemePreset.custom &&
+                    settings.customTheme == null) {
+                  // Picking Custom before tuning any color starts from the
+                  // currently active theme so the switch is never a no-op.
+                  final current = AppTheme.design(
+                    settings.themePreset,
+                    brightness,
+                    custom: settings.customTheme,
+                  ).colorScheme;
+                  return settings.setCustomThemePalette(
+                    CustomThemePalette.fromScheme(current),
+                  );
+                }
+                return settings.setThemePreset(preset);
+              }),
               sample: _PaletteSwatch(
-                colors: AppTheme.design(preset, brightness).colorScheme,
+                colors: AppTheme.design(
+                  preset,
+                  brightness,
+                  custom: settings.customTheme,
+                ).colorScheme,
               ),
             ),
         ],
@@ -113,7 +134,7 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
               (ThemeMode.dark, shadcn.LucideIcons.moon, l10n.darkTheme),
             ])
               AppActionRow(
-                leading: Icon(icon, size: 18),
+                leading: AppIcon(icon, size: 18),
                 title: Text(label),
                 selected: mode == settings.effectiveThemeMode,
                 onPressed: fixedBrightness != null
@@ -129,6 +150,7 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
                   ThemePreset.telegramDark => l10n.telegramDarkModeDescription,
                   ThemePreset.oledDark => l10n.oledModeDescription,
                   ThemePreset.oledLight => l10n.oledLightModeDescription,
+                  ThemePreset.custom => l10n.customThemeModeDescription,
                   _ => l10n.systemThemeDescription,
                 },
                 style: theme.textTheme.bodySmall?.copyWith(
@@ -211,6 +233,7 @@ String themePresetLabel(AppLocalizations l10n, ThemePreset preset) =>
       ThemePreset.autumn => l10n.themeAutumn,
       ThemePreset.spring => l10n.themeSpring,
       ThemePreset.summer => l10n.themeSummer,
+      ThemePreset.custom => l10n.themeCustom,
     };
 
 class _AppearanceSection extends StatelessWidget {
@@ -292,7 +315,7 @@ class _AppearanceChoice extends StatelessWidget {
               spacing: 4,
               children: [
                 Expanded(child: Text(label)),
-                Icon(
+                AppIcon(
                   selected
                       ? shadcn.LucideIcons.circleCheck
                       : shadcn.LucideIcons.circle,
@@ -365,11 +388,11 @@ class _ChatPreview extends StatelessWidget {
             topLeft: const Radius.circular(AppRadius.bubble),
             topRight: const Radius.circular(AppRadius.bubble),
             bottomLeft: Radius.circular(
-        mine ? AppRadius.bubble : AppRadius.bubbleTail,
-      ),
+              mine ? AppRadius.bubble : AppRadius.bubbleTail,
+            ),
             bottomRight: Radius.circular(
-        mine ? AppRadius.bubbleTail : AppRadius.bubble,
-      ),
+              mine ? AppRadius.bubbleTail : AppRadius.bubble,
+            ),
           ),
         ),
         child: Text(

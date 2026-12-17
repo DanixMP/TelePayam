@@ -11,6 +11,7 @@ import 'package:university_messenger/core/widgets/auth_form_widgets.dart';
 import 'package:university_messenger/features/auth/presentation/auth_form_scaffold.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 const _codeLength = 6;
 
@@ -151,7 +152,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                         dimension: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(shadcn.LucideIcons.rotateCw, size: 16),
+                    : const AppIcon(shadcn.LucideIcons.rotateCw, size: 16),
                 label: Text(
                   _seconds == 0 ? l10n.resendCode : l10n.resendIn(_seconds),
                   textAlign: TextAlign.center,

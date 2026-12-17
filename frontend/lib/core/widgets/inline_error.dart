@@ -1,5 +1,6 @@
 import 'package:flutter/widgets.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class InlineError extends StatelessWidget {
   const InlineError({required this.message, super.key});
@@ -17,7 +18,7 @@ class InlineError extends StatelessWidget {
           : Semantics(
               liveRegion: true,
               child: shadcn.Alert.destructive(
-                leading: const Icon(shadcn.LucideIcons.circleAlert),
+                leading: const AppIcon(shadcn.LucideIcons.circleAlert),
                 title: Text(message!),
               ),
             ),

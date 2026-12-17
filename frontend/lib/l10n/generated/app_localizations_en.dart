@@ -884,6 +884,80 @@ class AppLocalizationsEn extends AppLocalizations {
       'Style 2 · from the chat bar, changing color';
 
   @override
+  String get sendAnimationFromSide => 'Style 3 · swipe in from the side';
+
+  @override
+  String get animationSpeed => 'Animation speed';
+
+  @override
+  String get uiColorAdjustment => 'Custom theme colors';
+
+  @override
+  String get uiColorAdjustmentDescription =>
+      'Tune any color to build your own theme. Your first change creates and activates it automatically.';
+
+  @override
+  String get themeCustom => 'Custom';
+
+  @override
+  String get customThemeModeDescription =>
+      'The custom theme chooses light or dark from its own background color.';
+
+  @override
+  String get colorPrimary => 'Primary';
+
+  @override
+  String get colorOnPrimary => 'Text on primary';
+
+  @override
+  String get colorAccent => 'Accent';
+
+  @override
+  String get colorOnAccent => 'Text on accent';
+
+  @override
+  String get colorBackground => 'Background';
+
+  @override
+  String get colorSurface => 'Cards and surfaces';
+
+  @override
+  String get colorSecondarySurface => 'Secondary surface';
+
+  @override
+  String get colorForeground => 'Text';
+
+  @override
+  String get colorMutedForeground => 'Secondary text';
+
+  @override
+  String get colorBorder => 'Borders';
+
+  @override
+  String get colorDestructive => 'Error';
+
+  @override
+  String get colorOnDestructive => 'Text on error';
+
+  @override
+  String get resetCustomTheme => 'Reset custom theme';
+
+  @override
+  String get primaryColor => 'Primary color';
+
+  @override
+  String get accentColor => 'Accent color';
+
+  @override
+  String get reset => 'Reset';
+
+  @override
+  String get exportColors => 'Export colors';
+
+  @override
+  String get colorsCopied => 'Colors copied to the clipboard.';
+
+  @override
   String get colorThemes => 'Color themes';
 
   @override

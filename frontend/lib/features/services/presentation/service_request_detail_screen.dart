@@ -16,6 +16,7 @@ import 'package:university_messenger/features/services/services_providers.dart';
 import 'package:university_messenger/features/services/services_routes.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class ServiceRequestDetailScreen extends ConsumerStatefulWidget {
   const ServiceRequestDetailScreen({required this.requestId, super.key});
@@ -339,7 +340,7 @@ class _InfoLine extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Icon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
+        AppIcon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
         const SizedBox(width: 10),
         Expanded(
           child: Text.rich(
@@ -394,20 +395,20 @@ class _RequestActions extends StatelessWidget {
     children: [
       shadcn.PrimaryButton(
         onPressed: acting ? null : onChat,
-        leading: const Icon(Icons.forum_outlined),
+        leading: const AppIcon(Icons.forum_outlined),
         child: Text(context.l10n.serviceTicketChat),
       ),
       if (isStaff) ...[
         const SizedBox(height: 10),
         shadcn.OutlineButton(
           onPressed: acting || !canChangeStatus ? null : onChangeStatus,
-          leading: const Icon(Icons.change_circle_outlined),
+          leading: const AppIcon(Icons.change_circle_outlined),
           child: Text(context.l10n.serviceChangeStatus),
         ),
         const SizedBox(height: 10),
         shadcn.OutlineButton(
           onPressed: acting ? null : onAssociateResult,
-          leading: const Icon(Icons.upload_file_outlined),
+          leading: const AppIcon(Icons.upload_file_outlined),
           child: Text(
             detail.resultDocument == null
                 ? context.l10n.serviceAssociateResult
@@ -418,7 +419,7 @@ class _RequestActions extends StatelessWidget {
         const SizedBox(height: 10),
         shadcn.GhostButton(
           onPressed: acting ? null : onCancel,
-          leading: const Icon(Icons.cancel_outlined),
+          leading: const AppIcon(Icons.cancel_outlined),
           child: Text(context.l10n.serviceCancelRequest),
         ),
       ],
@@ -526,7 +527,7 @@ class _Timeline extends StatelessWidget {
               width: 36,
               child: Column(
                 children: [
-                  Icon(
+                  AppIcon(
                     last ? Icons.check_circle_rounded : Icons.circle_outlined,
                     size: 20,
                     color: Theme.of(context).colorScheme.primary,

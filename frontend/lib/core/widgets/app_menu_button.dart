@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class AppMenuButton<T extends Object> extends StatelessWidget {
   const AppMenuButton({
@@ -12,7 +13,7 @@ class AppMenuButton<T extends Object> extends StatelessWidget {
   });
 
   final String tooltip;
-  final Icon icon;
+  final Widget icon;
   final List<({T value, IconData icon, String label})> items;
   final ValueChanged<T>? onSelected;
 
@@ -33,7 +34,7 @@ class AppMenuButton<T extends Object> extends StatelessWidget {
                   autoClose: false,
                   onPressed: (context) =>
                       shadcn.closeOverlay(context, item.value),
-                  leading: Icon(item.icon, size: 18),
+                  leading: AppIcon(item.icon, size: 18),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 44),
                     child: Align(

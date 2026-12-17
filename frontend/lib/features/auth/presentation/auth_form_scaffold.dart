@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:university_messenger/core/widgets/messenger_mark.dart';
 import 'package:university_messenger/features/settings/settings_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 /// The single-column layout shared by phone sign-in and the forms after it.
 class AuthFormScaffold extends StatelessWidget {
@@ -93,7 +94,7 @@ class AuthSettingsButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => IconButton(
-    icon: const Icon(Icons.settings_outlined),
+    icon: const AppIcon(Icons.settings_outlined),
     color: Theme.of(context).colorScheme.onSurfaceVariant,
     tooltip: context.l10n.settings,
     style: IconButton.styleFrom(minimumSize: const Size.square(48)),

@@ -6,6 +6,7 @@ import 'package:flutter/services.dart';
 import 'package:university_messenger/features/chats/presentation/message_receipts.dart';
 import 'package:flutter/rendering.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 /// A sharp, pixel-exact copy of the tapped bubble.
 ///
@@ -438,42 +439,44 @@ class _MessageMenuLayerState extends State<_MessageMenuLayer> {
                   opacity: _showReaders ? 0 : 1,
                   duration: const Duration(milliseconds: 150),
                   child: FadeTransition(
-                opacity: animation,
-                child: ScaleTransition(
-                  alignment: Alignment(xAlign, 1),
-                  scale: animation.drive(
-                    Tween<double>(begin: 0.8, end: 1).chain(
-                      CurveTween(curve: Curves.easeOutBack),
+                    opacity: animation,
+                    child: ScaleTransition(
+                      alignment: Alignment(xAlign, 1),
+                      scale: animation.drive(
+                        Tween<double>(
+                          begin: 0.8,
+                          end: 1,
+                        ).chain(CurveTween(curve: Curves.easeOutBack)),
+                      ),
+                      child: Material(
+                        color: surface,
+                        elevation: 8,
+                        shadowColor: Colors.black54,
+                        shape: const StadiumBorder(),
+                        clipBehavior: Clip.antiAlias,
+                        child: Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                          children: [
+                            for (var i = 0; i < reactions.length; i++)
+                              _ReactionButton(
+                                emoji: reactions[i],
+                                label: widget.reactionLabel(reactions[i]),
+                                animation: animation,
+                                delay: 0.15 + i * 0.05,
+                                selected:
+                                    reactions[i] ==
+                                    (receipts?.myReaction ??
+                                        widget.knownMyReaction),
+                                onTap: () {
+                                  _close(context);
+                                  widget.onReact(reactions[i]);
+                                },
+                              ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
-                  child: Material(
-                    color: surface,
-                    elevation: 8,
-                    shadowColor: Colors.black54,
-                    shape: const StadiumBorder(),
-                    clipBehavior: Clip.antiAlias,
-                    child: Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                      children: [
-                        for (var i = 0; i < reactions.length; i++)
-                          _ReactionButton(
-                            emoji: reactions[i],
-                            label: widget.reactionLabel(reactions[i]),
-                            animation: animation,
-                            delay: 0.15 + i * 0.05,
-                            selected:
-                                reactions[i] ==
-                                (receipts?.myReaction ?? widget.knownMyReaction),
-                            onTap: () {
-                              _close(context);
-                              widget.onReact(reactions[i]);
-                            },
-                          ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
                 ),
               ),
             ),
@@ -489,9 +492,10 @@ class _MessageMenuLayerState extends State<_MessageMenuLayer> {
                 child: ScaleTransition(
                   alignment: Alignment(xAlign, -1),
                   scale: animation.drive(
-                    Tween<double>(begin: 0.85, end: 1).chain(
-                      CurveTween(curve: Curves.easeOutCubic),
-                    ),
+                    Tween<double>(
+                      begin: 0.85,
+                      end: 1,
+                    ).chain(CurveTween(curve: Curves.easeOutCubic)),
                   ),
                   child: Material(
                     color: surface,
@@ -517,69 +521,70 @@ class _MessageMenuLayerState extends State<_MessageMenuLayer> {
                               constraints: BoxConstraints(maxHeight: menuMax),
                               child: SingleChildScrollView(
                                 child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              children: [
-                                if (hasHeader) ...[
-                                  ReceiptsHeader(
-                                    mode: widget.receiptsMode,
-                                    receipts: receipts,
-                                    loading: receiptsLoading,
-                                    onOpenReaders: () => setState(
-                                      () => _openTab = ReceiptsTab.seen,
-                                    ),
-                                  ),
-                                  Container(
-                                    height: _bandHeight,
-                                    color: scheme.onSurface.withValues(
-                                      alpha: 0.06,
-                                    ),
-                                  ),
-                                ],
-                                if (hasReactionsRow) ...[
-                                  if (reactors.isEmpty)
-                                    const SizedBox(
-                                      height: ReactionsHeader.height,
-                                    )
-                                  else
-                                    ReactionsHeader(
-                                      reactions: reactors,
-                                      myReaction: receipts?.myReaction,
-                                      seenCount:
-                                          widget.receiptsMode ==
-                                              ReceiptsMode.group
-                                          ? readers.length
-                                          : null,
-                                      onOpen: () => setState(
-                                        () => _openTab = ReceiptsTab.reactions,
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    if (hasHeader) ...[
+                                      ReceiptsHeader(
+                                        mode: widget.receiptsMode,
+                                        receipts: receipts,
+                                        loading: receiptsLoading,
+                                        onOpenReaders: () => setState(
+                                          () => _openTab = ReceiptsTab.seen,
+                                        ),
+                                      ),
+                                      Container(
+                                        height: _bandHeight,
+                                        color: scheme.onSurface.withValues(
+                                          alpha: 0.06,
+                                        ),
+                                      ),
+                                    ],
+                                    if (hasReactionsRow) ...[
+                                      if (reactors.isEmpty)
+                                        const SizedBox(
+                                          height: ReactionsHeader.height,
+                                        )
+                                      else
+                                        ReactionsHeader(
+                                          reactions: reactors,
+                                          myReaction: receipts?.myReaction,
+                                          seenCount:
+                                              widget.receiptsMode ==
+                                                  ReceiptsMode.group
+                                              ? readers.length
+                                              : null,
+                                          onOpen: () => setState(
+                                            () => _openTab =
+                                                ReceiptsTab.reactions,
+                                          ),
+                                        ),
+                                      Container(
+                                        height: _bandHeight,
+                                        color: scheme.onSurface.withValues(
+                                          alpha: 0.06,
+                                        ),
+                                      ),
+                                    ],
+                                    Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        vertical: _menuPadding,
+                                      ),
+                                      child: Column(
+                                        mainAxisSize: MainAxisSize.min,
+                                        children: [
+                                          for (final action in actions)
+                                            _MenuRow(
+                                              action: action,
+                                              onTap: () {
+                                                _close(context);
+                                                action.onTap();
+                                              },
+                                            ),
+                                        ],
                                       ),
                                     ),
-                                  Container(
-                                    height: _bandHeight,
-                                    color: scheme.onSurface.withValues(
-                                      alpha: 0.06,
-                                    ),
-                                  ),
-                                ],
-                                Padding(
-                                  padding: const EdgeInsets.symmetric(
-                                    vertical: _menuPadding,
-                                  ),
-                                  child: Column(
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      for (final action in actions)
-                                        _MenuRow(
-                                          action: action,
-                                          onTap: () {
-                                            _close(context);
-                                            action.onTap();
-                                          },
-                                        ),
-                                    ],
-                                  ),
+                                  ],
                                 ),
-                              ],
-                            ),
                               ),
                             ),
                     ),
@@ -636,7 +641,8 @@ class _ReactionButton extends StatelessWidget {
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: selected
-                  ? Theme.of(context).colorScheme.primary.withValues(alpha: 0.22)
+                  ? Theme.of(context).colorScheme.primary
+                        .withValues(alpha: 0.22)
                   : null,
             ),
             child: Center(
@@ -667,10 +673,12 @@ class _MenuRow extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
-              Icon(
+              AppIcon(
                 action.icon,
                 size: 22,
-                color: action.destructive ? scheme.error : scheme.onSurfaceVariant,
+                color: action.destructive
+                    ? scheme.error
+                    : scheme.onSurfaceVariant,
               ),
               const SizedBox(width: 16),
               Expanded(
@@ -678,9 +686,8 @@ class _MenuRow extends StatelessWidget {
                   action.label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: Theme.of(
-                    context,
-                  ).textTheme.bodyLarge?.copyWith(color: color),
+                  style: Theme.of(context).textTheme.bodyLarge
+                      ?.copyWith(color: color),
                 ),
               ),
             ],

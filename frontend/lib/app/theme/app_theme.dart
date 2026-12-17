@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
-import 'package:university_messenger/app/theme/app_tokens.dart';
-import 'package:university_messenger/app/theme/theme_preset.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/app/theme/app_tokens.dart';
+import 'package:university_messenger/app/theme/custom_theme.dart';
+import 'package:university_messenger/app/theme/theme_preset.dart';
 
 class AppTheme {
   const AppTheme._();
@@ -31,7 +32,19 @@ class AppTheme {
   static final _designs = <(ThemePreset, Brightness), shadcn.ThemeData>{};
   static final _materialThemes = <(ThemePreset, Brightness), ThemeData>{};
 
-  static shadcn.ThemeData design(ThemePreset preset, Brightness brightness) {
+  static shadcn.ThemeData design(
+    ThemePreset preset,
+    Brightness brightness, {
+    CustomThemePalette? custom,
+  }) {
+    if (preset == ThemePreset.custom) {
+      return designCustom(
+        custom ??
+            CustomThemePalette.fromScheme(
+              _classic(preset.fixedBrightness ?? brightness),
+            ),
+      );
+    }
     final resolved = preset.fixedBrightness ?? brightness;
     return _designs.putIfAbsent((preset, resolved), () {
       final colors = preset == ThemePreset.classic
@@ -45,13 +58,61 @@ class AppTheme {
     });
   }
 
-  static ThemeData material(ThemePreset preset, Brightness brightness) {
+  static ThemeData material(
+    ThemePreset preset,
+    Brightness brightness, {
+    CustomThemePalette? custom,
+  }) {
+    if (preset == ThemePreset.custom) {
+      return materialCustom(
+        custom ??
+            CustomThemePalette.fromScheme(
+              _classic(preset.fixedBrightness ?? brightness),
+            ),
+      );
+    }
     final resolved = preset.fixedBrightness ?? brightness;
-    return _materialThemes.putIfAbsent((
-      preset,
-      resolved,
-    ), () => _material(design(preset, resolved), preset));
+    return _materialThemes.putIfAbsent(
+      (preset, resolved),
+      () => _material(design(preset, resolved), preset),
+    );
   }
+
+  static shadcn.ThemeData designCustom(CustomThemePalette palette) {
+    final brightness = palette.brightness;
+    final base = brightness == Brightness.dark
+        ? shadcn.ColorSchemes.darkSlate
+        : shadcn.ColorSchemes.lightSlate;
+    final colors = base.copyWith(
+      background: () => palette.background,
+      foreground: () => palette.foreground,
+      card: () => palette.surface,
+      cardForeground: () => palette.foreground,
+      popover: () => palette.surface,
+      popoverForeground: () => palette.foreground,
+      primary: () => palette.primary,
+      primaryForeground: () => palette.onPrimary,
+      secondary: () => palette.secondary,
+      secondaryForeground: () => palette.foreground,
+      muted: () => palette.secondary,
+      mutedForeground: () => palette.mutedForeground,
+      accent: () => palette.accent,
+      accentForeground: () => palette.onAccent,
+      destructive: () => palette.destructive,
+      destructiveForeground: () => palette.onDestructive,
+      border: () => palette.border,
+      input: () => palette.border,
+      ring: () => palette.primary,
+    );
+    return shadcn.ThemeData(
+      colorScheme: colors,
+      radius: _controlRadius / 12,
+      typography: _typography,
+    );
+  }
+
+  static ThemeData materialCustom(CustomThemePalette palette) =>
+      _material(designCustom(palette), ThemePreset.custom);
 
   static shadcn.ColorScheme _classic(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
@@ -66,8 +127,7 @@ class AppTheme {
     final accentForeground = isDark ? const Color(0xFFCBE5FA) : _navy;
 
     return base.copyWith(
-      background: () =>
-          isDark ? const Color(0xFF0E1621) : Colors.white,
+      background: () => isDark ? const Color(0xFF0E1621) : Colors.white,
       card: () => card,
       popover: () => card,
       primary: () => primary,
@@ -92,11 +152,15 @@ class AppTheme {
     final brightness = colors.brightness;
     final isDark = brightness == Brightness.dark;
     final classic = preset == ThemePreset.classic;
+    final custom = preset == ThemePreset.custom;
     final controlRadius = design.borderRadiusMd;
+    final seedColor = switch (preset) {
+      ThemePreset.classic => _blue,
+      ThemePreset.custom => colors.primary,
+      _ => _paletteFor(preset, Brightness.light).primary,
+    };
     final seed = ColorScheme.fromSeed(
-      seedColor: classic
-          ? _blue
-          : _paletteFor(preset, Brightness.light).primary,
+      seedColor: seedColor,
       brightness: brightness,
       surface: colors.background,
     );
@@ -107,9 +171,13 @@ class AppTheme {
       onPrimaryContainer: classic ? null : colors.accentForeground,
       secondary: classic
           ? (isDark ? const Color(0xFFADCBE5) : _navy)
+          : custom
+          ? colors.accent
           : colors.primary,
       onSecondary: classic
           ? (isDark ? const Color(0xFF17324A) : Colors.white)
+          : custom
+          ? colors.accentForeground
           : colors.primaryForeground,
       secondaryContainer: classic ? null : colors.muted,
       onSecondaryContainer: classic ? null : colors.foreground,
@@ -120,7 +188,7 @@ class AppTheme {
       onSurface: colors.foreground,
       onSurfaceVariant: colors.mutedForeground,
       error: colors.destructive,
-      onError: _onDestructive(isDark),
+      onError: custom ? colors.destructiveForeground : _onDestructive(isDark),
       surfaceContainerLow: colors.card,
       surfaceContainerHighest: colors.muted,
       outlineVariant: colors.border,
@@ -431,4 +499,5 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) => switch ((
     accent: Color(0xFF1A3C4A),
   ),
   (ThemePreset.classic, _) => throw StateError('Classic has its own palette'),
+  (ThemePreset.custom, _) => throw StateError('Custom has its own palette'),
 };

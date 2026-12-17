@@ -9,6 +9,7 @@ import 'package:university_messenger/features/calls/presentation/call_controller
 import 'package:university_messenger/features/calls/presentation/call_providers.dart';
 import 'package:university_messenger/features/calls/presentation/call_widgets.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class IncomingCallScreen extends ConsumerWidget {
   const IncomingCallScreen({
@@ -176,7 +177,7 @@ class _IncomingAction extends StatelessWidget {
                   shape: shadcn.ButtonShape.circle,
                   density: shadcn.ButtonDensity.icon,
                 ),
-          icon: Icon(icon, size: 30),
+          icon: AppIcon(icon, size: 30),
         ),
         const SizedBox(height: 8),
         ExcludeSemantics(

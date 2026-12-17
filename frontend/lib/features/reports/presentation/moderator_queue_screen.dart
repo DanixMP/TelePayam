@@ -12,6 +12,7 @@ import 'package:university_messenger/features/reports/presentation/moderator_rep
 import 'package:university_messenger/features/reports/presentation/report_ui.dart';
 import 'package:university_messenger/features/reports/report_strings.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 typedef OpenModeratorReport = Future<void> Function(ReportRecord report);
 
@@ -87,7 +88,7 @@ class _ModeratorQueueScreenState extends ConsumerState<ModeratorQueueScreen> {
             AppIconButton(
               onPressed: _loading ? null : _load,
               tooltip: l10n.refresh,
-              icon: const Icon(Icons.refresh_rounded),
+              icon: const AppIcon(Icons.refresh_rounded),
             ),
         ],
       ),
@@ -188,7 +189,7 @@ class _QueueReportTile extends StatelessWidget {
         child: AppActionRow(
           onPressed: onTap,
           padding: const EdgeInsetsDirectional.fromSTEB(16, 16, 8, 16),
-          leading: Icon(
+          leading: AppIcon(
             mine ? Icons.assignment_ind_rounded : Icons.outlined_flag_rounded,
             color: scheme.primary,
           ),
@@ -209,7 +210,7 @@ class _QueueReportTile extends StatelessWidget {
               Text(reportDateTime(context, report.createdAt)),
             ],
           ),
-          trailing: const Icon(Icons.navigate_next_rounded),
+          trailing: const AppIcon(Icons.navigate_next_rounded),
         ),
       ),
     );

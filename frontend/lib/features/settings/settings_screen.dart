@@ -14,6 +14,7 @@ import 'package:university_messenger/features/settings/appearance_screen.dart';
 import 'package:university_messenger/features/settings/experiments_screen.dart';
 import 'package:university_messenger/features/settings/privacy_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -101,7 +102,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 shadcn.Card(
                   theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
                   child: AppActionRow(
-                    leading: const Icon(shadcn.LucideIcons.palette, size: 20),
+                    leading: const AppIcon(
+                      shadcn.LucideIcons.palette,
+                      size: 20,
+                    ),
                     title: Text(l10n.appearance),
                     subtitle: Text(
                       themePresetLabel(l10n, settings.themePreset),
@@ -115,7 +119,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   shadcn.Card(
                     theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
                     child: AppActionRow(
-                      leading: const Icon(shadcn.LucideIcons.lock, size: 20),
+                      leading: const AppIcon(shadcn.LucideIcons.lock, size: 20),
                       title: Text(l10n.privacy),
                       trailing: const _SettingsArrow(),
                       onPressed: () => context.push(PrivacyScreen.path),
@@ -133,7 +137,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         AppActionRow(
-                          leading: const Icon(
+                          leading: const AppIcon(
                             shadcn.LucideIcons.flag,
                             size: 20,
                           ),
@@ -143,7 +147,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         ),
                         if (account?.role == UserRole.moderator)
                           AppActionRow(
-                            leading: const Icon(
+                            leading: const AppIcon(
                               shadcn.LucideIcons.shield,
                               size: 20,
                             ),
@@ -170,9 +174,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       child: Text(
                         '${l10n.authBrandName} v${AppConfig.appVersion}',
                         style: textTheme.bodySmall?.copyWith(
-                          color: Theme.of(
-                            context,
-                          ).colorScheme.onSurfaceVariant,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -183,7 +185,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   shadcn.Card(
                     theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
                     child: AppActionRow(
-                      leading: const Icon(
+                      leading: const AppIcon(
                         shadcn.LucideIcons.flaskConical,
                         size: 20,
                       ),
@@ -206,7 +208,7 @@ class _SettingsArrow extends StatelessWidget {
   const _SettingsArrow();
 
   @override
-  Widget build(BuildContext context) => Icon(
+  Widget build(BuildContext context) => AppIcon(
     Directionality.of(context) == TextDirection.rtl
         ? shadcn.LucideIcons.chevronLeft
         : shadcn.LucideIcons.chevronRight,

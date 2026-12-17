@@ -21,6 +21,8 @@ import 'package:university_messenger/features/settings/appearance_screen.dart';
 import 'package:university_messenger/features/settings/settings_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/app/theme/theme_preset.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class HomeMenu extends ConsumerWidget {
   const HomeMenu({super.key});
@@ -186,7 +188,7 @@ class HomeMenu extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => AppIconButton(
     tooltip: context.l10n.chatNavigation,
     onPressed: () => _open(context, ref),
-    icon: const Icon(shadcn.LucideIcons.menu, size: 22),
+    icon: const AppIcon(shadcn.LucideIcons.menu, size: 22),
   );
 }
 
@@ -350,7 +352,10 @@ class _MenuOverlayState extends ConsumerState<_MenuOverlay>
                           const shadcn.Divider(),
                           for (final action in widget.entries)
                             AppActionRow(
-                              leading: Icon(action.icon, size: _panelIconSize),
+                              leading: AppIcon(
+                                action.icon,
+                                size: _panelIconSize,
+                              ),
                               title: Text(action.label),
                               onPressed: () => _select(action),
                             ),
@@ -370,7 +375,7 @@ class _MenuOverlayState extends ConsumerState<_MenuOverlay>
                               ),
                             ),
                           AppActionRow(
-                            leading: Icon(
+                            leading: AppIcon(
                               widget.logout.icon,
                               size: _panelIconSize,
                             ),
@@ -464,18 +469,22 @@ class _MenuOverlayState extends ConsumerState<_MenuOverlay>
   );
 
   Widget _themeSwitch(BuildContext context) {
-    final fixed = ref
-        .watch(settingsControllerProvider)
-        .themePreset
-        .fixedBrightness;
+    final settings = ref.watch(settingsControllerProvider);
+    final fixed = settings.effectiveFixedBrightness;
     final l10n = context.l10n;
     final description = switch (fixed) {
-      Brightness.dark => l10n.oledModeDescription,
-      Brightness.light => l10n.oledLightModeDescription,
+      Brightness.dark =>
+        settings.themePreset == ThemePreset.custom
+            ? l10n.customThemeModeDescription
+            : l10n.oledModeDescription,
+      Brightness.light =>
+        settings.themePreset == ThemePreset.custom
+            ? l10n.customThemeModeDescription
+            : l10n.oledLightModeDescription,
       null => null,
     };
     return AppSwitchRow(
-      leading: const Icon(Icons.dark_mode_outlined, size: _panelIconSize),
+      leading: const AppIcon(Icons.dark_mode_outlined, size: _panelIconSize),
       title: Text(l10n.darkMode),
       subtitle: description == null ? null : Text(description),
       value: Theme.of(context).brightness == Brightness.dark,

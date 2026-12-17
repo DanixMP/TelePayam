@@ -9,6 +9,7 @@ import 'package:university_messenger/core/media/playback_source.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 import 'package:video_player/video_player.dart';
 
 class MediaPlayback extends StatefulWidget {
@@ -145,7 +146,7 @@ class _MediaPlaybackState extends State<MediaPlayback> {
                 aspectRatio: player.value.aspectRatio,
                 child: VideoPlayer(player),
               )
-            : const Icon(Icons.graphic_eq_rounded, size: 68),
+            : const AppIcon(Icons.graphic_eq_rounded, size: 68),
         builder: (context, value, media) {
           if (value.hasError) return _unavailable(context);
           return Padding(
@@ -225,7 +226,7 @@ class PlaybackControls extends StatelessWidget {
                 density: shadcn.ButtonDensity.icon,
               ),
               tooltip: isPlaying ? l10n.mediaPause : l10n.mediaPlay,
-              icon: Icon(
+              icon: AppIcon(
                 isPlaying ? Icons.pause_rounded : Icons.play_arrow_rounded,
               ),
               onPressed: onToggle,

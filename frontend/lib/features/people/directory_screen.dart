@@ -13,6 +13,7 @@ import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/app_tabs.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class DirectoryScreen extends ConsumerStatefulWidget {
   const DirectoryScreen({this.initialQuery = '', super.key});
@@ -184,7 +185,7 @@ class _DirectoryState extends ConsumerState<DirectoryScreen> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 48),
                     child: shadcn.PrimaryButton(
-                      leading: const Icon(Icons.search_rounded),
+                      leading: const AppIcon(Icons.search_rounded),
                       onPressed: busy ? null : search,
                       child: Text(l.directorySearch),
                     ),
@@ -235,11 +236,15 @@ class _DirectoryState extends ConsumerState<DirectoryScreen> {
               userId: id,
               id: item['avatar_id'] as String?,
               isOnline: item['is_online'] == true,
-              fallback: const CircleAvatar(child: Icon(Icons.person_outline)),
+              fallback: const CircleAvatar(
+                child: AppIcon(Icons.person_outline),
+              ),
             )
           : ContactAvatar(
               id: item['avatar_id'] as String?,
-              fallback: const CircleAvatar(child: Icon(Icons.forum_outlined)),
+              fallback: const CircleAvatar(
+                child: AppIcon(Icons.forum_outlined),
+              ),
             ),
       title: Text(
         title == null || title.trim().isEmpty ? context.l10n.account : title,
@@ -248,7 +253,7 @@ class _DirectoryState extends ConsumerState<DirectoryScreen> {
         handle == null ? id : '@$handle',
         textDirection: TextDirection.ltr,
       ),
-      trailing: Icon(
+      trailing: AppIcon(
         isUser ? Icons.chat_bubble_outline : Icons.navigate_next_rounded,
       ),
       onPressed: busy ? null : () => open(item),

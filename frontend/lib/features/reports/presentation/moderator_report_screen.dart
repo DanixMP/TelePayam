@@ -13,6 +13,7 @@ import 'package:university_messenger/features/reports/presentation/report_ui.dar
 import 'package:university_messenger/features/reports/report_strings.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class ModeratorReportScreen extends ConsumerStatefulWidget {
   const ModeratorReportScreen({required this.initialReport, super.key});
@@ -190,7 +191,7 @@ class _ModeratorReportScreenState extends ConsumerState<ModeratorReportScreen> {
                                   strokeWidth: 2,
                                 ),
                               )
-                            : const Icon(Icons.task_alt_rounded),
+                            : const AppIcon(Icons.task_alt_rounded),
                         child: Text(
                           _resolving
                               ? l10n.reportResolvingReport
@@ -383,7 +384,7 @@ class _ClaimPanel extends StatelessWidget {
                     dimension: 20,
                     child: shadcn.CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.assignment_ind_outlined),
+                : const AppIcon(Icons.assignment_ind_outlined),
             child: Text(
               loading ? l10n.reportClaimingReport : l10n.reportClaimReport,
             ),
@@ -411,7 +412,7 @@ class _EvidenceHeader extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.policy_outlined, color: scheme.onTertiaryContainer),
+          AppIcon(Icons.policy_outlined, color: scheme.onTertiaryContainer),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -641,7 +642,7 @@ class _ResolveSheetState extends State<_ResolveSheet> {
                 selected: _outcome == option.$1,
                 onPressed: () => setState(() => _outcome = option.$1),
                 showCheck: false,
-                leading: Icon(
+                leading: AppIcon(
                   _outcome == option.$1
                       ? Icons.radio_button_checked_rounded
                       : Icons.radio_button_unchecked_rounded,

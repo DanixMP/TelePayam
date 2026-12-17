@@ -9,6 +9,7 @@ import 'package:university_messenger/features/reports/domain/report_models.dart'
 import 'package:university_messenger/features/reports/presentation/report_ui.dart';
 import 'package:university_messenger/features/reports/report_strings.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class MyReportsScreen extends ConsumerStatefulWidget {
   const MyReportsScreen({super.key});
@@ -62,7 +63,7 @@ class _MyReportsScreenState extends ConsumerState<MyReportsScreen> {
         AppIconButton(
           onPressed: _loading ? null : _load,
           tooltip: context.l10n.refresh,
-          icon: const Icon(Icons.refresh_rounded),
+          icon: const AppIcon(Icons.refresh_rounded),
         ),
       ],
     ),
@@ -140,7 +141,7 @@ class _MyReportCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(_targetIcon(report.targetType), color: scheme.primary),
+              AppIcon(_targetIcon(report.targetType), color: scheme.primary),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

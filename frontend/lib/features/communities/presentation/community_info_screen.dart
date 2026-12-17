@@ -22,6 +22,7 @@ import 'package:university_messenger/features/people/shared_media_screen.dart';
 import 'package:university_messenger/features/reports/reports.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 /// How many members the info page lists before pointing to the full list.
 const _inlineMemberLimit = 30;
@@ -172,13 +173,13 @@ class _CommunityInfoScreenState extends ConsumerState<CommunityInfoScreen> {
           mainAxisSize: MainAxisSize.min,
           children: [
             AppActionRow(
-              leading: const Icon(Icons.flag_outlined),
+              leading: const AppIcon(Icons.flag_outlined),
               title: Text(l10n.communityReport),
               onPressed: () => Navigator.pop(sheetContext, _MoreAction.report),
             ),
             if (conversation.canManage && !conversation.isOwner)
               AppActionRow(
-                leading: Icon(
+                leading: AppIcon(
                   Icons.logout_rounded,
                   color: Theme.of(sheetContext).colorScheme.error,
                 ),
@@ -242,7 +243,7 @@ class _CommunityInfoScreenState extends ConsumerState<CommunityInfoScreen> {
           AppIconButton(
             tooltip: l10n.refresh,
             onPressed: _loading ? null : _load,
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const AppIcon(Icons.refresh_rounded),
           ),
         ],
       ),
@@ -266,7 +267,7 @@ class _CommunityInfoScreenState extends ConsumerState<CommunityInfoScreen> {
                         if (conversation.underReview) ...[
                           const SizedBox(height: 16),
                           shadcn.Alert.destructive(
-                            leading: const Icon(Icons.policy_rounded),
+                            leading: const AppIcon(Icons.policy_rounded),
                             title: Text(l10n.communityUnderReview),
                             content: Text(l10n.communityUnderReviewBody),
                           ),
@@ -341,7 +342,7 @@ class _CommunityInfoScreenState extends ConsumerState<CommunityInfoScreen> {
           accountRole == UserRole.student;
       return shadcn.PrimaryButton(
         onPressed: canJoin && !_mutating ? _join : null,
-        leading: const Icon(Icons.login_rounded),
+        leading: const AppIcon(Icons.login_rounded),
         child: Text(
           canJoin ? l10n.communityJoinAction : l10n.communityCannotJoin,
         ),
@@ -422,7 +423,7 @@ class _ActionTile extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  Icon(icon, size: 24, color: color),
+                  AppIcon(icon, size: 24, color: color),
                   const SizedBox(height: 6),
                   Text(
                     label,
@@ -467,7 +468,7 @@ class _InfoCard extends StatelessWidget {
                 style: TextStyle(color: theme.colorScheme.primary),
               ),
               subtitle: Text(l10n.communityLink, style: labelStyle),
-              trailing: Icon(Icons.copy_rounded, size: 18, color: muted),
+              trailing: AppIcon(Icons.copy_rounded, size: 18, color: muted),
               onPressed: () => copyToClipboard(context, '@$handle'),
             ),
           if (handle != null && description != null) const shadcn.Divider(),
@@ -506,7 +507,7 @@ class _CommunitySharedMedia extends ConsumerWidget {
           error: (_, _) => shadcn.Card(
             padding: const EdgeInsets.all(4),
             child: AppActionRow(
-              leading: Icon(Icons.refresh, color: muted),
+              leading: AppIcon(Icons.refresh, color: muted),
               title: Text(l10n.sharedMediaLoadError),
               subtitle: Text(l10n.retry),
               onPressed: () =>
@@ -523,7 +524,7 @@ class _CommunitySharedMedia extends ConsumerWidget {
                 children: [
                   for (final kind in kinds)
                     AppActionRow(
-                      leading: Icon(kind.icon, size: 22, color: muted),
+                      leading: AppIcon(kind.icon, size: 22, color: muted),
                       title: Text(kind.countLabel(l10n, data.countOf(kind))),
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -570,7 +571,7 @@ class _MembersSection extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               AppActionRow(
-                leading: Icon(
+                leading: AppIcon(
                   Icons.people_outline_rounded,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -583,14 +584,14 @@ class _MembersSection extends StatelessWidget {
                     : AppIconButton(
                         tooltip: l10n.communityAddMember,
                         onPressed: onAdd,
-                        icon: const Icon(Icons.person_add_alt_1_rounded),
+                        icon: const AppIcon(Icons.person_add_alt_1_rounded),
                       ),
                 onPressed: onOpenAll,
               ),
               for (final member in shown) _MemberTile(member: member),
               if (members.length > shown.length)
                 AppActionRow(
-                  leading: Icon(
+                  leading: AppIcon(
                     Icons.expand_more_rounded,
                     color: theme.colorScheme.onSurfaceVariant,
                   ),
@@ -698,7 +699,7 @@ class _CommunityHeader extends StatelessWidget {
                 ),
                 if (conversation.isProfessorChannel) ...[
                   const SizedBox(width: 6),
-                  const Icon(Icons.verified_rounded, size: 22),
+                  const AppIcon(Icons.verified_rounded, size: 22),
                 ],
               ],
             ),

@@ -12,6 +12,7 @@ import 'package:university_messenger/features/communities/domain/community_model
 import 'package:university_messenger/features/communities/presentation/community_strings.dart';
 import 'package:university_messenger/features/communities/presentation/community_widgets.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 /// Chooses between a public and a private group or channel and its username.
 class CommunityTypeScreen extends ConsumerStatefulWidget {
@@ -79,7 +80,7 @@ class _CommunityTypeScreenState extends ConsumerState<CommunityTypeScreen> {
       String help,
     ) => AppActionRow(
       selected: _visibility == value,
-      leading: Icon(icon, color: scheme.onSurfaceVariant),
+      leading: AppIcon(icon, color: scheme.onSurfaceVariant),
       title: Text(title),
       subtitle: Text(help),
       onPressed: () => setState(() => _visibility = value),

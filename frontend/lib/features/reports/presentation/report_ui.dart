@@ -4,6 +4,7 @@ import 'package:university_messenger/core/network/api_exception.dart';
 import 'package:university_messenger/features/reports/domain/report_models.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 String reportTargetLabel(AppLocalizations l10n, ReportTargetType type) =>
     switch (type) {
@@ -82,7 +83,7 @@ class ReportErrorPanel extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     liveRegion: true,
     child: shadcn.Alert.destructive(
-      leading: const Icon(shadcn.LucideIcons.circleAlert),
+      leading: const AppIcon(shadcn.LucideIcons.circleAlert),
       title: Text(message),
       content: onRetry == null
           ? null
@@ -115,7 +116,11 @@ class ReportEmptyState extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 56, color: Theme.of(context).colorScheme.primary),
+            AppIcon(
+              icon,
+              size: 56,
+              color: Theme.of(context).colorScheme.primary,
+            ),
             const SizedBox(height: 20),
             Text(
               title,

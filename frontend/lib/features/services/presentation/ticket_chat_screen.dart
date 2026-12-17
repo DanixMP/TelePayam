@@ -15,6 +15,7 @@ import 'package:university_messenger/features/services/presentation/service_widg
 import 'package:university_messenger/features/services/services_providers.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class TicketChatScreen extends ConsumerStatefulWidget {
   const TicketChatScreen({required this.requestId, super.key});
@@ -111,7 +112,7 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
             onPressed: () =>
                 ref.invalidate(ticketMessagesProvider(widget.requestId)),
             tooltip: l10n.refresh,
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const AppIcon(Icons.refresh_rounded),
           ),
         ],
       ),
@@ -192,7 +193,7 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                     vertical: 4,
                   ),
                   child: AppItemRow(
-                    leading: const Icon(Icons.attach_file_rounded),
+                    leading: const AppIcon(Icons.attach_file_rounded),
                     title: Text(l10n.attachment),
                     subtitle: Text(
                       _attachmentId!,
@@ -201,7 +202,7 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                     trailing: AppIconButton(
                       onPressed: () => setState(() => _attachmentId = null),
                       tooltip: l10n.serviceRemoveAttachment,
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const AppIcon(Icons.close_rounded),
                     ),
                   ),
                 ),
@@ -329,7 +330,7 @@ class _TicketComposer extends StatelessWidget {
             AppIconButton(
               onPressed: sending ? null : onAttach,
               tooltip: context.l10n.serviceAddAttachment,
-              icon: const Icon(Icons.attach_file_rounded),
+              icon: const AppIcon(Icons.attach_file_rounded),
             ),
             Expanded(
               child: Semantics(
@@ -370,7 +371,7 @@ class _TicketComposer extends StatelessWidget {
                     )
                   : Transform.flip(
                       flipX: Directionality.of(context) == TextDirection.rtl,
-                      child: const Icon(
+                      child: const AppIcon(
                         shadcn.LucideIcons.sendHorizontal,
                         size: 22,
                       ),

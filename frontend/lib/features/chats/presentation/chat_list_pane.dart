@@ -15,6 +15,7 @@ import 'package:university_messenger/features/chats/presentation/chat_management
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 enum ChatCategory {
   all(Icons.forum_outlined),
@@ -147,7 +148,7 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
         mainAxisSize: MainAxisSize.min,
         spacing: 12,
         children: [
-          Icon(icon, size: 20, color: destructive ? scheme.error : null),
+          AppIcon(icon, size: 20, color: destructive ? scheme.error : null),
           Text(
             label,
             style: destructive ? TextStyle(color: scheme.error) : null,
@@ -428,7 +429,10 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
                                 ),
                                 features: const [
                                   shadcn.InputLeadingFeature(
-                                    Icon(shadcn.LucideIcons.search, size: 20),
+                                    AppIcon(
+                                      shadcn.LucideIcons.search,
+                                      size: 20,
+                                    ),
                                   ),
                                 ],
                                 onChanged: setSearchQuery,
@@ -442,7 +446,10 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
                                 _searchController.clear();
                                 setSearchQuery('');
                               },
-                              icon: const Icon(shadcn.LucideIcons.x, size: 20),
+                              icon: const AppIcon(
+                                shadcn.LucideIcons.x,
+                                size: 20,
+                              ),
                             ),
                           ),
                         ],
@@ -469,14 +476,16 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
                             child: AppIconButton(
                               tooltip: l10n.universityServices,
                               onPressed: openServices,
-                              icon: const Icon(Icons.account_balance_outlined),
+                              icon: const AppIcon(
+                                Icons.account_balance_outlined,
+                              ),
                             ),
                           ),
                         ToolbarAction(
                           child: AppIconButton(
                             tooltip: l10n.searchChats,
                             onPressed: () => context.push('/home/search'),
-                            icon: const Icon(
+                            icon: const AppIcon(
                               shadcn.LucideIcons.search,
                               size: 22,
                             ),
@@ -491,7 +500,7 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
               _ChatCategoryBar(labels: l10n),
             if (canFindById)
               AppActionRow(
-                leading: const Icon(Icons.alternate_email),
+                leading: const AppIcon(Icons.alternate_email),
                 title: Text(context.l10n.findById),
                 onPressed: () => context.push(
                   Uri(
@@ -502,7 +511,7 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
               ),
             if (initialization.hasError)
               shadcn.Alert(
-                leading: const Icon(Icons.cloud_off_rounded),
+                leading: const AppIcon(Icons.cloud_off_rounded),
                 title: Text(context.l10n.syncError),
                 content: shadcn.GhostButton(
                   onPressed: () => ref.invalidate(chatInitializationProvider),
@@ -530,7 +539,7 @@ class _ChatCategoryBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 2,
           children: [
-            Icon(category.icon, size: 18),
+            AppIcon(category.icon, size: 18),
             Text(category.label(labels), maxLines: 1),
           ],
         ),
@@ -578,7 +587,7 @@ class _SelectionBar extends StatelessWidget {
             child: AppIconButton(
               tooltip: l10n.close,
               onPressed: onClose,
-              icon: const Icon(shadcn.LucideIcons.x, size: 20),
+              icon: const AppIcon(shadcn.LucideIcons.x, size: 20),
             ),
           ),
           Expanded(
@@ -607,7 +616,7 @@ class _SelectionBar extends StatelessWidget {
                     size: 44,
                     tooltip: allPinned ? l10n.chatUnpin : l10n.chatPin,
                     onPressed: onPin,
-                    icon: Icon(
+                    icon: AppIcon(
                       allPinned ? Icons.push_pin : Icons.push_pin_outlined,
                       size: 22,
                     ),
@@ -619,7 +628,7 @@ class _SelectionBar extends StatelessWidget {
                         ? l10n.chatUnarchive
                         : l10n.chatArchive,
                     onPressed: () => onArchive(!allArchived),
-                    icon: Icon(
+                    icon: AppIcon(
                       allArchived
                           ? Icons.unarchive_outlined
                           : Icons.archive_outlined,
@@ -631,7 +640,7 @@ class _SelectionBar extends StatelessWidget {
                     size: 44,
                     tooltip: l10n.chatDeleteChat,
                     onPressed: onDelete,
-                    icon: Icon(
+                    icon: AppIcon(
                       Icons.delete_outline_rounded,
                       size: 22,
                       color: Theme.of(context).colorScheme.error,
@@ -640,7 +649,7 @@ class _SelectionBar extends StatelessWidget {
                 if (canClear || canLeave)
                   PopupMenuButton<String>(
                     tooltip: l10n.chatMoreActions,
-                    icon: const Icon(Icons.more_vert_rounded, size: 22),
+                    icon: const AppIcon(Icons.more_vert_rounded, size: 22),
                     onSelected: (value) =>
                         value == 'leave' ? onLeave() : onClearHistory(),
                     itemBuilder: (context) => [
@@ -651,7 +660,10 @@ class _SelectionBar extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             spacing: 12,
                             children: [
-                              const Icon(Icons.delete_sweep_outlined, size: 20),
+                              const AppIcon(
+                                Icons.delete_sweep_outlined,
+                                size: 20,
+                              ),
                               Text(l10n.chatClearHistory),
                             ],
                           ),
@@ -663,7 +675,7 @@ class _SelectionBar extends StatelessWidget {
                             mainAxisSize: MainAxisSize.min,
                             spacing: 12,
                             children: [
-                              Icon(
+                              AppIcon(
                                 Icons.logout_outlined,
                                 size: 20,
                                 color: Theme.of(context).colorScheme.error,
@@ -727,7 +739,7 @@ class _ConversationTile extends StatelessWidget {
             fallback: CircleAvatar(
               radius: 27,
               backgroundColor: _avatarColor(conversation.id, scheme),
-              child: const Icon(Icons.person_rounded, color: Colors.white),
+              child: const AppIcon(Icons.person_rounded, color: Colors.white),
             ),
           )
         : ContactAvatar(
@@ -736,7 +748,7 @@ class _ConversationTile extends StatelessWidget {
             fallback: CircleAvatar(
               radius: 27,
               backgroundColor: _avatarColor(conversation.id, scheme),
-              child: Icon(switch (conversation.type) {
+              child: AppIcon(switch (conversation.type) {
                 ConversationType.channel => Icons.campaign_rounded,
                 ConversationType.group => Icons.group_rounded,
                 ConversationType.dm => Icons.person_rounded,
@@ -755,7 +767,10 @@ class _ConversationTile extends StatelessWidget {
         child: AppActionRow(
           selected: selected || checked,
           showCheck: false,
-          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
           leading: Stack(
             clipBehavior: Clip.none,
             children: [
@@ -772,7 +787,7 @@ class _ConversationTile extends StatelessWidget {
                     ),
                     child: Padding(
                       padding: const EdgeInsets.all(2),
-                      child: Icon(
+                      child: AppIcon(
                         Icons.check_rounded,
                         size: 14,
                         color: scheme.onPrimary,
@@ -794,11 +809,19 @@ class _ConversationTile extends StatelessWidget {
               ),
               if (conversation.isProfessorChannel) ...[
                 const SizedBox(width: 4),
-                Icon(Icons.verified_rounded, size: 17, color: scheme.primary),
+                AppIcon(
+                  Icons.verified_rounded,
+                  size: 17,
+                  color: scheme.primary,
+                ),
               ],
               if (showArchivedBadge && conversation.isArchived) ...[
                 const SizedBox(width: 4),
-                Icon(Icons.archive_outlined, size: 17, color: scheme.outline),
+                AppIcon(
+                  Icons.archive_outlined,
+                  size: 17,
+                  color: scheme.outline,
+                ),
               ],
             ],
           ),
@@ -833,7 +856,7 @@ class _ConversationTile extends StatelessWidget {
                     if (conversation.isPinned)
                       Semantics(
                         label: l10n.chatPinned,
-                        child: Icon(
+                        child: AppIcon(
                           Icons.push_pin,
                           size: 16,
                           color: scheme.onSurfaceVariant,
@@ -895,11 +918,14 @@ class _ArchivedRow extends StatelessWidget {
     final unreadChats = archived.where((chat) => chat.unreadCount > 0).length;
     final separator = l10n.localeName.startsWith('fa') ? '، ' : ', ';
     return AppActionRow(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
       leading: CircleAvatar(
         radius: 27,
         backgroundColor: scheme.surfaceContainerHighest,
-        child: Icon(Icons.archive_outlined, color: scheme.onSurfaceVariant),
+        child: AppIcon(Icons.archive_outlined, color: scheme.onSurfaceVariant),
       ),
       title: Text(
         l10n.chatArchivedChats,
@@ -938,7 +964,11 @@ class _ListNotice extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: Theme.of(context).colorScheme.primary),
+            AppIcon(
+              icon,
+              size: 48,
+              color: Theme.of(context).colorScheme.primary,
+            ),
             const SizedBox(height: 16),
             Text(title, textAlign: TextAlign.center),
             if (body != null) ...[
