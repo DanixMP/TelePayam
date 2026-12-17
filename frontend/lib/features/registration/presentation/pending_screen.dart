@@ -7,6 +7,7 @@ import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/widgets/auth_form_widgets.dart';
 import 'package:university_messenger/features/auth/presentation/auth_form_scaffold.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 class PendingScreen extends ConsumerStatefulWidget {
   const PendingScreen({super.key});
@@ -135,7 +136,7 @@ class _PendingStatus extends StatelessWidget {
     final scheme = theme.colorScheme;
     return DecoratedBox(
       decoration: BoxDecoration(
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.control),
         border: Border.all(color: scheme.outlineVariant),
       ),
       child: ListTileTheme.merge(

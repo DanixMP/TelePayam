@@ -14,6 +14,7 @@ import 'package:university_messenger/features/chats/domain/chat_models.dart';
 import 'package:university_messenger/features/chats/presentation/chat_management.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 enum ChatCategory {
   all(Icons.forum_outlined),
@@ -754,7 +755,7 @@ class _ConversationTile extends StatelessWidget {
         child: AppActionRow(
           selected: selected || checked,
           showCheck: false,
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+          padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
           leading: Stack(
             clipBehavior: Clip.none,
             children: [
@@ -866,7 +867,7 @@ class _CountBadge extends StatelessWidget {
       alignment: Alignment.center,
       decoration: BoxDecoration(
         color: scheme.primary,
-        borderRadius: BorderRadius.circular(11),
+        borderRadius: BorderRadius.circular(AppRadius.control),
       ),
       child: Text(
         MaterialLocalizations.of(context).formatDecimal(count),
@@ -894,7 +895,7 @@ class _ArchivedRow extends StatelessWidget {
     final unreadChats = archived.where((chat) => chat.unreadCount > 0).length;
     final separator = l10n.localeName.startsWith('fa') ? '، ' : ', ';
     return AppActionRow(
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
       leading: CircleAvatar(
         radius: 27,
         backgroundColor: scheme.surfaceContainerHighest,

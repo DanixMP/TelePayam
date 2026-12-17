@@ -18,6 +18,7 @@ import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/people/shared_media_api.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 /// Copies [text] and confirms it, since the clipboard gives no feedback.
 Future<void> copyToClipboard(BuildContext context, String text) async {
@@ -449,7 +450,7 @@ class _GridTile extends ConsumerWidget {
       label: label,
       child: Material(
         color: colors.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(AppRadius.control),
         clipBehavior: Clip.antiAlias,
         child: Stack(
           fit: StackFit.expand,
@@ -538,7 +539,7 @@ class _KindBadge extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.secondaryContainer,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.control),
       ),
       child: SizedBox.square(
         dimension: 44,

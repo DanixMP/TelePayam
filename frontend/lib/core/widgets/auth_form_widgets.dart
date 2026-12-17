@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:university_messenger/app/theme/app_tokens.dart';
 import 'package:university_messenger/core/widgets/auth_scaffold.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 /// Semantic colour of an auth surface (icons, notices, status screens).
 enum AuthTone { brand, success, warning, danger }
@@ -113,11 +114,11 @@ class AuthNotice extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: color.withValues(alpha: dark ? 0.16 : 0.09),
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.control),
         border: Border.all(color: color.withValues(alpha: 0.30)),
       ),
       child: Padding(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(AppSpacing.lg),
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           spacing: 12,
@@ -419,7 +420,7 @@ class AuthSelectField<T extends Object> extends StatelessWidget {
         liveRegion: field.hasError,
         onTap: onTap,
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.control),
           excludeFromSemantics: true,
           onTap: onTap,
           child: ExcludeSemantics(
@@ -492,7 +493,7 @@ class _OptionSheet<T extends Object> extends StatelessWidget {
                 for (final option in options)
                   ListTile(
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.control),
                     ),
                     selected: option == selected,
                     selectedTileColor: scheme.primaryContainer,
@@ -544,7 +545,7 @@ class AuthPrimaryButton extends StatelessWidget {
               : scheme.primary.withValues(alpha: 0.38),
           disabledForegroundColor: scheme.onPrimary,
           shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(AppRadius.control),
           ),
           textStyle: theme.textTheme.labelLarge?.copyWith(
             fontSize: 16,
@@ -600,10 +601,10 @@ class AuthSecondaryButton extends StatelessWidget {
     return OutlinedButton(
       onPressed: onPressed,
       style: OutlinedButton.styleFrom(
-        minimumSize: const Size.fromHeight(52),
+        minimumSize: const Size.fromHeight(AppSizes.button),
         foregroundColor: scheme.onSurface,
         side: BorderSide(color: scheme.outline),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.control)),
         textStyle: theme.textTheme.labelLarge?.copyWith(
           fontSize: 15,
           fontWeight: FontWeight.w600,

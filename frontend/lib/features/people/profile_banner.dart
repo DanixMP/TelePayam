@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:university_messenger/core/media/media_thumbnail.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 enum BannerPreset {
   blueHour(
@@ -54,7 +55,7 @@ class ProfileBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return ClipRRect(
-      borderRadius: BorderRadius.circular(16),
+      borderRadius: BorderRadius.circular(AppRadius.surface),
       child: ColoredBox(
         color: colors.surfaceContainerHighest,
         child: SizedBox.expand(

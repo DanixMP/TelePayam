@@ -3,6 +3,7 @@ import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:university_messenger/core/media/media_thumbnail.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 /// Groups bigger than this do not expose who has seen a message
 /// (the backend enforces the same limit).
@@ -555,14 +556,14 @@ class _TabChip extends StatelessWidget {
       button: true,
       selected: selected,
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.surface),
         onTap: onTap,
         child: Container(
           alignment: Alignment.center,
           height: 32,
           decoration: BoxDecoration(
             color: selected ? scheme.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(AppRadius.surface),
             border: Border.all(
               color: selected ? scheme.primary : scheme.outlineVariant,
             ),

@@ -8,6 +8,7 @@ import 'package:university_messenger/core/media/media_client.dart';
 import 'package:university_messenger/core/media/media_viewer.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 class AuthenticatedMediaTile extends ConsumerStatefulWidget {
   const AuthenticatedMediaTile({
@@ -94,7 +95,7 @@ class _AuthenticatedMediaTileState
             ),
             onPressed: open,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.control),
               child: SizedBox(
                 height: widget.compact ? 92 : 180,
                 width: double.infinity,

@@ -20,6 +20,7 @@ import 'package:university_messenger/features/services/services_routes.dart';
 import 'package:university_messenger/features/settings/appearance_screen.dart';
 import 'package:university_messenger/features/settings/settings_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 class HomeMenu extends ConsumerWidget {
   const HomeMenu({super.key});
@@ -324,7 +325,7 @@ class _MenuOverlayState extends ConsumerState<_MenuOverlay>
                   child: Material(
                     color: theme.colorScheme.surface,
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(AppRadius.surface),
                       side: BorderSide(color: theme.colorScheme.outlineVariant),
                     ),
                     clipBehavior: Clip.antiAlias,
@@ -389,7 +390,7 @@ class _MenuOverlayState extends ConsumerState<_MenuOverlay>
                 start: (rtl ? size.width - anchor.dx : anchor.dx) + 28,
                 top: anchor.dy - 21,
                 child: Material(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(AppRadius.control),
                   color: theme.colorScheme.surface,
                   child: const Padding(
                     padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),

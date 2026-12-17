@@ -21,6 +21,7 @@ import 'package:university_messenger/features/people/shared_media_api.dart';
 import 'package:university_messenger/features/people/shared_media_screen.dart';
 import 'package:university_messenger/features/reports/reports.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 /// How many members the info page lists before pointing to the full list.
 const _inlineMemberLimit = 30;
@@ -410,7 +411,7 @@ class _ActionTile extends StatelessWidget {
       enabled: onPressed != null,
       child: Material(
         color: scheme.surfaceContainerHigh,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(AppRadius.surface),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: onPressed,

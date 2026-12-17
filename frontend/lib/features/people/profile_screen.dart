@@ -20,6 +20,7 @@ import 'package:university_messenger/features/people/profile_banner.dart';
 import 'package:university_messenger/features/people/shared_media_api.dart';
 import 'package:university_messenger/features/people/shared_media_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -685,7 +686,7 @@ class _PhotoGallery extends StatelessWidget {
                   dimension: 64,
                   child: Material(
                     color: theme.colorScheme.surfaceContainerHigh,
-                    borderRadius: BorderRadius.circular(10),
+                    borderRadius: BorderRadius.circular(AppRadius.control),
                     clipBehavior: Clip.antiAlias,
                     child: Stack(
                       fit: StackFit.expand,

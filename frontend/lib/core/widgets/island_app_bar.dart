@@ -15,7 +15,7 @@ class IslandAppBar extends StatelessWidget implements PreferredSizeWidget {
     super.key,
   });
 
-  static const double height = 72;
+  static const double height = 56;
 
   final Widget title;
   final Widget? leading;
@@ -144,17 +144,12 @@ class ToolbarIsland extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final shape = StadiumBorder(
-      side: BorderSide(
-        color: MediaQuery.highContrastOf(context)
-            ? colors.outline
-            : colors.outlineVariant,
-      ),
+      side: MediaQuery.highContrastOf(context)
+          ? BorderSide(color: colors.outline)
+          : BorderSide.none,
     );
     return Container(
-      decoration: ShapeDecoration(
-        color: colors.surfaceContainerLow,
-        shape: shape,
-      ),
+      decoration: ShapeDecoration(color: Colors.transparent, shape: shape),
       clipBehavior: Clip.antiAlias,
       child: onTap == null
           ? child
