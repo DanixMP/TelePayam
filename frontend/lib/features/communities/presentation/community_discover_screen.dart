@@ -18,6 +18,7 @@ import 'package:university_messenger/features/communities/presentation/community
 import 'package:university_messenger/features/communities/presentation/community_info_screen.dart';
 import 'package:university_messenger/features/communities/presentation/community_widgets.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class CommunityDiscoverScreen extends ConsumerStatefulWidget {
   const CommunityDiscoverScreen({this.onOpenConversation, super.key});
@@ -199,12 +200,12 @@ class _CommunityDiscoverScreenState
                       dimension: 20,
                       child: shadcn.CircularProgressIndicator(strokeWidth: 2),
                     )
-                  : const Icon(Icons.add_link_rounded),
+                  : const AppIcon(Icons.add_link_rounded),
             ),
           if (roleAllowed)
             AppMenuButton<CommunityCreationKind>(
               tooltip: l10n.communityCreate,
-              icon: const Icon(Icons.add_rounded),
+              icon: const AppIcon(Icons.add_rounded),
               onSelected: _openCreate,
               items: [
                 if (role == UserRole.student)
@@ -254,7 +255,7 @@ class _CommunityDiscoverScreenState
                           ),
                           features: [
                             const shadcn.InputLeadingFeature(
-                              Icon(Icons.search_rounded),
+                              AppIcon(Icons.search_rounded),
                             ),
                             if (_searchController.text.isNotEmpty)
                               shadcn.InputTrailingFeature(
@@ -264,7 +265,7 @@ class _CommunityDiscoverScreenState
                                     _searchController.clear();
                                     _load();
                                   },
-                                  icon: const Icon(Icons.close_rounded),
+                                  icon: const AppIcon(Icons.close_rounded),
                                 ),
                               ),
                           ],
@@ -351,7 +352,7 @@ class _CommunityDiscoverScreenState
                           ),
                         ),
                         if (conversation.isProfessorChannel)
-                          const Icon(Icons.verified_rounded, size: 18),
+                          const AppIcon(Icons.verified_rounded, size: 18),
                       ],
                     ),
                     subtitle: Text(
@@ -364,7 +365,7 @@ class _CommunityDiscoverScreenState
                       overflow: TextOverflow.ellipsis,
                     ),
                     trailing: conversation.isMember
-                        ? const Icon(Icons.navigate_next_rounded)
+                        ? const AppIcon(Icons.navigate_next_rounded)
                         : null,
                   ),
                 ),

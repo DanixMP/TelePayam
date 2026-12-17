@@ -14,6 +14,7 @@ import 'package:university_messenger/features/communities/data/community_api.dar
 import 'package:university_messenger/features/communities/domain/community_models.dart';
 import 'package:university_messenger/features/communities/presentation/community_widgets.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class CommunityInvitesScreen extends ConsumerStatefulWidget {
   const CommunityInvitesScreen({required this.conversationId, super.key});
@@ -113,7 +114,7 @@ class _CommunityInvitesScreenState
                 );
               }
             },
-            leading: const Icon(Icons.copy_rounded),
+            leading: const AppIcon(Icons.copy_rounded),
             child: Text(context.l10n.copy),
           ),
           shadcn.PrimaryButton(
@@ -163,7 +164,7 @@ class _CommunityInvitesScreenState
         AppIconButton(
           tooltip: context.l10n.communityCreateInvite,
           onPressed: _creating ? null : _create,
-          icon: const Icon(Icons.add_link_rounded),
+          icon: const AppIcon(Icons.add_link_rounded),
         ),
       ],
       bottom: _loading
@@ -183,7 +184,7 @@ class _CommunityInvitesScreenState
                 dimension: 18,
                 child: shadcn.CircularProgressIndicator(strokeWidth: 2),
               )
-            : const Icon(Icons.add_link_rounded),
+            : const AppIcon(Icons.add_link_rounded),
         child: Text(context.l10n.communityCreateInvite),
       ),
     ),
@@ -227,7 +228,7 @@ class _CommunityInvitesScreenState
             padding: const EdgeInsets.all(12),
             child: AppItemRow(
               leading: CircleAvatar(
-                child: Icon(
+                child: AppIcon(
                   active ? Icons.link_rounded : Icons.link_off_rounded,
                 ),
               ),
@@ -244,7 +245,7 @@ class _CommunityInvitesScreenState
                         : AppIconButton(
                             tooltip: l10n.communityRevokeInvite,
                             onPressed: () => _revoke(invite),
-                            icon: const Icon(Icons.link_off_rounded),
+                            icon: const AppIcon(Icons.link_off_rounded),
                           )
                   : null,
             ),

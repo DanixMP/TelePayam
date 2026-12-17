@@ -14,6 +14,7 @@ import 'package:university_messenger/features/communities/domain/community_model
 import 'package:university_messenger/features/communities/presentation/community_strings.dart';
 import 'package:university_messenger/features/communities/presentation/community_widgets.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 /// Lists the owner and administrators. Only the owner can add or remove them.
 class CommunityAdminsScreen extends ConsumerStatefulWidget {
@@ -168,7 +169,7 @@ class _CommunityAdminsScreenState extends ConsumerState<CommunityAdminsScreen> {
               onPressed: _loading || _members == null
                   ? null
                   : _addAdministrator,
-              icon: const Icon(Icons.person_add_alt_1_rounded),
+              icon: const AppIcon(Icons.person_add_alt_1_rounded),
             ),
         ],
       ),
@@ -237,7 +238,7 @@ class _CommunityAdminsScreenState extends ConsumerState<CommunityAdminsScreen> {
                   : _isOwner && member.role == CommunityMemberRole.admin
                   ? AppMenuButton<bool>(
                       tooltip: l10n.communityManageMember,
-                      icon: const Icon(Icons.more_vert_rounded),
+                      icon: const AppIcon(Icons.more_vert_rounded),
                       onSelected: (_) => _setRole(member, false),
                       items: [
                         (

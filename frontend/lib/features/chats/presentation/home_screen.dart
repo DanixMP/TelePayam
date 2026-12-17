@@ -10,6 +10,7 @@ import 'package:university_messenger/features/chats/presentation/chat_screen.dar
 import 'package:university_messenger/features/chats/presentation/home_menu.dart';
 import 'package:university_messenger/features/services/services_routes.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class HomeScreen extends ConsumerWidget {
   const HomeScreen({
@@ -79,7 +80,7 @@ class HomeScreen extends ConsumerWidget {
               : '/home/communities/create?kind=channel',
         ),
         tooltip: canCreateGroup ? l10n.createGroup : l10n.createChannel,
-        icon: const Icon(Icons.add_comment_outlined),
+        icon: const AppIcon(Icons.add_comment_outlined),
       ),
     );
   }
@@ -190,7 +191,7 @@ class _EmptySelection extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
+              AppIcon(
                 hasSyncError ? Icons.cloud_off_rounded : Icons.forum_outlined,
                 size: 62,
                 color: Theme.of(context).colorScheme.primary,
@@ -207,7 +208,7 @@ class _EmptySelection extends StatelessWidget {
                 const SizedBox(height: 16),
                 shadcn.GhostButton(
                   onPressed: onRetry,
-                  leading: const Icon(Icons.refresh_rounded),
+                  leading: const AppIcon(Icons.refresh_rounded),
                   child: Text(context.l10n.retry),
                 ),
               ],

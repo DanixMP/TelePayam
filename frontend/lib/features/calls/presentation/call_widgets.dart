@@ -10,6 +10,7 @@ import 'package:university_messenger/features/calls/presentation/call_controller
 import 'package:university_messenger/features/calls/presentation/call_strings.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 void closeCallScreen(BuildContext context, VoidCallback? onClosed) {
   if (onClosed != null) {
@@ -41,7 +42,7 @@ class CallErrorBanner extends StatelessWidget {
       child: Semantics(
         liveRegion: true,
         child: shadcn.Alert.destructive(
-          leading: const Icon(shadcn.LucideIcons.circleAlert),
+          leading: const AppIcon(shadcn.LucideIcons.circleAlert),
           title: Text(callErrorLabel(l10n, failure.code)),
           content: Wrap(
             spacing: 8,
@@ -95,7 +96,7 @@ class CallIdentity extends StatelessWidget {
               color: scheme.primaryContainer,
               shape: BoxShape.circle,
             ),
-            child: Icon(
+            child: AppIcon(
               video ? Icons.videocam_rounded : Icons.person_rounded,
               size: large ? 56 : 40,
               color: scheme.onPrimaryContainer,
@@ -334,7 +335,7 @@ class _VideoStage extends StatelessWidget {
                     child: media.buildVideoView(
                       local: true,
                       placeholder: const Center(
-                        child: Icon(Icons.videocam_off_rounded),
+                        child: AppIcon(Icons.videocam_off_rounded),
                       ),
                     ),
                   ),
@@ -432,7 +433,7 @@ class _CallControls extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48, minWidth: 160),
             child: shadcn.DestructiveButton(
-              leading: const Icon(Icons.call_end_rounded),
+              leading: const AppIcon(Icons.call_end_rounded),
               onPressed: ending ? null : onEnd,
               child: Text(ending ? l10n.callEnding : l10n.callEndCall),
             ),
@@ -487,7 +488,7 @@ class _CallControlButton extends StatelessWidget {
               onPressed: onPressed,
               style: style,
               size: 56,
-              icon: Icon(icon),
+              icon: AppIcon(icon),
             ),
           ),
           const SizedBox(height: 4),
@@ -521,7 +522,7 @@ class _FinishedCall extends StatelessWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                Icon(
+                AppIcon(
                   Icons.call_end_rounded,
                   size: 64,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,

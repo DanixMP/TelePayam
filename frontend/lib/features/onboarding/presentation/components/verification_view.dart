@@ -3,6 +3,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/features/onboarding/presentation/components/introduction_artwork.dart';
 import 'package:university_messenger/features/onboarding/presentation/components/introduction_slide.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class VerificationView extends StatelessWidget {
   const VerificationView({
@@ -28,7 +29,7 @@ class VerificationView extends StatelessWidget {
       artworkEnter: const Offset(4, 0),
       artworkExit: const Offset(-4, 0),
       artwork: const IntroductionArtwork(
-        subject: Icon(shadcn.LucideIcons.shieldCheck),
+        subject: AppIcon(shadcn.LucideIcons.shieldCheck),
         startIcon: shadcn.LucideIcons.graduationCap,
         endIcon: shadcn.LucideIcons.badgeCheck,
       ),

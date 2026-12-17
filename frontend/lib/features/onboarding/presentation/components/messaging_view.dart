@@ -3,6 +3,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/features/onboarding/presentation/components/introduction_artwork.dart';
 import 'package:university_messenger/features/onboarding/presentation/components/introduction_slide.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class MessagingView extends StatelessWidget {
   const MessagingView({required this.timeline, required this.wide, super.key});
@@ -24,7 +25,7 @@ class MessagingView extends StatelessWidget {
       bodyExit: const Offset(-2, 0),
       artworkExit: const Offset(-4, 0),
       artwork: const IntroductionArtwork(
-        subject: Icon(shadcn.LucideIcons.messagesSquare),
+        subject: AppIcon(shadcn.LucideIcons.messagesSquare),
         startIcon: shadcn.LucideIcons.usersRound,
         endIcon: shadcn.LucideIcons.checkCheck,
       ),

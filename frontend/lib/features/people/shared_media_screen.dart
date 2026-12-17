@@ -19,6 +19,7 @@ import 'package:university_messenger/features/people/shared_media_api.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 /// Copies [text] and confirms it, since the clipboard gives no feedback.
 Future<void> copyToClipboard(BuildContext context, String text) async {
@@ -104,7 +105,7 @@ class _GalleryTabs extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       spacing: 2,
                       children: [
-                        Icon(kind.icon, size: 18),
+                        AppIcon(kind.icon, size: 18),
                         Text(kind.tabLabel(l10n), maxLines: 1),
                       ],
                     ),
@@ -285,7 +286,7 @@ class _GalleryTabState extends ConsumerState<_GalleryTab>
         padding: const EdgeInsets.all(12),
         child: Center(
           child: shadcn.GhostButton(
-            leading: const Icon(Icons.refresh),
+            leading: const AppIcon(Icons.refresh),
             onPressed: () => unawaited(_start(reset: false)),
             child: Text(l10n.retry),
           ),
@@ -343,7 +344,7 @@ class _ItemMenuRegion extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               AppActionRow(
-                leading: const Icon(Icons.visibility_outlined),
+                leading: const AppIcon(Icons.visibility_outlined),
                 title: Text(sheet.l10n.goToMessage),
                 onPressed: () => Navigator.pop(sheet, true),
               ),
@@ -371,7 +372,7 @@ class _ItemMenuRegion extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: 12,
             children: [
-              const Icon(Icons.visibility_outlined, size: 20),
+              const AppIcon(Icons.visibility_outlined, size: 20),
               Text(context.l10n.goToMessage),
             ],
           ),
@@ -488,7 +489,7 @@ class _VideoCover extends StatelessWidget {
         children: [
           ColoredBox(color: colors.secondaryContainer),
           Center(
-            child: Icon(
+            child: AppIcon(
               Icons.play_circle_fill_rounded,
               size: 40,
               color: colors.onSecondaryContainer,
@@ -543,7 +544,7 @@ class _KindBadge extends StatelessWidget {
       ),
       child: SizedBox.square(
         dimension: 44,
-        child: Icon(icon, color: colors.onSecondaryContainer),
+        child: AppIcon(icon, color: colors.onSecondaryContainer),
       ),
     );
   }
@@ -634,7 +635,7 @@ class _LinkRow extends StatelessWidget {
         ),
         AppIconButton(
           tooltip: l10n.copyLink,
-          icon: const Icon(Icons.copy_outlined, size: 20),
+          icon: const AppIcon(Icons.copy_outlined, size: 20),
           onPressed: () => copyToClipboard(context, url),
         ),
       ],
@@ -659,7 +660,7 @@ class _GalleryMessage extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 12,
           children: [
-            Icon(icon, size: 40, color: theme.colorScheme.onSurfaceVariant),
+            AppIcon(icon, size: 40, color: theme.colorScheme.onSurfaceVariant),
             Text(
               text,
               textAlign: TextAlign.center,

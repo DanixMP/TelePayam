@@ -1,13 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/app/settings_controller.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_dialog.dart';
 import 'package:university_messenger/core/widgets/app_switch_row.dart';
 import 'package:university_messenger/core/widgets/inline_error.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 /// Experimental feature toggles, reachable by holding the version label in
 /// Settings.
@@ -24,6 +27,8 @@ class ExperimentsScreen extends ConsumerStatefulWidget {
 class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
   bool _saving = false;
   bool _saveFailed = false;
+  double? _speedDraft;
+  double? _hueDraft;
 
   Future<void> _save(Future<void> Function() update) async {
     if (_saving) return;
@@ -40,10 +45,61 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
     }
   }
 
+  Future<void> _exportColors() async {
+    final l10n = context.l10n;
+    final settings = ref.read(settingsControllerProvider);
+    final scheme = Theme.of(context).colorScheme;
+    final report = _colorReport(
+      scheme,
+      preset: settings.themePreset.name,
+      hueShift: settings.uiHueShift,
+    );
+    await showDialog<void>(
+      context: context,
+      builder: (dialogContext) => AppDialog(
+        title: Text(l10n.exportColors),
+        content: ConstrainedBox(
+          constraints: const BoxConstraints(maxHeight: 360),
+          child: SingleChildScrollView(
+            child: SelectableText(
+              report,
+              style: const TextStyle(
+                fontFamily: 'monospace',
+                fontSize: 12,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ),
+        actions: [
+          shadcn.GhostButton(
+            onPressed: () => Navigator.of(dialogContext).pop(),
+            child: Text(l10n.close),
+          ),
+          shadcn.PrimaryButton(
+            onPressed: () async {
+              final messenger = ScaffoldMessenger.maybeOf(context);
+              await Clipboard.setData(ClipboardData(text: report));
+              if (!dialogContext.mounted) return;
+              Navigator.of(dialogContext).pop();
+              messenger?.showSnackBar(
+                SnackBar(content: Text(l10n.colorsCopied)),
+              );
+            },
+            child: Text(l10n.copy),
+          ),
+        ],
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final settings = ref.watch(settingsControllerProvider);
+    final theme = Theme.of(context);
+    final speed = _speedDraft ?? settings.sendAnimationSpeed;
+    final hue = _hueDraft ?? settings.uiHueShift;
     return Scaffold(
       appBar: IslandAppBar(title: Text(l10n.experiments)),
       body: SafeArea(
@@ -61,8 +117,8 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
                 ],
                 Text(
                   l10n.experimentsDescription,
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.onSurfaceVariant,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -84,32 +140,9 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      Padding(
-                        padding: const EdgeInsetsDirectional.fromSTEB(
-                          12,
-                          12,
-                          12,
-                          4,
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          spacing: 4,
-                          children: [
-                            Text(
-                              l10n.sendMessageAnimation,
-                              style: Theme.of(context).textTheme.titleSmall,
-                            ),
-                            Text(
-                              l10n.sendMessageAnimationDescription,
-                              style: Theme.of(context).textTheme.bodySmall
-                                  ?.copyWith(
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
-                            ),
-                          ],
-                        ),
+                      _SectionHeader(
+                        title: l10n.sendMessageAnimation,
+                        description: l10n.sendMessageAnimationDescription,
                       ),
                       for (final (style, label) in [
                         (SendAnimationStyle.off, l10n.sendAnimationOff),
@@ -118,6 +151,10 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
                           l10n.sendAnimationFromButton,
                         ),
                         (SendAnimationStyle.fromBar, l10n.sendAnimationFromBar),
+                        (
+                          SendAnimationStyle.fromSide,
+                          l10n.sendAnimationFromSide,
+                        ),
                       ])
                         AppActionRow(
                           title: Text(label),
@@ -128,6 +165,119 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
                                   () => settings.setSendAnimationStyle(style),
                                 ),
                         ),
+                    ],
+                  ),
+                ),
+                if (settings.sendAnimation) ...[
+                  const SizedBox(height: 12),
+                  shadcn.Card(
+                    theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsetsDirectional.fromSTEB(
+                            12,
+                            12,
+                            12,
+                            0,
+                          ),
+                          child: Row(
+                            children: [
+                              Expanded(child: Text(l10n.animationSpeed)),
+                              Text(
+                                '${speed.toStringAsFixed(1)}×',
+                                style: theme.textTheme.labelLarge?.copyWith(
+                                  color: theme.colorScheme.primary,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Slider(
+                          value: speed,
+                          min: 0.5,
+                          max: 2,
+                          divisions: 6,
+                          onChanged: (value) =>
+                              setState(() => _speedDraft = value),
+                          onChangeEnd: (value) {
+                            _save(() => settings.setSendAnimationSpeed(value));
+                            setState(() => _speedDraft = null);
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                shadcn.Card(
+                  theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _SectionHeader(
+                        title: l10n.uiColorAdjustment,
+                        description: l10n.uiColorAdjustmentDescription,
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 12),
+                        child: Row(
+                          children: [
+                            Text(l10n.hueShift),
+                            Expanded(
+                              child: Slider(
+                                value: hue,
+                                max: 360,
+                                divisions: 72,
+                                onChanged: (value) =>
+                                    setState(() => _hueDraft = value),
+                                onChangeEnd: (value) {
+                                  _save(() => settings.setUiHueShift(value));
+                                  setState(() => _hueDraft = null);
+                                },
+                              ),
+                            ),
+                            SizedBox(
+                              width: 42,
+                              child: Text(
+                                '${hue.round()}°',
+                                textAlign: TextAlign.end,
+                                style: theme.textTheme.labelLarge,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.end,
+                        spacing: 8,
+                        children: [
+                          shadcn.GhostButton(
+                            onPressed: hue == 0
+                                ? null
+                                : () {
+                                    _save(() => settings.setUiHueShift(0));
+                                    setState(() => _hueDraft = null);
+                                  },
+                            child: Text(l10n.reset),
+                          ),
+                          shadcn.SecondaryButton(
+                            onPressed: _exportColors,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              spacing: 6,
+                              children: [
+                                const AppIcon(
+                                  shadcn.LucideIcons.share,
+                                  size: 16,
+                                ),
+                                Text(l10n.exportColors),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -142,4 +292,73 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
       ),
     );
   }
+}
+
+class _SectionHeader extends StatelessWidget {
+  const _SectionHeader({required this.title, required this.description});
+
+  final String title;
+  final String description;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsetsDirectional.fromSTEB(12, 12, 12, 4),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        spacing: 4,
+        children: [
+          Text(title, style: theme.textTheme.titleSmall),
+          Text(
+            description,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+String _hex(Color color) =>
+    '#${color.toARGB32().toRadixString(16).padLeft(8, '0').substring(2).toUpperCase()}';
+
+String _colorReport(
+  ColorScheme scheme, {
+  required String preset,
+  required double hueShift,
+}) {
+  final entries = <(String, Color, String)>[
+    (
+      'primary',
+      scheme.primary,
+      'Navigation selection, send button, switches, links',
+    ),
+    ('onPrimary', scheme.onPrimary, 'Text and icons on primary'),
+    ('primaryContainer', scheme.primaryContainer, 'Selected items, badges'),
+    ('secondary', scheme.secondary, 'Accents'),
+    ('surface', scheme.surface, 'Page background'),
+    ('onSurface', scheme.onSurface, 'Main text and icons'),
+    (
+      'surfaceContainerLow',
+      scheme.surfaceContainerLow,
+      'Navigation island, composer bar',
+    ),
+    ('surfaceContainerHigh', scheme.surfaceContainerHigh, 'Cards, pinned bar'),
+    ('onSurfaceVariant', scheme.onSurfaceVariant, 'Secondary text and icons'),
+    ('outline', scheme.outline, 'Borders and dividers'),
+    ('outlineVariant', scheme.outlineVariant, 'Subtle borders'),
+    ('error', scheme.error, 'Errors and destructive actions'),
+  ];
+  final buffer = StringBuffer()
+    ..writeln('TelePayam UI colors')
+    ..writeln('Theme: $preset · ${scheme.brightness.name}')
+    ..writeln('Hue shift: ${hueShift.round()}°')
+    ..writeln();
+  for (final (name, color, usage) in entries) {
+    buffer.writeln('${name.padRight(22)}${_hex(color)}  $usage');
+  }
+  return buffer.toString().trimRight();
 }

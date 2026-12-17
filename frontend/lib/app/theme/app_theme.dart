@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/app/theme/app_tokens.dart';
 import 'package:university_messenger/app/theme/theme_preset.dart';
-import 'package:university_messenger/app/theme/app_metrics.dart';
 
 class AppTheme {
   const AppTheme._();
@@ -53,6 +53,13 @@ class AppTheme {
     ), () => _material(design(preset, resolved), preset));
   }
 
+  /// Rotates [color]'s hue by [degrees], for the UI color experiment.
+  static Color shiftHue(Color color, double degrees) {
+    if (degrees == 0) return color;
+    final hsl = HSLColor.fromColor(color);
+    return hsl.withHue((hsl.hue + degrees) % 360).toColor();
+  }
+
   static shadcn.ColorScheme _classic(Brightness brightness) {
     final isDark = brightness == Brightness.dark;
     final base = isDark
@@ -66,8 +73,7 @@ class AppTheme {
     final accentForeground = isDark ? const Color(0xFFCBE5FA) : _navy;
 
     return base.copyWith(
-      background: () =>
-          isDark ? const Color(0xFF0E1621) : Colors.white,
+      background: () => isDark ? const Color(0xFF0E1621) : Colors.white,
       card: () => card,
       popover: () => card,
       primary: () => primary,

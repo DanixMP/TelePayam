@@ -42,7 +42,8 @@ class MemoryAppSettingsStore implements AppSettingsStore {
 enum SendAnimationStyle {
   off('off'),
   fromButton('button'),
-  fromBar('bar');
+  fromBar('bar'),
+  fromSide('side');
 
   const SendAnimationStyle(this.storedValue);
 
@@ -52,6 +53,7 @@ enum SendAnimationStyle {
   static SendAnimationStyle fromStored(String? value) => switch (value) {
     'button' || 'true' => fromButton,
     'bar' => fromBar,
+    'side' => fromSide,
     _ => off,
   };
 }
@@ -68,6 +70,9 @@ class SettingsController extends ChangeNotifier {
   static const introductionSeenKey = 'settings.introduction_seen';
   static const curvedNavigationKey = 'settings.experiments.curved_navigation';
   static const sendAnimationKey = 'settings.experiments.send_animation';
+  static const sendAnimationSpeedKey =
+      'settings.experiments.send_animation_speed';
+  static const uiHueShiftKey = 'settings.experiments.ui_hue_shift';
 
   final AppSettingsStore _store;
   late final Future<void> _initialLoad;
@@ -78,6 +83,8 @@ class SettingsController extends ChangeNotifier {
   ChatBackground _chatBackground = ChatBackground.plain;
   bool _curvedNavigation = false;
   SendAnimationStyle _sendAnimationStyle = SendAnimationStyle.off;
+  double _sendAnimationSpeed = 1;
+  double _uiHueShift = 0;
   bool? _introductionSeen;
   bool _disposed = false;
 
@@ -100,6 +107,12 @@ class SettingsController extends ChangeNotifier {
   /// Experimental: which send animation to play.
   SendAnimationStyle get sendAnimationStyle => _sendAnimationStyle;
 
+  /// Experimental: send animation speed multiplier (0.5x to 2x).
+  double get sendAnimationSpeed => _sendAnimationSpeed;
+
+  /// Experimental: hue rotation applied to the theme's primary color.
+  double get uiHueShift => _uiHueShift;
+
   /// Null until the stored preference has been loaded.
   bool? get introductionSeen => _introductionSeen;
 
@@ -112,6 +125,8 @@ class SettingsController extends ChangeNotifier {
       introductionSeen,
       curvedNavigation,
       sendAnimation,
+      sendAnimationSpeed,
+      uiHueShift,
     ) = await (
       _read(localeKey),
       _read(themeKey),
@@ -120,6 +135,8 @@ class SettingsController extends ChangeNotifier {
       _read(introductionSeenKey),
       _read(curvedNavigationKey),
       _read(sendAnimationKey),
+      _read(sendAnimationSpeedKey),
+      _read(uiHueShiftKey),
     ).wait;
     if (_disposed) return;
     _locale = AppLocalizations.supportedLocales.firstWhere(
@@ -141,6 +158,9 @@ class SettingsController extends ChangeNotifier {
     _introductionSeen ??= introductionSeen == 'true';
     _curvedNavigation = curvedNavigation == 'true';
     _sendAnimationStyle = SendAnimationStyle.fromStored(sendAnimation);
+    _sendAnimationSpeed =
+        double.tryParse(sendAnimationSpeed ?? '')?.clamp(0.5, 2.0) ?? 1;
+    _uiHueShift = double.tryParse(uiHueShift ?? '')?.clamp(0.0, 360.0) ?? 0;
     notifyListeners();
   }
 
@@ -182,6 +202,24 @@ class SettingsController extends ChangeNotifier {
     style.storedValue,
     () => _sendAnimationStyle = style,
   );
+
+  Future<void> setSendAnimationSpeed(double speed) {
+    final clamped = speed.clamp(0.5, 2.0).toDouble();
+    return _save(
+      sendAnimationSpeedKey,
+      clamped.toStringAsFixed(2),
+      () => _sendAnimationSpeed = clamped,
+    );
+  }
+
+  Future<void> setUiHueShift(double degrees) {
+    final clamped = degrees.clamp(0.0, 360.0).toDouble();
+    return _save(
+      uiHueShiftKey,
+      clamped.toStringAsFixed(1),
+      () => _uiHueShift = clamped,
+    );
+  }
 
   void markIntroductionSeen() {
     if (_disposed || _introductionSeen == true) return;

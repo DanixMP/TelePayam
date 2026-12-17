@@ -16,6 +16,7 @@ import 'package:university_messenger/features/services/services_providers.dart';
 import 'package:university_messenger/features/services/services_routes.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 enum _RequestStep { details, documents, review }
 
@@ -532,7 +533,7 @@ class _DynamicField extends StatelessWidget {
       placeholder: field.placeholder,
       description: field.description,
       trailing: date
-          ? const Icon(Icons.calendar_today_outlined, size: 18)
+          ? const AppIcon(Icons.calendar_today_outlined, size: 18)
           : null,
       validator: validator,
       onTap: date
@@ -594,7 +595,7 @@ class _DocumentForm extends StatelessWidget {
                         dimension: 20,
                         child: shadcn.CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const Icon(Icons.upload_file_outlined),
+                    : const AppIcon(Icons.upload_file_outlined),
               ),
               title: Text(documents[index]),
               subtitle: Text(

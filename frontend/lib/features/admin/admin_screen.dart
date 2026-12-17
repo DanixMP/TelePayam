@@ -14,6 +14,7 @@ import 'package:university_messenger/features/admin/admin_api.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/settings/settings_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class AdminScreen extends ConsumerStatefulWidget {
   const AdminScreen({super.key});
@@ -110,26 +111,26 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
         ),
         leading: AppIconButton(
           tooltip: l.chats,
-          icon: const Icon(Icons.forum_outlined),
+          icon: const AppIcon(Icons.forum_outlined),
           onPressed: () => context.go('/home'),
         ),
         title: Text(superAdmin ? l.superAdminPanel : l.adminPanel),
         actions: [
           AppIconButton(
             tooltip: l.settings,
-            icon: const Icon(Icons.settings_outlined),
+            icon: const AppIcon(Icons.settings_outlined),
             onPressed: () => context.push(SettingsScreen.path),
           ),
           AppIconButton(
             tooltip: l.refreshRequests,
-            icon: const Icon(Icons.refresh),
+            icon: const AppIcon(Icons.refresh),
             onPressed: queue.isLoading
                 ? null
                 : () => ref.invalidate(studentRequestsProvider),
           ),
           AppIconButton(
             tooltip: l.logout,
-            icon: const Icon(Icons.logout),
+            icon: const AppIcon(Icons.logout),
             onPressed: ref.read(authControllerProvider).logout,
           ),
         ],
@@ -151,7 +152,9 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
                               child: Row(
                                 spacing: 10,
                                 children: [
-                                  const Icon(Icons.person_add_alt_1_outlined),
+                                  const AppIcon(
+                                    Icons.person_add_alt_1_outlined,
+                                  ),
                                   Flexible(child: Text(l.addAdmin)),
                                 ],
                               ),

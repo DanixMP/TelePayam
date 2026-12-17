@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:university_messenger/app/theme/app_tokens.dart';
 import 'package:university_messenger/core/widgets/auth_scaffold.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 /// Semantic colour of an auth surface (icons, notices, status screens).
 enum AuthTone { brand, success, warning, danger }
@@ -56,7 +57,7 @@ class AuthStageIcon extends StatelessWidget {
         borderRadius: BorderRadius.circular(illustrated ? 22 : 15),
         border: Border.all(color: color.withValues(alpha: 0.30)),
       ),
-      child: Icon(icon, size: illustrated ? 32 : 24, color: color),
+      child: AppIcon(icon, size: illustrated ? 32 : 24, color: color),
     );
     return ExcludeSemantics(
       child: illustrated
@@ -125,7 +126,7 @@ class AuthNotice extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 1),
-              child: Icon(icon, size: 20, color: color),
+              child: AppIcon(icon, size: 20, color: color),
             ),
             Expanded(
               child: Column(
@@ -194,7 +195,7 @@ class AuthFootnote extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(top: 2),
-          child: Icon(icon, size: 16, color: muted),
+          child: AppIcon(icon, size: 16, color: muted),
         ),
         Flexible(
           child: Text(
@@ -431,7 +432,7 @@ class AuthSelectField<T extends Object> extends StatelessWidget {
                 hintText: placeholder,
                 enabled: enabled,
                 errorText: field.errorText,
-                suffixIcon: Icon(
+                suffixIcon: AppIcon(
                   Icons.expand_more_rounded,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
@@ -499,7 +500,7 @@ class _OptionSheet<T extends Object> extends StatelessWidget {
                     selectedTileColor: scheme.primaryContainer,
                     title: Text(optionLabel(option)),
                     trailing: option == selected
-                        ? Icon(Icons.check_rounded, color: scheme.primary)
+                        ? AppIcon(Icons.check_rounded, color: scheme.primary)
                         : null,
                     onTap: () => Navigator.of(context).pop(option),
                   ),
@@ -570,7 +571,7 @@ class AuthPrimaryButton extends StatelessWidget {
                   spacing: 10,
                   children: [
                     Flexible(child: Text(label, textAlign: TextAlign.center)),
-                    if (icon != null) Icon(icon, size: 20),
+                    if (icon != null) AppIcon(icon, size: 20),
                   ],
                 ),
         ),
@@ -604,7 +605,9 @@ class AuthSecondaryButton extends StatelessWidget {
         minimumSize: const Size.fromHeight(AppSizes.button),
         foregroundColor: scheme.onSurface,
         side: BorderSide(color: scheme.outline),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(AppRadius.control)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppRadius.control),
+        ),
         textStyle: theme.textTheme.labelLarge?.copyWith(
           fontSize: 15,
           fontWeight: FontWeight.w600,
@@ -620,7 +623,7 @@ class AuthSecondaryButton extends StatelessWidget {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           else if (icon != null)
-            Icon(icon, size: 18),
+            AppIcon(icon, size: 18),
           Flexible(child: Text(label, textAlign: TextAlign.center)),
         ],
       ),

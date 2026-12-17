@@ -1514,6 +1514,54 @@ abstract class AppLocalizations {
   /// **'Style 2 · from the chat bar, changing color'**
   String get sendAnimationFromBar;
 
+  /// No description provided for @sendAnimationFromSide.
+  ///
+  /// In en, this message translates to:
+  /// **'Style 3 · swipe in from the side'**
+  String get sendAnimationFromSide;
+
+  /// No description provided for @animationSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Animation speed'**
+  String get animationSpeed;
+
+  /// No description provided for @uiColorAdjustment.
+  ///
+  /// In en, this message translates to:
+  /// **'UI color adjustment'**
+  String get uiColorAdjustment;
+
+  /// No description provided for @uiColorAdjustmentDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Rotate the hue of the app\'s primary color.'**
+  String get uiColorAdjustmentDescription;
+
+  /// No description provided for @hueShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Hue'**
+  String get hueShift;
+
+  /// No description provided for @reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get reset;
+
+  /// No description provided for @exportColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Export colors'**
+  String get exportColors;
+
+  /// No description provided for @colorsCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Colors copied to the clipboard.'**
+  String get colorsCopied;
+
   /// No description provided for @colorThemes.
   ///
   /// In en, this message translates to:

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class IslandAppBar extends StatelessWidget implements PreferredSizeWidget {
   const IslandAppBar({
@@ -39,7 +40,7 @@ class IslandAppBar extends StatelessWidget implements PreferredSizeWidget {
                   ? AppIconButton(
                       onPressed: () => Navigator.of(context).maybePop(),
                       tooltip: context.l10n.close,
-                      icon: const Icon(Icons.close),
+                      icon: const AppIcon(Icons.close),
                     )
                   : const AppBackButton()
             : null);

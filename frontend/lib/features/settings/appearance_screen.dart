@@ -12,6 +12,7 @@ import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class AppearanceScreen extends ConsumerStatefulWidget {
   const AppearanceScreen({super.key});
@@ -113,7 +114,7 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
               (ThemeMode.dark, shadcn.LucideIcons.moon, l10n.darkTheme),
             ])
               AppActionRow(
-                leading: Icon(icon, size: 18),
+                leading: AppIcon(icon, size: 18),
                 title: Text(label),
                 selected: mode == settings.effectiveThemeMode,
                 onPressed: fixedBrightness != null
@@ -292,7 +293,7 @@ class _AppearanceChoice extends StatelessWidget {
               spacing: 4,
               children: [
                 Expanded(child: Text(label)),
-                Icon(
+                AppIcon(
                   selected
                       ? shadcn.LucideIcons.circleCheck
                       : shadcn.LucideIcons.circle,
@@ -365,11 +366,11 @@ class _ChatPreview extends StatelessWidget {
             topLeft: const Radius.circular(AppRadius.bubble),
             topRight: const Radius.circular(AppRadius.bubble),
             bottomLeft: Radius.circular(
-        mine ? AppRadius.bubble : AppRadius.bubbleTail,
-      ),
+              mine ? AppRadius.bubble : AppRadius.bubbleTail,
+            ),
             bottomRight: Radius.circular(
-        mine ? AppRadius.bubbleTail : AppRadius.bubble,
-      ),
+              mine ? AppRadius.bubbleTail : AppRadius.bubble,
+            ),
           ),
         ),
         child: Text(

@@ -11,6 +11,7 @@ import 'package:go_router/go_router.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/app/settings_controller.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/app/theme/app_tokens.dart';
 import 'package:university_messenger/app/theme/theme_preset.dart';
 import 'package:university_messenger/core/config/app_config.dart';
@@ -33,7 +34,7 @@ import 'package:university_messenger/features/communities/data/community_api.dar
 import 'package:university_messenger/features/people/profile_screen.dart';
 import 'package:university_messenger/features/reports/reports.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
-import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({
@@ -288,13 +289,19 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
 
   void _flySendAnimation(String text, int attempt) {
     if (!mounted || !_sendAnimationPending) return;
+    final style = ref.read(settingsControllerProvider).sendAnimationStyle;
+    final fromBar = style == SendAnimationStyle.fromBar;
+    final fromSide = style == SendAnimationStyle.fromSide;
     final overlay = Overlay.maybeOf(context);
     final overlayBox = overlay?.context.findRenderObject() as RenderBox?;
-    final composerBox =
-        _composerKey.currentContext?.findRenderObject() as RenderBox?;
+    final composerBox = fromSide
+        ? null
+        : _composerKey.currentContext?.findRenderObject() as RenderBox?;
     final historyBox =
         _historyKey.currentContext?.findRenderObject() as RenderBox?;
-    if (overlay == null || overlayBox == null || composerBox == null) {
+    if (overlay == null ||
+        overlayBox == null ||
+        (!fromSide && composerBox == null)) {
       _finishSendAnimation();
       return;
     }
@@ -311,10 +318,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
       WidgetsBinding.instance.scheduleFrame();
       return;
     }
-    final composerRect =
-        composerBox.localToGlobal(Offset.zero, ancestor: overlayBox) &
-        composerBox.size;
-    if (composerRect.isEmpty) {
+    final composerRect = composerBox == null
+        ? Rect.zero
+        : composerBox.localToGlobal(Offset.zero, ancestor: overlayBox) &
+              composerBox.size;
+    if (!fromSide && composerRect.isEmpty) {
       _finishSendAnimation();
       return;
     }
@@ -342,13 +350,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
       return;
     }
 
-    final style = ref.read(settingsControllerProvider).sendAnimationStyle;
-    final fromBar = style == SendAnimationStyle.fromBar;
     final rtl = Directionality.of(context) == TextDirection.rtl;
     // Outgoing bubbles sit on the right; the composer's send button is on the
     // end side, which flips with the text direction.
     final Rect start;
-    if (fromBar) {
+    if (fromSide) {
+      // Style 3: the message swipes in from the edge next to its final spot.
+      final edge = historyBox == null
+          ? end.right
+          : (historyBox.localToGlobal(Offset.zero, ancestor: overlayBox) &
+                    historyBox.size)
+                .right;
+      start = Rect.fromLTWH(
+        edge > end.right ? edge : end.right,
+        end.top,
+        end.width,
+        end.height,
+      );
+    } else if (fromBar) {
       // Style 2: the chat bar itself lifts off and morphs into the message.
       final barHeight = (composerRect.height - 16).clamp(40.0, 56.0).toDouble();
       start = Rect.fromLTWH(
@@ -388,11 +407,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
             _sendAnimationController.value,
           );
           final rect = Rect.lerp(start, end, t)!;
+          // Style 2 keeps the chat bar's color for the whole trip and only
+          // turns into the message bubble as it lands.
+          final colorT = ((t - 0.9) / 0.1).clamp(0.0, 1.0).toDouble();
           final color = fromBar
-              ? Color.lerp(barColor, bubbleColor, t)!
+              ? Color.lerp(barColor, bubbleColor, colorT)!
               : bubbleColor;
           final textColor = fromBar
-              ? Color.lerp(barForeground, foreground, t)!
+              ? Color.lerp(barForeground, foreground, colorT)!
               : foreground;
           return Positioned.fromRect(
             rect: rect,
@@ -433,6 +455,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     );
     _sendAnimationEntry = entry;
     overlay.insert(entry);
+    final speed = ref.read(settingsControllerProvider).sendAnimationSpeed;
+    _sendAnimationController.duration = Duration(
+      milliseconds: (480 / speed).round(),
+    );
     _sendAnimationController.forward(from: 0);
   }
 
@@ -690,7 +716,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
             mainAxisSize: MainAxisSize.min,
             children: [
               AppActionRow(
-                leading: const Icon(Icons.bookmark_outline),
+                leading: const AppIcon(Icons.bookmark_outline),
                 title: Text(context.l10n.savedMessages),
                 onPressed: () => Navigator.pop(context, 'saved'),
               ),
@@ -701,7 +727,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                         ['owner', 'admin'].contains(item.myRole)))
                   AppActionRow(
                     leading: const CircleAvatar(
-                      child: Icon(Icons.chat_bubble_outline_rounded),
+                      child: AppIcon(Icons.chat_bubble_outline_rounded),
                     ),
                     title: Text(chatTitle(context.l10n, item)),
                     onPressed: () => Navigator.pop(context, item.id),
@@ -1264,13 +1290,13 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
               context.l10n.chatSelectedCount(_selectedMessageIds.length),
             ),
             leading: AppIconButton(
-              icon: const Icon(Icons.close),
+              icon: const AppIcon(Icons.close),
               tooltip: context.l10n.close,
               onPressed: _clearSelection,
             ),
             actions: [
               AppIconButton(
-                icon: const Icon(Icons.forward_rounded),
+                icon: const AppIcon(Icons.forward_rounded),
                 tooltip: context.l10n.chatForward,
                 onPressed: _selectionBusy || selectedMessages.isEmpty
                     ? null
@@ -1283,7 +1309,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
               if (selectedMessages.isNotEmpty &&
                   selectedMessages.every((item) => item.isMine(myId)))
                 AppIconButton(
-                  icon: Icon(
+                  icon: AppIcon(
                     Icons.delete_outline,
                     color: Theme.of(context).colorScheme.error,
                   ),
@@ -1343,7 +1369,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
         if (_historyError)
           shadcn.Alert(
             title: Text(context.l10n.genericError),
-            leading: const Icon(Icons.cloud_off_rounded),
+            leading: const AppIcon(Icons.cloud_off_rounded),
             content: shadcn.GhostButton(
               onPressed: _loadRecent,
               child: Text(context.l10n.retry),
@@ -1614,7 +1640,7 @@ class _ChatHeader extends ConsumerWidget {
             fallback: CircleAvatar(
               radius: 18,
               backgroundColor: Theme.of(context).colorScheme.primary,
-              child: Icon(
+              child: AppIcon(
                 Icons.person_rounded,
                 color: Theme.of(context).colorScheme.onPrimary,
               ),
@@ -1626,7 +1652,7 @@ class _ChatHeader extends ConsumerWidget {
             fallback: CircleAvatar(
               radius: 18,
               backgroundColor: Theme.of(context).colorScheme.primary,
-              child: Icon(switch (chat?.type) {
+              child: AppIcon(switch (chat?.type) {
                 ConversationType.group => Icons.group_rounded,
                 ConversationType.channel => Icons.campaign_rounded,
                 _ => Icons.person_rounded,
@@ -1708,7 +1734,7 @@ class _ChatHeader extends ConsumerWidget {
               child: AppIconButton(
                 onPressed: onAudioCall,
                 tooltip: l10n.callAudioCall,
-                icon: const Icon(Icons.call_outlined),
+                icon: const AppIcon(Icons.call_outlined),
               ),
             ),
           if (onVideoCall != null)
@@ -1716,7 +1742,7 @@ class _ChatHeader extends ConsumerWidget {
               child: AppIconButton(
                 onPressed: onVideoCall,
                 tooltip: l10n.callVideoCall,
-                icon: const Icon(Icons.videocam_outlined),
+                icon: const AppIcon(Icons.videocam_outlined),
               ),
             ),
         ],
@@ -1758,7 +1784,7 @@ class _PinnedMessageBar extends StatelessWidget {
             Expanded(
               child: AppActionRow(
                 onPressed: onTap,
-                leading: Icon(
+                leading: AppIcon(
                   Icons.push_pin_rounded,
                   size: 18,
                   color: scheme.primary,
@@ -1780,7 +1806,7 @@ class _PinnedMessageBar extends StatelessWidget {
             AppIconButton(
               onPressed: onOpenAll,
               tooltip: l10n.chatPinnedMessages,
-              icon: const Icon(Icons.view_list_rounded),
+              icon: const AppIcon(Icons.view_list_rounded),
             ),
           ],
         ),
@@ -1898,7 +1924,7 @@ class _PinnedMessagesPage extends ConsumerWidget {
                         Navigator.of(context).pop();
                         onOpenMessage(message.id);
                       },
-                      icon: Icon(Icons.reply_rounded, color: scheme.primary),
+                      icon: AppIcon(Icons.reply_rounded, color: scheme.primary),
                     ),
                   ],
                 );
@@ -2199,7 +2225,7 @@ class _MessageBubble extends StatelessWidget {
           ],
           if (mine) ...[
             const SizedBox(width: 5),
-            Icon(
+            AppIcon(
               message.delivery == MessageDelivery.sending
                   ? Icons.schedule_rounded
                   : message.sequence != null &&
@@ -2345,7 +2371,7 @@ class _MessageBubble extends StatelessWidget {
     final indicator = Padding(
       padding: const EdgeInsets.symmetric(horizontal: 4),
       child: ExcludeSemantics(
-        child: Icon(
+        child: AppIcon(
           selected ? Icons.check_circle_rounded : Icons.radio_button_unchecked,
           color: selected ? scheme.primary : scheme.onSurfaceVariant,
         ),
@@ -2520,7 +2546,10 @@ class _MessageInteractionState extends State<_MessageInteraction> {
                     alignment: Alignment.centerRight,
                     child: Opacity(
                       opacity: (swipe / _replyThreshold).clamp(0.0, 1.0),
-                      child: Icon(Icons.reply_rounded, color: colors.primary),
+                      child: AppIcon(
+                        Icons.reply_rounded,
+                        color: colors.primary,
+                      ),
                     ),
                   ),
                 ),
@@ -2807,7 +2836,7 @@ class _ReadOnlyComposer extends StatelessWidget {
             mainAxisAlignment: MainAxisAlignment.center,
             spacing: 8,
             children: [
-              Icon(
+              AppIcon(
                 Icons.lock_outline_rounded,
                 size: 18,
                 color: scheme.onSurfaceVariant,
@@ -2930,7 +2959,7 @@ class _ComposerState extends State<_Composer> {
             padding: const EdgeInsetsDirectional.fromSTEB(14, 8, 4, 0),
             child: Row(
               children: [
-                Icon(
+                AppIcon(
                   widget.editing ? Icons.edit_rounded : Icons.reply_rounded,
                   size: 24,
                   color: scheme.primary,
@@ -2976,7 +3005,7 @@ class _ComposerState extends State<_Composer> {
                   size: 44,
                   onPressed: widget.onCancelContext,
                   tooltip: l10n.cancel,
-                  icon: Icon(
+                  icon: AppIcon(
                     Icons.close_rounded,
                     color: scheme.onSurfaceVariant,
                   ),
@@ -3261,7 +3290,7 @@ class _ScrollToBottomButton extends StatelessWidget {
                       child: SizedBox(
                         width: 44,
                         height: 44,
-                        child: Icon(
+                        child: AppIcon(
                           Icons.keyboard_arrow_down_rounded,
                           size: 28,
                           color: scheme.onSurface,

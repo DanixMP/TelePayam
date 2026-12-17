@@ -7,6 +7,7 @@ import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/media/media_viewer.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 final mediaBytesProvider = FutureProvider.autoDispose.family<Uint8List, String>(
   (ref, id) {
@@ -39,7 +40,7 @@ class MediaThumbnail extends ConsumerWidget {
             bytes,
             fit: fit,
             semanticLabel: label,
-            errorBuilder: (_, _, _) => Icon(decodeErrorIcon),
+            errorBuilder: (_, _, _) => AppIcon(decodeErrorIcon),
           );
           if (!openInViewer) return image;
           final l10n = context.l10n;
@@ -72,7 +73,7 @@ class MediaThumbnail extends ConsumerWidget {
                       ),
                       child: const Padding(
                         padding: EdgeInsets.all(5),
-                        child: Icon(Icons.open_in_full_rounded, size: 14),
+                        child: AppIcon(Icons.open_in_full_rounded, size: 14),
                       ),
                     ),
                   ),
@@ -89,7 +90,7 @@ class MediaThumbnail extends ConsumerWidget {
         ),
         error: (_, _) => AppIconButton(
           tooltip: context.l10n.retryImage,
-          icon: const Icon(Icons.refresh),
+          icon: const AppIcon(Icons.refresh),
           onPressed: () => ref.invalidate(mediaBytesProvider(id)),
         ),
       );

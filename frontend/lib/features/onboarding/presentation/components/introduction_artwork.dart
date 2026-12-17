@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 /// Connects the three symbols for each scene using the active app palette.
 class IntroductionArtwork extends StatelessWidget {
@@ -44,11 +45,11 @@ class IntroductionArtwork extends StatelessWidget {
                     ),
                     Align(
                       alignment: const AlignmentDirectional(-0.75, 0.53),
-                      child: _badge(colors, badgeSize, Icon(startIcon)),
+                      child: _badge(colors, badgeSize, AppIcon(startIcon)),
                     ),
                     Align(
                       alignment: const AlignmentDirectional(0.75, -0.53),
-                      child: _badge(colors, badgeSize, Icon(endIcon)),
+                      child: _badge(colors, badgeSize, AppIcon(endIcon)),
                     ),
                     _badge(colors, subjectSize, subject),
                   ],

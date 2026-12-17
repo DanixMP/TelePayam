@@ -8,6 +8,7 @@ import 'package:university_messenger/core/widgets/auth_form_widgets.dart';
 import 'package:university_messenger/features/auth/presentation/auth_form_scaffold.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class PendingScreen extends ConsumerStatefulWidget {
   const PendingScreen({super.key});
@@ -149,7 +150,7 @@ class _PendingStatus extends StatelessWidget {
         child: Column(
           children: [
             ListTile(
-              leading: Icon(
+              leading: AppIcon(
                 shadcn.LucideIcons.circleCheck,
                 size: 20,
                 color: authToneColor(context, AuthTone.success),
@@ -158,7 +159,7 @@ class _PendingStatus extends StatelessWidget {
             ),
             const Divider(height: 1),
             ListTile(
-              leading: Icon(
+              leading: AppIcon(
                 shadcn.LucideIcons.hourglass,
                 size: 20,
                 color: scheme.primary,

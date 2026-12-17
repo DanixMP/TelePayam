@@ -21,6 +21,7 @@ import 'package:university_messenger/features/people/shared_media_api.dart';
 import 'package:university_messenger/features/people/shared_media_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -110,7 +111,7 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
               ])
                 AppActionRow(
                   title: Text(label),
-                  leading: Icon(icon),
+                  leading: AppIcon(icon),
                   onPressed: () => Navigator.pop(sheetContext, action),
                 ),
             ],
@@ -189,14 +190,14 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
                   ),
                 const shadcn.Divider(),
                 AppActionRow(
-                  leading: const Icon(Icons.file_upload_outlined),
+                  leading: const AppIcon(Icons.file_upload_outlined),
                   title: Text(l10n.uploadProfileBanner),
                   onPressed: () =>
                       Navigator.pop(sheetContext, (preset: null, upload: true)),
                 ),
                 if (mediaId != null || preset != null)
                   AppActionRow(
-                    leading: const Icon(Icons.delete_outline),
+                    leading: const AppIcon(Icons.delete_outline),
                     title: Text(l10n.removeProfileBanner),
                     onPressed: () => Navigator.pop(sheetContext, (
                       preset: null,
@@ -268,7 +269,7 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
           const SizedBox(height: 12),
           Center(
             child: shadcn.OutlineButton(
-              leading: const Icon(Icons.wallpaper_outlined, size: 18),
+              leading: const AppIcon(Icons.wallpaper_outlined, size: 18),
               onPressed: _busy
                   ? null
                   : () => _chooseBanner(
@@ -301,13 +302,13 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
               onPressed: _busy || photoIds.length >= _photoLimit
                   ? null
                   : _addPhoto,
-              leading: const Icon(Icons.add_a_photo_outlined, size: 18),
+              leading: const AppIcon(Icons.add_a_photo_outlined, size: 18),
               child: Text(l.addProfilePhoto),
             ),
           ),
           const shadcn.Divider(height: 32),
           AppActionRow(
-            leading: const Icon(Icons.cake_outlined),
+            leading: const AppIcon(Icons.cake_outlined),
             title: Text(
               birthday == null ? l.addProfileBirthday : l.profileBirthday,
             ),
@@ -316,7 +317,7 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
                 : Text(
                     MaterialLocalizations.of(context).formatFullDate(birthday),
                   ),
-            trailing: Icon(
+            trailing: AppIcon(
               birthday == null ? Icons.add : Icons.edit_outlined,
               size: 18,
             ),
@@ -534,7 +535,7 @@ class _InfoRow extends StatelessWidget {
       subtitle: Text(label),
       trailing: Tooltip(
         message: tooltip,
-        child: Icon(
+        child: AppIcon(
           Icons.copy_outlined,
           size: 20,
           color: colors.onSurfaceVariant,
@@ -565,7 +566,7 @@ class _SharedMediaSection extends ConsumerWidget {
       error: (_, _) => shadcn.Card(
         theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
         child: AppActionRow(
-          leading: Icon(Icons.refresh, color: muted),
+          leading: AppIcon(Icons.refresh, color: muted),
           title: Text(l10n.sharedMediaLoadError),
           subtitle: Text(l10n.retry),
           onPressed: () =>
@@ -595,7 +596,7 @@ class _SharedMediaSection extends ConsumerWidget {
                 children: [
                   for (final kind in kinds)
                     AppActionRow(
-                      leading: Icon(kind.icon, size: 22, color: muted),
+                      leading: AppIcon(kind.icon, size: 22, color: muted),
                       title: Text(kind.countLabel(l10n, data.countOf(kind))),
                       trailing: const _RowChevron(),
                       onPressed: () => context.pushNamed<void>(
@@ -618,7 +619,7 @@ class _RowChevron extends StatelessWidget {
   const _RowChevron();
 
   @override
-  Widget build(BuildContext context) => Icon(
+  Widget build(BuildContext context) => AppIcon(
     Directionality.of(context) == TextDirection.rtl
         ? shadcn.LucideIcons.chevronLeft
         : shadcn.LucideIcons.chevronRight,
@@ -718,7 +719,7 @@ class _PhotoGallery extends StatelessWidget {
                                 ),
                                 child: const Padding(
                                   padding: EdgeInsets.all(2),
-                                  child: Icon(Icons.check, size: 14),
+                                  child: AppIcon(Icons.check, size: 14),
                                 ),
                               ),
                             ),
@@ -780,7 +781,7 @@ class _ProfileIdentity extends StatelessWidget {
                 openInViewer: true,
                 fallback: const CircleAvatar(
                   radius: 46,
-                  child: Icon(Icons.person_outline, size: 40),
+                  child: AppIcon(Icons.person_outline, size: 40),
                 ),
               ),
             ),
@@ -821,7 +822,7 @@ class _ProfileIdentifier extends StatelessWidget {
       subtitle: SelectableText(value, textDirection: TextDirection.ltr),
       trailing: AppIconButton(
         tooltip: context.l10n.copyId,
-        icon: const Icon(Icons.copy_outlined),
+        icon: const AppIcon(Icons.copy_outlined),
         onPressed: () => Clipboard.setData(ClipboardData(text: value)),
       ),
     ),

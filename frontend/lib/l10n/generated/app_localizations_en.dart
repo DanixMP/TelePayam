@@ -884,6 +884,31 @@ class AppLocalizationsEn extends AppLocalizations {
       'Style 2 · from the chat bar, changing color';
 
   @override
+  String get sendAnimationFromSide => 'Style 3 · swipe in from the side';
+
+  @override
+  String get animationSpeed => 'Animation speed';
+
+  @override
+  String get uiColorAdjustment => 'UI color adjustment';
+
+  @override
+  String get uiColorAdjustmentDescription =>
+      'Rotate the hue of the app\'s primary color.';
+
+  @override
+  String get hueShift => 'Hue';
+
+  @override
+  String get reset => 'Reset';
+
+  @override
+  String get exportColors => 'Export colors';
+
+  @override
+  String get colorsCopied => 'Colors copied to the clipboard.';
+
+  @override
   String get colorThemes => 'Color themes';
 
   @override

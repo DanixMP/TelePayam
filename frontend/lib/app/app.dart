@@ -17,7 +17,31 @@ class UniversityMessengerApp extends ConsumerWidget {
     final settings = ref.watch(settingsControllerProvider);
     final preset = settings.themePreset;
     final themeMode = settings.effectiveThemeMode;
+    final hueShift = settings.uiHueShift;
     final router = ref.watch(routerProvider);
+
+    ThemeData materialTheme(Brightness brightness) {
+      final theme = AppTheme.material(preset, brightness);
+      if (hueShift == 0) return theme;
+      final scheme = theme.colorScheme;
+      return theme.copyWith(
+        colorScheme: scheme.copyWith(
+          primary: AppTheme.shiftHue(scheme.primary, hueShift),
+        ),
+      );
+    }
+
+    shadcn.ThemeData designTheme(Brightness brightness) {
+      final theme = AppTheme.design(preset, brightness);
+      if (hueShift == 0) return theme;
+      final scheme = theme.colorScheme;
+      return theme.copyWith(
+        colorScheme: () => scheme.copyWith(
+          primary: () => AppTheme.shiftHue(scheme.primary, hueShift),
+        ),
+      );
+    }
+
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       onGenerateTitle: (context) => context.l10n.appTitle,
@@ -28,12 +52,12 @@ class UniversityMessengerApp extends ConsumerWidget {
         ...AppLocalizations.localizationsDelegates,
         shadcn.ShadcnLocalizations.delegate,
       ],
-      theme: AppTheme.material(preset, Brightness.light),
-      darkTheme: AppTheme.material(preset, Brightness.dark),
+      theme: materialTheme(Brightness.light),
+      darkTheme: materialTheme(Brightness.dark),
       themeMode: themeMode,
       builder: (context, child) => shadcn.ShadcnLayer(
-        theme: AppTheme.design(preset, Brightness.light),
-        darkTheme: AppTheme.design(preset, Brightness.dark),
+        theme: designTheme(Brightness.light),
+        darkTheme: designTheme(Brightness.dark),
         scaling: const shadcn.AdaptiveScaling(),
         themeMode: switch (themeMode) {
           ThemeMode.system => shadcn.ThemeMode.system,

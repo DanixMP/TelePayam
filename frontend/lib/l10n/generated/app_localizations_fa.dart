@@ -840,6 +840,30 @@ class AppLocalizationsFa extends AppLocalizations {
   String get sendAnimationFromBar => 'سبک ۲ · از نوار چت با تغییر رنگ';
 
   @override
+  String get sendAnimationFromSide => 'سبک ۳ · ورود کشویی از کناره';
+
+  @override
+  String get animationSpeed => 'سرعت انیمیشن';
+
+  @override
+  String get uiColorAdjustment => 'تنظیم رنگ رابط کاربری';
+
+  @override
+  String get uiColorAdjustmentDescription => 'رنگ اصلی برنامه را تغییر دهید.';
+
+  @override
+  String get hueShift => 'رنگ';
+
+  @override
+  String get reset => 'بازنشانی';
+
+  @override
+  String get exportColors => 'خروجی رنگ‌ها';
+
+  @override
+  String get colorsCopied => 'رنگ‌ها در کلیپ‌بورد کپی شدند.';
+
+  @override
   String get colorThemes => 'تم‌های رنگی';
 
   @override

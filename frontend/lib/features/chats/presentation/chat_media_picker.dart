@@ -14,6 +14,7 @@ import 'package:university_messenger/features/chats/domain/chat_models.dart';
 import 'package:university_messenger/features/chats/domain/chat_repository.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 sealed class ChatPick {
   const ChatPick();
@@ -175,14 +176,14 @@ class _AttachmentsSheetState extends State<_AttachmentsSheet> {
               children: [
                 for (final file in _files)
                   AppItemRow(
-                    leading: const Icon(Icons.insert_drive_file_outlined),
+                    leading: const AppIcon(Icons.insert_drive_file_outlined),
                     title: Text(
                       file.name,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                     ),
                     trailing: AppIconButton(
-                      icon: const Icon(Icons.close),
+                      icon: const AppIcon(Icons.close),
                       tooltip: l10n.chatRemoveAttachment(
                         '\u2068${file.name}\u2069',
                       ),
@@ -206,7 +207,7 @@ class _AttachmentsSheetState extends State<_AttachmentsSheet> {
                     ? null
                     : () =>
                           Navigator.pop(context, PickedFiles(List.of(_files))),
-                leading: const Icon(Icons.send_rounded, size: 18),
+                leading: const AppIcon(Icons.send_rounded, size: 18),
                 child: Text(l10n.send),
               ),
             ),
@@ -263,7 +264,7 @@ class _AttachTile extends StatelessWidget {
                         colors: [Color.lerp(color, Colors.white, .18)!, color],
                       ),
                     ),
-                    child: Icon(icon, color: Colors.white, size: 28),
+                    child: AppIcon(icon, color: Colors.white, size: 28),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -429,7 +430,7 @@ class _PanelTabButton extends StatelessWidget {
                   : Colors.transparent,
               borderRadius: BorderRadius.circular(AppRadius.surface),
             ),
-            child: Icon(
+            child: AppIcon(
               icon,
               size: 24,
               color: selected ? scheme.primary : scheme.onSurfaceVariant,
@@ -496,7 +497,7 @@ class _BackspaceButtonState extends State<_BackspaceButton> {
         child: SizedBox(
           width: 56,
           height: 48,
-          child: Icon(
+          child: AppIcon(
             Icons.backspace_outlined,
             size: 24,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -560,7 +561,7 @@ class _GifsTabState extends ConsumerState<_GifsTab>
     final busy = _saving || library.isLoading;
     return _LibraryPage(
       action: AppActionRow(
-        leading: const Icon(Icons.add_circle_outline),
+        leading: const AppIcon(Icons.add_circle_outline),
         title: Text(l10n.chatAddGif),
         onPressed: _saving
             ? null
@@ -676,7 +677,7 @@ class _GifTile extends StatelessWidget {
             shape: const CircleBorder(),
             color: colors.surface,
             child: AppIconButton(
-              icon: Icon(
+              icon: AppIcon(
                 saved ? Icons.bookmark : Icons.bookmark_border,
                 size: 20,
               ),
@@ -771,7 +772,7 @@ class _StickersTabState extends ConsumerState<_StickersTab>
     final l10n = context.l10n;
     return _LibraryPage(
       action: AppActionRow(
-        leading: const Icon(Icons.add_photo_alternate_outlined),
+        leading: const AppIcon(Icons.add_photo_alternate_outlined),
         title: Text(l10n.chatAddSticker),
         onPressed: _uploading ? null : _upload,
       ),

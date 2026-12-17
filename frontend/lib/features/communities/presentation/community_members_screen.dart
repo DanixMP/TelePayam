@@ -16,6 +16,7 @@ import 'package:university_messenger/features/communities/domain/community_model
 import 'package:university_messenger/features/communities/presentation/community_widgets.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class CommunityMembersScreen extends ConsumerStatefulWidget {
   const CommunityMembersScreen({
@@ -212,12 +213,12 @@ class _CommunityMembersScreenState
           AppIconButton(
             tooltip: context.l10n.communityAddMember,
             onPressed: _loading ? null : _addMember,
-            icon: const Icon(Icons.person_add_alt_1_rounded),
+            icon: const AppIcon(Icons.person_add_alt_1_rounded),
           ),
         AppIconButton(
           tooltip: context.l10n.refresh,
           onPressed: _loading ? null : _load,
-          icon: const Icon(Icons.refresh_rounded),
+          icon: const AppIcon(Icons.refresh_rounded),
         ),
       ],
     ),
@@ -288,7 +289,7 @@ class _CommunityMembersScreenState
                   ? null
                   : AppMenuButton<_MemberAction>(
                       tooltip: l10n.communityManageMember,
-                      icon: const Icon(Icons.more_vert_rounded),
+                      icon: const AppIcon(Icons.more_vert_rounded),
                       onSelected: (action) => _perform(member, action),
                       items: [
                         for (final action in actions)
