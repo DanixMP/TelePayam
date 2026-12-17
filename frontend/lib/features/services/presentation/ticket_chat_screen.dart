@@ -14,6 +14,7 @@ import 'package:university_messenger/features/services/domain/service_models.dar
 import 'package:university_messenger/features/services/presentation/service_widgets.dart';
 import 'package:university_messenger/features/services/services_providers.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 class TicketChatScreen extends ConsumerStatefulWidget {
   const TicketChatScreen({required this.requestId, super.key});
@@ -254,10 +255,14 @@ class _TicketBubble extends StatelessWidget {
         decoration: BoxDecoration(
           color: ChatBackdrop.bubbleColor(context, mine: mine),
           borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(mine ? 16 : 4),
-            bottomRight: Radius.circular(mine ? 4 : 16),
+            topLeft: const Radius.circular(AppRadius.bubble),
+            topRight: const Radius.circular(AppRadius.bubble),
+            bottomLeft: Radius.circular(
+              mine ? AppRadius.bubble : AppRadius.bubbleTail,
+            ),
+            bottomRight: Radius.circular(
+              mine ? AppRadius.bubbleTail : AppRadius.bubble,
+            ),
           ),
         ),
         child: Column(

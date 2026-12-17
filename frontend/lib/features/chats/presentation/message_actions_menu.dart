@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:university_messenger/features/chats/presentation/message_receipts.dart';
 import 'package:flutter/rendering.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 /// A sharp, pixel-exact copy of the tapped bubble.
 ///
@@ -496,7 +497,7 @@ class _MessageMenuLayerState extends State<_MessageMenuLayer> {
                     color: surface,
                     elevation: 8,
                     shadowColor: Colors.black54,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(AppRadius.surface),
                     clipBehavior: Clip.antiAlias,
                     child: AnimatedSize(
                       duration: const Duration(milliseconds: 200),

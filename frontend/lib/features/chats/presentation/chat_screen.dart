@@ -31,6 +31,7 @@ import 'package:university_messenger/features/communities/data/community_api.dar
 import 'package:university_messenger/features/people/profile_screen.dart';
 import 'package:university_messenger/features/reports/reports.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
   const ChatScreen({
@@ -1625,10 +1626,10 @@ class _PinnedMessagesPage extends ConsumerWidget {
                         decoration: BoxDecoration(
                           color: scheme.surfaceContainerHigh,
                           borderRadius: const BorderRadiusDirectional.only(
-                            topStart: Radius.circular(16),
-                            topEnd: Radius.circular(16),
-                            bottomStart: Radius.circular(5),
-                            bottomEnd: Radius.circular(16),
+                            topStart: Radius.circular(AppRadius.bubble),
+                            topEnd: Radius.circular(AppRadius.bubble),
+                            bottomStart: Radius.circular(AppRadius.bubbleTail),
+                            bottomEnd: Radius.circular(AppRadius.bubble),
                           ),
                           border: Border.all(
                             color: scheme.outlineVariant.withValues(alpha: 0.7),
@@ -1796,7 +1797,7 @@ class _DateSeparator extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
         decoration: BoxDecoration(
           color: Theme.of(context).colorScheme.surface.withValues(alpha: 0.92),
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.control),
         ),
         child: Text(label, style: Theme.of(context).textTheme.labelSmall),
       ),
@@ -1853,10 +1854,14 @@ class _MessageBubble extends StatelessWidget {
     final sent = message.delivery == MessageDelivery.sent;
     final bubbleColor = ChatBackdrop.bubbleColor(context, mine: mine);
     final radius = BorderRadius.only(
-      topLeft: const Radius.circular(16),
-      topRight: const Radius.circular(16),
-      bottomLeft: Radius.circular(mine ? 16 : 4),
-      bottomRight: Radius.circular(mine ? 4 : 16),
+      topLeft: const Radius.circular(AppRadius.bubble),
+      topRight: const Radius.circular(AppRadius.bubble),
+      bottomLeft: Radius.circular(
+        mine ? AppRadius.bubble : AppRadius.bubbleTail,
+      ),
+      bottomRight: Radius.circular(
+        mine ? AppRadius.bubbleTail : AppRadius.bubble,
+      ),
     );
     final hasText = body != null && body.isNotEmpty;
     final bodyDirection = hasText ? _textDirection(body) : TextDirection.ltr;
@@ -2336,9 +2341,9 @@ class _ReactionPill extends StatelessWidget {
       excludeSemantics: true,
       child: Material(
         color: mine ? scheme.primary : scheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(AppRadius.control),
         child: InkWell(
-          borderRadius: BorderRadius.circular(12),
+          borderRadius: BorderRadius.circular(AppRadius.control),
           onTap: onTap,
           child: Padding(
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),

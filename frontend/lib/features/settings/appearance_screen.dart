@@ -11,6 +11,7 @@ import 'package:university_messenger/core/widgets/inline_error.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 class AppearanceScreen extends ConsumerStatefulWidget {
   const AppearanceScreen({super.key});
@@ -361,10 +362,14 @@ class _ChatPreview extends StatelessWidget {
         decoration: BoxDecoration(
           color: ChatBackdrop.bubbleColor(context, mine: mine),
           borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(mine ? 16 : 4),
-            bottomRight: Radius.circular(mine ? 4 : 16),
+            topLeft: const Radius.circular(AppRadius.bubble),
+            topRight: const Radius.circular(AppRadius.bubble),
+            bottomLeft: Radius.circular(
+        mine ? AppRadius.bubble : AppRadius.bubbleTail,
+      ),
+            bottomRight: Radius.circular(
+        mine ? AppRadius.bubbleTail : AppRadius.bubble,
+      ),
           ),
         ),
         child: Text(

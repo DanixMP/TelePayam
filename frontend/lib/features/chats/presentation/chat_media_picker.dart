@@ -13,6 +13,7 @@ import 'package:university_messenger/features/chats/chat_strings.dart';
 import 'package:university_messenger/features/chats/domain/chat_models.dart';
 import 'package:university_messenger/features/chats/domain/chat_repository.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 sealed class ChatPick {
   const ChatPick();
@@ -242,7 +243,7 @@ class _AttachTile extends StatelessWidget {
         excludeSemantics: true,
         onTap: onPressed,
         child: InkWell(
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(AppRadius.control),
           onTap: onPressed,
           child: Opacity(
             opacity: enabled ? 1 : .5,
@@ -426,7 +427,7 @@ class _PanelTabButton extends StatelessWidget {
               color: selected
                   ? scheme.primary.withValues(alpha: .14)
                   : Colors.transparent,
-              borderRadius: BorderRadius.circular(20),
+              borderRadius: BorderRadius.circular(AppRadius.surface),
             ),
             child: Icon(
               icon,
@@ -857,7 +858,7 @@ class _MediaTile extends StatelessWidget {
       ),
       onPressed: onSend,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(AppRadius.control),
         child: SizedBox.expand(
           child: MediaThumbnail(mediaId, fit: fit, decodeErrorIcon: errorIcon),
         ),

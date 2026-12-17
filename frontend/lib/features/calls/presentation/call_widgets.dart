@@ -9,6 +9,7 @@ import 'package:university_messenger/features/calls/domain/call_models.dart';
 import 'package:university_messenger/features/calls/presentation/call_controller.dart';
 import 'package:university_messenger/features/calls/presentation/call_strings.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 void closeCallScreen(BuildContext context, VoidCallback? onClosed) {
   if (onClosed != null) {
@@ -323,13 +324,13 @@ class _VideoStage extends StatelessWidget {
                     color: Theme.of(context)
                         .colorScheme
                         .surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(AppRadius.surface),
                     border: Border.all(
                       color: Theme.of(context).colorScheme.outlineVariant,
                     ),
                   ),
                   child: ClipRRect(
-                    borderRadius: BorderRadius.circular(15),
+                    borderRadius: BorderRadius.circular(AppRadius.control),
                     child: media.buildVideoView(
                       local: true,
                       placeholder: const Center(

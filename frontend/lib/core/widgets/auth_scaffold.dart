@@ -6,6 +6,7 @@ import 'package:university_messenger/app/theme/auth_theme.dart';
 import 'package:university_messenger/core/widgets/messenger_mark.dart';
 import 'package:university_messenger/core/widgets/verification_thread.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 /// Shell for session restoration and account-status routes.
 ///
@@ -537,7 +538,7 @@ class _ChatHeroState extends State<_ChatHero>
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppRadius.surface),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
               ),
               child: Padding(
