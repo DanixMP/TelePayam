@@ -1460,6 +1460,60 @@ abstract class AppLocalizations {
   /// **'Appearance'**
   String get appearance;
 
+  /// No description provided for @experiments.
+  ///
+  /// In en, this message translates to:
+  /// **'Experiments'**
+  String get experiments;
+
+  /// No description provided for @experimentsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Experimental features that are still in development. They may change or be removed at any time.'**
+  String get experimentsDescription;
+
+  /// No description provided for @curvedNavigationBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Curved navigation bar'**
+  String get curvedNavigationBar;
+
+  /// No description provided for @curvedNavigationBarDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaces the default navigation island with a curved bottom bar.'**
+  String get curvedNavigationBarDescription;
+
+  /// No description provided for @sendMessageAnimation.
+  ///
+  /// In en, this message translates to:
+  /// **'Message send animation'**
+  String get sendMessageAnimation;
+
+  /// No description provided for @sendMessageAnimationDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A bubble flies from the composer to the sent message area when you send a message.'**
+  String get sendMessageAnimationDescription;
+
+  /// No description provided for @sendAnimationOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get sendAnimationOff;
+
+  /// No description provided for @sendAnimationFromButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Style 1 · from the send button'**
+  String get sendAnimationFromButton;
+
+  /// No description provided for @sendAnimationFromBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Style 2 · from the chat bar, changing color'**
+  String get sendAnimationFromBar;
+
   /// No description provided for @colorThemes.
   ///
   /// In en, this message translates to:

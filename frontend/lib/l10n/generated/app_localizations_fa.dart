@@ -810,6 +810,36 @@ class AppLocalizationsFa extends AppLocalizations {
   String get appearance => 'ظاهر';
 
   @override
+  String get experiments => 'آزمایش‌ها';
+
+  @override
+  String get experimentsDescription =>
+      'ویژگی‌های آزمایشی که هنوز در حال توسعه هستند. ممکن است تغییر کنند یا حذف شوند.';
+
+  @override
+  String get curvedNavigationBar => 'نوار ناوبری منحنی';
+
+  @override
+  String get curvedNavigationBarDescription =>
+      'نوار ناوبری پیش‌فرض را با یک نوار منحنی در پایین صفحه جایگزین می‌کند.';
+
+  @override
+  String get sendMessageAnimation => 'انیمیشن ارسال پیام';
+
+  @override
+  String get sendMessageAnimationDescription =>
+      'هنگام ارسال پیام، حبابی از کادر نوشتن به محل ارسال پیام حرکت می‌کند.';
+
+  @override
+  String get sendAnimationOff => 'خاموش';
+
+  @override
+  String get sendAnimationFromButton => 'سبک ۱ · از دکمه ارسال';
+
+  @override
+  String get sendAnimationFromBar => 'سبک ۲ · از نوار چت با تغییر رنگ';
+
+  @override
   String get colorThemes => 'تم‌های رنگی';
 
   @override

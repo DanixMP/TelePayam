@@ -30,6 +30,7 @@ import 'package:university_messenger/features/registration/presentation/student_
 import 'package:university_messenger/features/reports/reports.dart';
 import 'package:university_messenger/features/services/services.dart';
 import 'package:university_messenger/features/settings/appearance_screen.dart';
+import 'package:university_messenger/features/settings/experiments_screen.dart';
 import 'package:university_messenger/features/settings/privacy_screen.dart';
 import 'package:university_messenger/features/settings/settings_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
@@ -147,6 +148,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (_, _) => const AppearanceScreen(),
               ),
               GoRoute(
+                path: ExperimentsScreen.segment,
+                builder: (_, _) => const ExperimentsScreen(),
+              ),
+              GoRoute(
                 path: PrivacyScreen.segment,
                 builder: (_, _) => const PrivacyScreen(),
               ),
@@ -256,7 +261,11 @@ final routerProvider = Provider<GoRouter>((ref) {
 });
 
 String? _redirect(AuthState auth, String path, bool? introductionSeen) {
-  if (path == SettingsScreen.path || path == AppearanceScreen.path) return null;
+  if (path == SettingsScreen.path ||
+      path == AppearanceScreen.path ||
+      path == ExperimentsScreen.path) {
+    return null;
+  }
   switch (auth.stage) {
     case AuthFlowStage.booting:
       return path == '/splash' ? null : '/splash';

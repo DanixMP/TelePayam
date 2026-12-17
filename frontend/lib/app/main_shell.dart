@@ -1,5 +1,6 @@
 import 'dart:ui' show ImageFilter, SemanticsRole;
 
+import 'package:curved_navigation_bar/curved_navigation_bar.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -7,6 +8,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
+import 'package:university_messenger/core/widgets/swm_icon.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/calls/calls_feature.dart';
 import 'package:university_messenger/features/people/profile_screen.dart';
@@ -37,34 +39,34 @@ class MainShell extends ConsumerWidget {
       (
         path: '/home',
         label: l10n.chats,
-        icon: Icons.chat_bubble_outline_rounded,
-        selectedIcon: Icons.chat_bubble_rounded,
+        icon: 'message-circle',
+        selectedIcon: 'message-circle-dots',
       ),
       if (role?.canChat == true)
         (
           path: '/home/find',
           label: l10n.contacts,
-          icon: Icons.contacts_outlined,
-          selectedIcon: Icons.contacts_rounded,
+          icon: 'users',
+          selectedIcon: 'users-more',
         ),
       if (role?.canUseUniversityServices == true)
         (
           path: ServiceRoutes.root,
           label: l10n.universityServices,
-          icon: Icons.account_balance_outlined,
-          selectedIcon: Icons.account_balance_rounded,
+          icon: 'grid-4',
+          selectedIcon: 'grid-4',
         ),
       (
         path: SettingsScreen.path,
         label: l10n.settings,
-        icon: Icons.settings_outlined,
-        selectedIcon: Icons.settings_rounded,
+        icon: 'settings',
+        selectedIcon: 'settings',
       ),
       (
         path: ProfileScreen.path,
         label: l10n.profile,
-        icon: Icons.account_circle_outlined,
-        selectedIcon: Icons.account_circle_rounded,
+        icon: 'user-1',
+        selectedIcon: 'user-2',
       ),
     ];
     final selectedIndex = destinations.indexWhere(
@@ -72,6 +74,11 @@ class MainShell extends ConsumerWidget {
     );
     final active = account?.status == AccountStatus.active;
     final keyboardVisible = MediaQuery.viewInsetsOf(context).bottom != 0;
+    final curvedNavigation = ref.watch(
+      settingsControllerProvider.select(
+        (settings) => settings.curvedNavigation,
+      ),
+    );
     final showNavigation =
         selectedIndex >= 0 &&
         active &&
@@ -105,10 +112,15 @@ class MainShell extends ConsumerWidget {
                     hasNavigation: showNavigation,
                   ),
                 if (showNavigation)
-                  _NavigationIsland(
-                    destinations: destinations,
-                    selectedIndex: selectedIndex,
-                  ),
+                  curvedNavigation
+                      ? _CurvedNavigation(
+                          destinations: destinations,
+                          selectedIndex: selectedIndex,
+                        )
+                      : _NavigationIsland(
+                          destinations: destinations,
+                          selectedIndex: selectedIndex,
+                        ),
               ],
             )
           : null,
@@ -167,9 +179,61 @@ class _CallBanner extends StatelessWidget {
 typedef _NavigationDestination = ({
   String path,
   String label,
-  IconData icon,
-  IconData selectedIcon,
+  String icon,
+  String selectedIcon,
 });
+
+class _CurvedNavigation extends StatelessWidget {
+  const _CurvedNavigation({
+    required this.destinations,
+    required this.selectedIndex,
+  });
+
+  final List<_NavigationDestination> destinations;
+  final int selectedIndex;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = colors.brightness == Brightness.dark;
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return SafeArea(
+      top: false,
+      child: CurvedNavigationBar(
+        index: selectedIndex,
+        height: 60,
+        backgroundColor: Colors.transparent,
+        color: colors.surfaceContainerLow.withValues(
+          alpha: isDark ? 0.55 : 0.7,
+        ),
+        buttonBackgroundColor: Color.alphaBlend(
+          colors.primary.withValues(alpha: isDark ? 0.32 : 0.18),
+          colors.surfaceContainerLow,
+        ).withValues(alpha: 0.9),
+        animationDuration: reduceMotion
+            ? Duration.zero
+            : const Duration(milliseconds: 450),
+        animationCurve: Curves.easeInOutCubic,
+        items: [
+          for (var index = 0; index < destinations.length; index++)
+            Tooltip(
+              message: destinations[index].label,
+              child: SwmIcon(
+                selectedIndex == index
+                    ? destinations[index].selectedIcon
+                    : destinations[index].icon,
+                size: 24,
+                color: selectedIndex == index
+                    ? colors.primary
+                    : colors.onSurfaceVariant,
+              ),
+            ),
+        ],
+        onTap: (index) => context.go(destinations[index].path),
+      ),
+    );
+  }
+}
 
 class _NavigationIsland extends StatelessWidget {
   const _NavigationIsland({
@@ -334,11 +398,12 @@ class _NavigationItemState extends State<_NavigationItem> {
                     duration: duration,
                     curve: Curves.easeOutCubic,
                     scale: _hovered ? 1.12 : 1,
-                    child: Icon(
+                    child: SwmIcon(
                       widget.selected
                           ? destination.selectedIcon
                           : destination.icon,
                       size: 24,
+                      color: foreground,
                     ),
                   ),
                   style:

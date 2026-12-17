@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/config/app_config.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/inline_error.dart';
@@ -10,6 +11,7 @@ import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/reports/reports.dart';
 import 'package:university_messenger/features/settings/appearance_screen.dart';
+import 'package:university_messenger/features/settings/experiments_screen.dart';
 import 'package:university_messenger/features/settings/privacy_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
@@ -25,6 +27,7 @@ class SettingsScreen extends ConsumerStatefulWidget {
 class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _saving = false;
   bool _saveFailed = false;
+  bool _experimentsVisible = false;
 
   Future<void> _save(Future<void> Function() update) async {
     if (_saving) return;
@@ -150,6 +153,43 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                                 context.push(ModeratorQueueScreen.path),
                           ),
                       ],
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 32),
+                Center(
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onLongPress: () =>
+                        setState(() => _experimentsVisible = true),
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 16,
+                        vertical: 8,
+                      ),
+                      child: Text(
+                        '${l10n.authBrandName} v${AppConfig.appVersion}',
+                        style: textTheme.bodySmall?.copyWith(
+                          color: Theme.of(
+                            context,
+                          ).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (_experimentsVisible) ...[
+                  const SizedBox(height: 12),
+                  shadcn.Card(
+                    theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
+                    child: AppActionRow(
+                      leading: const Icon(
+                        shadcn.LucideIcons.flaskConical,
+                        size: 20,
+                      ),
+                      title: Text(l10n.experiments),
+                      trailing: const _SettingsArrow(),
+                      onPressed: () => context.push(ExperimentsScreen.path),
                     ),
                   ),
                 ],

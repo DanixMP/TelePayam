@@ -853,6 +853,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appearance => 'Appearance';
 
   @override
+  String get experiments => 'Experiments';
+
+  @override
+  String get experimentsDescription =>
+      'Experimental features that are still in development. They may change or be removed at any time.';
+
+  @override
+  String get curvedNavigationBar => 'Curved navigation bar';
+
+  @override
+  String get curvedNavigationBarDescription =>
+      'Replaces the default navigation island with a curved bottom bar.';
+
+  @override
+  String get sendMessageAnimation => 'Message send animation';
+
+  @override
+  String get sendMessageAnimationDescription =>
+      'A bubble flies from the composer to the sent message area when you send a message.';
+
+  @override
+  String get sendAnimationOff => 'Off';
+
+  @override
+  String get sendAnimationFromButton => 'Style 1 · from the send button';
+
+  @override
+  String get sendAnimationFromBar =>
+      'Style 2 · from the chat bar, changing color';
+
+  @override
   String get colorThemes => 'Color themes';
 
   @override

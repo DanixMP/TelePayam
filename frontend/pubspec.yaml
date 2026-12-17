@@ -12,6 +12,7 @@ dependencies:
     sdk: flutter
   flutter_localizations:
     sdk: flutter
+  curved_navigation_bar: ^1.0.6
   dio: ^5.11.1
   drift: 2.31.0
   flutter_riverpod: 2.6.1
@@ -30,6 +31,7 @@ dependencies:
   video_player_win: ^3.3.2
   open_filex: ^4.7.0
   pinput: 5.0.1
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   flutter_test:
@@ -44,6 +46,9 @@ flutter:
   assets:
     - assets/fonts/OFL.txt
     - assets/Logo.png
+    - assets/icons/swm/broken/
+    - assets/icons/swm/curved/
+    - assets/icons/swm/outline/
   fonts:
     - family: Vazirmatn
       fonts:

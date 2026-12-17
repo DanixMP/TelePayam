@@ -38,6 +38,24 @@ class MemoryAppSettingsStore implements AppSettingsStore {
   Future<void> write(String key, String value) async => _values[key] = value;
 }
 
+/// Experimental message-send animation variants.
+enum SendAnimationStyle {
+  off('off'),
+  fromButton('button'),
+  fromBar('bar');
+
+  const SendAnimationStyle(this.storedValue);
+
+  final String storedValue;
+
+  /// Also understands the `true`/`false` values of the first iteration.
+  static SendAnimationStyle fromStored(String? value) => switch (value) {
+    'button' || 'true' => fromButton,
+    'bar' => fromBar,
+    _ => off,
+  };
+}
+
 class SettingsController extends ChangeNotifier {
   SettingsController({required AppSettingsStore store}) : _store = store {
     _initialLoad = _load();
@@ -48,6 +66,8 @@ class SettingsController extends ChangeNotifier {
   static const paletteKey = 'settings.palette';
   static const chatBackgroundKey = 'settings.chat_background';
   static const introductionSeenKey = 'settings.introduction_seen';
+  static const curvedNavigationKey = 'settings.experiments.curved_navigation';
+  static const sendAnimationKey = 'settings.experiments.send_animation';
 
   final AppSettingsStore _store;
   late final Future<void> _initialLoad;
@@ -56,6 +76,8 @@ class SettingsController extends ChangeNotifier {
   ThemeMode _themeMode = ThemeMode.system;
   ThemePreset _themePreset = ThemePreset.classic;
   ChatBackground _chatBackground = ChatBackground.plain;
+  bool _curvedNavigation = false;
+  SendAnimationStyle _sendAnimationStyle = SendAnimationStyle.off;
   bool? _introductionSeen;
   bool _disposed = false;
 
@@ -69,16 +91,35 @@ class SettingsController extends ChangeNotifier {
   };
   ChatBackground get chatBackground => _chatBackground;
 
+  /// Experimental: replaces the default navigation island with a curved bar.
+  bool get curvedNavigation => _curvedNavigation;
+
+  /// Experimental: animates a bubble from the composer to the message list.
+  bool get sendAnimation => _sendAnimationStyle != SendAnimationStyle.off;
+
+  /// Experimental: which send animation to play.
+  SendAnimationStyle get sendAnimationStyle => _sendAnimationStyle;
+
   /// Null until the stored preference has been loaded.
   bool? get introductionSeen => _introductionSeen;
 
   Future<void> _load() async {
-    final (locale, theme, palette, chatBackground, introductionSeen) = await (
+    final (
+      locale,
+      theme,
+      palette,
+      chatBackground,
+      introductionSeen,
+      curvedNavigation,
+      sendAnimation,
+    ) = await (
       _read(localeKey),
       _read(themeKey),
       _read(paletteKey),
       _read(chatBackgroundKey),
       _read(introductionSeenKey),
+      _read(curvedNavigationKey),
+      _read(sendAnimationKey),
     ).wait;
     if (_disposed) return;
     _locale = AppLocalizations.supportedLocales.firstWhere(
@@ -98,6 +139,8 @@ class SettingsController extends ChangeNotifier {
       orElse: () => ChatBackground.plain,
     );
     _introductionSeen ??= introductionSeen == 'true';
+    _curvedNavigation = curvedNavigation == 'true';
+    _sendAnimationStyle = SendAnimationStyle.fromStored(sendAnimation);
     notifyListeners();
   }
 
@@ -126,6 +169,18 @@ class SettingsController extends ChangeNotifier {
     chatBackgroundKey,
     background.name,
     () => _chatBackground = background,
+  );
+
+  Future<void> setCurvedNavigation(bool enabled) => _save(
+    curvedNavigationKey,
+    enabled ? 'true' : 'false',
+    () => _curvedNavigation = enabled,
+  );
+
+  Future<void> setSendAnimationStyle(SendAnimationStyle style) => _save(
+    sendAnimationKey,
+    style.storedValue,
+    () => _sendAnimationStyle = style,
   );
 
   void markIntroductionSeen() {
