@@ -16,11 +16,97 @@ import 'package:university_messenger/core/widgets/chat_backdrop.dart';
 import 'package:university_messenger/features/auth/data/account_cache.dart';
 import 'package:university_messenger/features/auth/data/demo_auth_repository.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
+import 'package:university_messenger/features/chats/presentation/send_transition.dart';
 import 'package:university_messenger/features/registration/presentation/professor_profile_screen.dart';
 import 'package:university_messenger/features/settings/appearance_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
 void main() {
+  testWidgets('carousel browses without applying until a card is selected', (
+    tester,
+  ) async {
+    tester.view
+      ..devicePixelRatio = 1
+      ..physicalSize = const Size(390, 844);
+    addTearDown(tester.view.reset);
+    final store = MemoryAppSettingsStore({SettingsController.localeKey: 'en'});
+    await _openApp(tester, store);
+    GoRouter.of(tester.element(find.text('Continue')))
+        .go('/settings/appearance');
+    await tester.pumpAndSettle();
+    final classic = find.text('Classic');
+    final start = tester.getCenter(classic);
+    await tester.tap(find.byTooltip('Next theme'));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(classic).dx, lessThan(start.dx));
+    expect(await store.read(SettingsController.paletteKey), isNull);
+    await tester.drag(find.text('Iris'), const Offset(180, 0));
+    await tester.pumpAndSettle();
+    expect(tester.getCenter(classic).dx, closeTo(start.dx, 1));
+    await tester.tap(find.text('Iris'));
+    await tester.pumpAndSettle();
+    expect(await store.read(SettingsController.paletteKey), 'iris');
+    await _tapText(tester, 'Stars');
+    expect(await store.read(SettingsController.chatBackgroundKey), 'stars');
+  });
+
+  testWidgets('send choices save and replay the same transition as chat', (
+    tester,
+  ) async {
+    final store = MemoryAppSettingsStore({SettingsController.localeKey: 'en'});
+    await _openApp(tester, store);
+    GoRouter.of(tester.element(find.text('Continue')))
+        .go('/settings/experiments');
+    await tester.pumpAndSettle();
+    SendTransition preview() =>
+        tester.widget<SendTransition>(find.byType(SendTransition));
+    final l10n = tester.element(find.byType(SendTransition)).l10n;
+    for (final (label, style) in [
+      (l10n.sendAnimationFromButton, SendAnimationStyle.fromButton),
+      (l10n.sendAnimationFromBar, SendAnimationStyle.fromBar),
+      (l10n.sendAnimationFromSide, SendAnimationStyle.fromSide),
+      (l10n.sendAnimationPop, SendAnimationStyle.pop),
+    ]) {
+      await _tapText(tester, label);
+      expect(preview().style, style);
+      expect(
+        SendAnimationStyle.fromStored(
+          await store.read(SettingsController.sendAnimationKey),
+        ),
+        style,
+      );
+      final replay = find.byTooltip(l10n.replaySendAnimation);
+      await tester.ensureVisible(replay);
+      await tester.pumpAndSettle();
+      await tester.tap(replay);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 75));
+      expect(preview().animation.value, inExclusiveRange(0, 1));
+      await tester.pump(const Duration(milliseconds: 155));
+      expect(preview().animation.isCompleted, isTrue);
+    }
+    tester.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pumpAndSettle();
+    await _tapText(tester, l10n.sendAnimationFromButton);
+    expect(preview().animation.isCompleted, isTrue);
+    expect(
+      tester
+          .widget<IconButton>(
+            find.byWidgetPredicate(
+              (widget) =>
+                  widget is IconButton &&
+                  widget.tooltip == l10n.replaySendAnimation,
+            ),
+          )
+          .onPressed,
+      isNull,
+    );
+    await _tapText(tester, l10n.sendAnimationOff);
+    expect(find.byType(Slider), findsNothing);
+  });
+
   testWidgets('text size previews, persists, and resets with system scaling', (
     tester,
   ) async {
@@ -41,6 +127,7 @@ void main() {
     final preview = find.text(tester.element(screen).l10n.chatPreviewIncoming);
     final slider = find.byType(Slider);
     await tester.ensureVisible(slider);
+    await tester.pumpAndSettle();
     final gesture = await tester.startGesture(tester.getCenter(slider));
     await gesture.moveTo(tester.getTopRight(slider));
     await tester.pumpAndSettle();
@@ -87,6 +174,7 @@ void main() {
     Future<void> select(String label) async {
       final choice = find.text(label);
       await tester.ensureVisible(choice);
+      await tester.pumpAndSettle();
       await tester.tap(choice);
       await tester.pumpAndSettle();
     }
@@ -375,6 +463,7 @@ Future<void> _tapText(
 }) async {
   final text = find.text(label);
   await tester.ensureVisible(text);
+  await tester.pumpAndSettle();
   await tester.tap(text);
   if (waitForRequest) await tester.pump(const Duration(milliseconds: 600));
   await tester.pumpAndSettle();

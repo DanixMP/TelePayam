@@ -889,20 +889,25 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get sendMessageAnimationDescription =>
-      'A bubble flies from the composer to the sent message area when you send a message.';
+      'Choose how outgoing messages appear in the chat.';
 
   @override
   String get sendAnimationOff => 'Off';
 
   @override
-  String get sendAnimationFromButton => 'Style 1 · from the send button';
+  String get sendAnimationFromButton => 'Launch from send button';
 
   @override
-  String get sendAnimationFromBar =>
-      'Style 2 · from the chat bar, changing color';
+  String get sendAnimationFromBar => 'Color shift from chat bar';
 
   @override
-  String get sendAnimationFromSide => 'Style 3 · swipe in from the side';
+  String get sendAnimationFromSide => 'Swipe in from the side';
+
+  @override
+  String get sendAnimationPop => 'Spring pop';
+
+  @override
+  String get replaySendAnimation => 'Replay animation';
 
   @override
   String get animationSpeed => 'Animation speed';
@@ -982,6 +987,15 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeClassic => 'Classic';
 
   @override
+  String get themeIris => 'Iris';
+
+  @override
+  String get previousTheme => 'Previous theme';
+
+  @override
+  String get nextTheme => 'Next theme';
+
+  @override
   String get themeTelegramLight => 'Telegram Light';
 
   @override
@@ -1036,6 +1050,24 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get backgroundRipples => 'Ripples';
+
+  @override
+  String get backgroundStars => 'Stars';
+
+  @override
+  String get backgroundWeave => 'Weave';
+
+  @override
+  String get backgroundPetals => 'Petals';
+
+  @override
+  String get backgroundHoneycomb => 'Honeycomb';
+
+  @override
+  String get backgroundRain => 'Rain';
+
+  @override
+  String get backgroundArches => 'Arches';
 
   @override
   String get chatPreview => 'Chat preview';

@@ -10,8 +10,10 @@ import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/core/widgets/app_dialog.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 import 'package:university_messenger/core/widgets/app_switch_row.dart';
+import 'package:university_messenger/core/widgets/chat_backdrop.dart';
 import 'package:university_messenger/core/widgets/inline_error.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
+import 'package:university_messenger/features/chats/presentation/send_transition.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
@@ -27,7 +29,30 @@ class ExperimentsScreen extends ConsumerStatefulWidget {
   ConsumerState<ExperimentsScreen> createState() => _ExperimentsScreenState();
 }
 
-class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
+class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen>
+    with SingleTickerProviderStateMixin {
+  late final _preview = AnimationController(vsync: this, value: 1);
+
+  @override
+  void dispose() {
+    _preview.dispose();
+    super.dispose();
+  }
+
+  void _replay() {
+    if (!mounted) return;
+    final settings = ref.read(settingsControllerProvider);
+    if (!settings.sendAnimation || MediaQuery.disableAnimationsOf(context)) {
+      _preview.value = 1;
+      return;
+    }
+    _preview.duration = SendTransition.duration(
+      settings.sendAnimationStyle,
+      settings.sendAnimationSpeed,
+    );
+    _preview.forward(from: 0);
+  }
+
   bool _saving = false;
   bool _saveFailed = false;
   double? _speedDraft;
@@ -193,6 +218,15 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
                         title: l10n.sendMessageAnimation,
                         description: l10n.sendMessageAnimationDescription,
                       ),
+                      _SendPreview(
+                        animation: _preview,
+                        style: settings.sendAnimationStyle,
+                        onReplay:
+                            settings.sendAnimation &&
+                                !MediaQuery.disableAnimationsOf(context)
+                            ? _replay
+                            : null,
+                      ),
                       for (final (style, label) in [
                         (SendAnimationStyle.off, l10n.sendAnimationOff),
                         (
@@ -204,6 +238,7 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
                           SendAnimationStyle.fromSide,
                           l10n.sendAnimationFromSide,
                         ),
+                        (SendAnimationStyle.pop, l10n.sendAnimationPop),
                       ])
                         AppActionRow(
                           title: Text(label),
@@ -212,7 +247,7 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
                               ? null
                               : () => _save(
                                   () => settings.setSendAnimationStyle(style),
-                                ),
+                                ).then((_) => _replay()),
                         ),
                     ],
                   ),
@@ -235,7 +270,7 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
                             children: [
                               Expanded(child: Text(l10n.animationSpeed)),
                               Text(
-                                '${speed.toStringAsFixed(1)}×',
+                                '$speed×',
                                 style: theme.textTheme.labelLarge?.copyWith(
                                   color: theme.colorScheme.primary,
                                 ),
@@ -250,9 +285,13 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
                           divisions: 6,
                           onChanged: (value) =>
                               setState(() => _speedDraft = value),
-                          onChangeEnd: (value) {
-                            _save(() => settings.setSendAnimationSpeed(value));
+                          onChangeEnd: (value) async {
+                            await _save(
+                              () => settings.setSendAnimationSpeed(value),
+                            );
+                            if (!mounted) return;
                             setState(() => _speedDraft = null);
+                            _replay();
                           },
                         ),
                       ],
@@ -325,6 +364,142 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen> {
                   const shadcn.LinearProgressIndicator(),
                 ],
               ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SendPreview extends StatelessWidget {
+  const _SendPreview({
+    required this.animation,
+    required this.style,
+    required this.onReplay,
+  });
+
+  final Animation<double> animation;
+  final SendAnimationStyle style;
+  final VoidCallback? onReplay;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return Padding(
+      padding: const EdgeInsets.all(8),
+      child: ClipRRect(
+        borderRadius: BorderRadius.circular(12),
+        child: ChatBackdrop(
+          child: SizedBox(
+            height: 122,
+            child: LayoutBuilder(
+              builder: (context, constraints) {
+                final width = constraints.maxWidth;
+                final button = Rect.fromLTWH(rtl ? 8 : width - 56, 66, 48, 48);
+                final field = Rect.fromLTWH(
+                  rtl ? 64 : 12,
+                  70,
+                  (width - 76).clamp(0.0, width),
+                  40,
+                );
+                final bubbleWidth = (width - 24).clamp(0.0, 136.0);
+                final end = Rect.fromLTWH(
+                  width - bubbleWidth - 12,
+                  12,
+                  bubbleWidth,
+                  42,
+                );
+                return Stack(
+                  children: [
+                    Positioned.fromRect(
+                      rect: field,
+                      child: Material(
+                        color: colors.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(20),
+                        clipBehavior: Clip.antiAlias,
+                        child: InkWell(
+                          onTap: onReplay,
+                          child: onReplay == null
+                              ? null
+                              : Center(
+                                  child: Text(
+                                    context.l10n.replaySendAnimation,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelMedium
+                                        ?.copyWith(
+                                          color: colors.onSurfaceVariant,
+                                        ),
+                                  ),
+                                ),
+                        ),
+                      ),
+                    ),
+                    Positioned.fromRect(
+                      rect: button,
+                      child: IconButton.filled(
+                        tooltip: context.l10n.replaySendAnimation,
+                        onPressed: onReplay,
+                        icon: AppIcon(
+                          Icons.send_rounded,
+                          size: 20,
+                          color: onReplay == null
+                              ? colors.onSurfaceVariant
+                              : colors.onPrimary,
+                        ),
+                      ),
+                    ),
+                    IgnorePointer(
+                      child: Stack(
+                        fit: StackFit.expand,
+                        children: [
+                          SendTransition(
+                            style: style,
+                            animation: animation,
+                            target: end,
+                            field: field,
+                            fieldColor: colors.surfaceContainerHigh,
+                            button: button,
+                            rightEdge: width,
+                            child: Container(
+                              decoration: BoxDecoration(
+                                color: ChatBackdrop.bubbleColor(
+                                  context,
+                                  mine: true,
+                                ),
+                                borderRadius: BorderRadius.circular(18)
+                                    .copyWith(
+                                      bottomRight: const Radius.circular(4),
+                                    ),
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 6,
+                              ),
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  context.l10n.chatPreviewOutgoing,
+                                  style: TextStyle(
+                                    color: ChatBackdrop.bubbleForeground(
+                                      context,
+                                      mine: true,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                );
+              },
             ),
           ),
         ),

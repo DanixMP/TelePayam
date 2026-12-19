@@ -16,6 +16,7 @@ import 'package:university_messenger/core/widgets/app_icon.dart';
 import 'package:university_messenger/core/widgets/chat_backdrop.dart';
 import 'package:university_messenger/core/widgets/inline_error.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
+import 'package:university_messenger/features/settings/theme_carousel.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
@@ -145,41 +146,25 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
         ],
       ),
     );
-    final palettes = _AppearanceSection(
-      title: l10n.colorThemes,
-      child: _ChoiceGrid(
-        minWidth: 144,
-        children: [
-          for (final preset in ThemePreset.values)
-            _AppearanceChoice(
-              selected: preset == settings.themePreset,
-              label: themePresetLabel(l10n, preset),
-              onPressed: () => _save(() {
-                if (preset == ThemePreset.custom &&
-                    settings.customTheme == null) {
-                  // Picking Custom before tuning any color starts from the
-                  // currently active theme so the switch is never a no-op.
-                  final current = AppTheme.design(
-                    settings.themePreset,
-                    brightness,
-                    custom: settings.customTheme,
-                  ).colorScheme;
-                  return settings.setCustomThemePalette(
-                    CustomThemePalette.fromScheme(current),
-                  );
-                }
-                return settings.setThemePreset(preset);
-              }),
-              sample: _PaletteSwatch(
-                colors: AppTheme.design(
-                  preset,
-                  brightness,
-                  custom: settings.customTheme,
-                ).colorScheme,
-              ),
-            ),
-        ],
+    final palettes = ThemeCarousel(
+      selected: settings.themePreset,
+      label: (preset) => themePresetLabel(l10n, preset),
+      theme: (preset) => AppTheme.material(
+        preset == ThemePreset.custom && settings.customTheme == null
+            ? settings.themePreset
+            : preset,
+        brightness,
+        custom: settings.customTheme,
       ),
+      onSelected: (preset) => _save(() {
+        if (preset == ThemePreset.custom && settings.customTheme == null) {
+          final current = AppTheme.design(settings.themePreset, brightness);
+          return settings.setCustomThemePalette(
+            CustomThemePalette.fromScheme(current.colorScheme),
+          );
+        }
+        return settings.setThemePreset(preset);
+      }),
     );
     final backgrounds = _AppearanceSection(
       title: l10n.chatBackground,
@@ -193,6 +178,12 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
                 ChatBackground.plain => l10n.backgroundPlain,
                 ChatBackground.dots => l10n.backgroundDots,
                 ChatBackground.ripples => l10n.backgroundRipples,
+                ChatBackground.stars => l10n.backgroundStars,
+                ChatBackground.weave => l10n.backgroundWeave,
+                ChatBackground.petals => l10n.backgroundPetals,
+                ChatBackground.honeycomb => l10n.backgroundHoneycomb,
+                ChatBackground.rain => l10n.backgroundRain,
+                ChatBackground.arches => l10n.backgroundArches,
               },
               onPressed: () =>
                   _save(() => settings.setChatBackground(background)),
@@ -200,7 +191,7 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
                 borderRadius: BorderRadius.circular(6),
                 child: ChatBackdrop(
                   background: background,
-                  child: const SizedBox(width: double.infinity, height: 28),
+                  child: const SizedBox(width: double.infinity, height: 52),
                 ),
               ),
             ),
@@ -279,14 +270,14 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
                           Expanded(
                             child: Column(
                               spacing: 24,
-                              children: [preview, textSize, fonts, backgrounds],
+                              children: [preview, textSize, fonts],
                             ),
                           ),
                           Expanded(
                             flex: 2,
                             child: Column(
                               spacing: 24,
-                              children: [palettes, displayMode],
+                              children: [palettes, backgrounds, displayMode],
                             ),
                           ),
                         ],
@@ -296,10 +287,10 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
                         spacing: 24,
                         children: [
                           preview,
-                          textSize,
-                          fonts,
                           palettes,
                           backgrounds,
+                          textSize,
+                          fonts,
                           displayMode,
                         ],
                       ),
@@ -317,6 +308,7 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
 String themePresetLabel(AppLocalizations l10n, ThemePreset preset) =>
     switch (preset) {
       ThemePreset.classic => l10n.themeClassic,
+      ThemePreset.iris => l10n.themeIris,
       ThemePreset.telegramLight => l10n.themeTelegramLight,
       ThemePreset.telegramDark => l10n.themeTelegramDark,
       ThemePreset.oledDark => l10n.themeOledDark,
@@ -394,9 +386,11 @@ class _AppearanceChoice extends StatelessWidget {
     return Semantics(
       selected: selected,
       child: shadcn.Button(
-        style: selected
-            ? const shadcn.ButtonStyle.secondary()
-            : const shadcn.ButtonStyle.outline(),
+        style:
+            (selected
+                    ? const shadcn.ButtonStyle.secondary()
+                    : const shadcn.ButtonStyle.outline())
+                .withPadding(padding: const EdgeInsets.all(8)),
         onPressed: onPressed,
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -407,7 +401,12 @@ class _AppearanceChoice extends StatelessWidget {
             Row(
               spacing: 4,
               children: [
-                Expanded(child: Text(label)),
+                Expanded(
+                  child: Text(
+                    label,
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                ),
                 AppIcon(
                   selected
                       ? shadcn.LucideIcons.circleCheck
@@ -422,47 +421,6 @@ class _AppearanceChoice extends StatelessWidget {
       ),
     );
   }
-}
-
-class _PaletteSwatch extends StatelessWidget {
-  const _PaletteSwatch({required this.colors});
-
-  final shadcn.ColorScheme colors;
-
-  @override
-  Widget build(BuildContext context) => Container(
-    height: 28,
-    clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(6),
-      border: Border.all(color: colors.border),
-    ),
-    child: Row(
-      children: [
-        Expanded(
-          flex: 5,
-          child: ColoredBox(
-            color: colors.background,
-            child: const SizedBox.expand(),
-          ),
-        ),
-        Expanded(
-          flex: 3,
-          child: ColoredBox(
-            color: colors.accent,
-            child: const SizedBox.expand(),
-          ),
-        ),
-        Expanded(
-          flex: 2,
-          child: ColoredBox(
-            color: colors.primary,
-            child: const SizedBox.expand(),
-          ),
-        ),
-      ],
-    ),
-  );
 }
 
 class _ChatPreview extends StatelessWidget {

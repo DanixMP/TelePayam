@@ -9,7 +9,6 @@ import 'package:university_messenger/app/theme/theme_preset.dart';
 class AppTheme {
   const AppTheme._();
 
-  static const _blue = Color(0xFF3390EC);
   static const _navy = Color(0xFF153B61);
   static const _controlRadius = AppRadius.control;
   static shadcn.Typography _typography(AppFont font) => shadcn.Typography.geist(
@@ -44,16 +43,14 @@ class AppTheme {
       return designCustom(
         custom ??
             CustomThemePalette.fromScheme(
-              _classic(preset.fixedBrightness ?? brightness),
+              _paletteFor(ThemePreset.classic, brightness).toScheme(brightness),
             ),
         font: font,
       );
     }
     final resolved = preset.fixedBrightness ?? brightness;
     return _designs.putIfAbsent((preset, resolved, font), () {
-      final colors = preset == ThemePreset.classic
-          ? _classic(resolved)
-          : _paletteFor(preset, resolved).toScheme(resolved);
+      final colors = _paletteFor(preset, resolved).toScheme(resolved);
       return shadcn.ThemeData(
         colorScheme: colors,
         radius: _controlRadius / 12, // shadcn's medium radius uses a 12dp base.
@@ -72,7 +69,7 @@ class AppTheme {
       return materialCustom(
         custom ??
             CustomThemePalette.fromScheme(
-              _classic(preset.fixedBrightness ?? brightness),
+              _paletteFor(ThemePreset.classic, brightness).toScheme(brightness),
             ),
         font: font,
       );
@@ -126,38 +123,6 @@ class AppTheme {
     AppFont font = AppFont.vazirmatn,
   }) => _material(designCustom(palette, font: font), ThemePreset.custom);
 
-  static shadcn.ColorScheme _classic(Brightness brightness) {
-    final isDark = brightness == Brightness.dark;
-    final base = isDark
-        ? shadcn.ColorSchemes.darkSlate
-        : shadcn.ColorSchemes.lightSlate;
-    final primary = isDark ? const Color(0xFF6AB2F2) : _blue;
-    final card = isDark ? const Color(0xFF17212B) : Colors.white;
-    final muted = isDark ? const Color(0xFF1F2B37) : const Color(0xFFF1F3F4);
-    final border = isDark ? const Color(0xFF0B121A) : const Color(0xFFE7E8EC);
-    final accent = isDark ? const Color(0xFF1C2A3A) : const Color(0xFFE8F2FD);
-    final accentForeground = isDark ? const Color(0xFFCBE5FA) : _navy;
-
-    return base.copyWith(
-      background: () => isDark ? const Color(0xFF0E1621) : Colors.white,
-      card: () => card,
-      popover: () => card,
-      primary: () => primary,
-      primaryForeground: () => isDark ? const Color(0xFF0E1621) : Colors.white,
-      secondary: () => muted,
-      muted: () => muted,
-      mutedForeground: () =>
-          isDark ? const Color(0xFF708499) : const Color(0xFF707579),
-      accent: () => accent,
-      accentForeground: () => accentForeground,
-      destructive: () => _destructive(isDark),
-      destructiveForeground: () => _onDestructive(isDark),
-      border: () => border,
-      input: () => border,
-      ring: () => primary,
-    );
-  }
-
   // Native navigation, pickers and scrolling chrome share the shadcn palette.
   static ThemeData _material(shadcn.ThemeData design, ThemePreset preset) {
     final colors = design.colorScheme;
@@ -166,21 +131,16 @@ class AppTheme {
     final classic = preset == ThemePreset.classic;
     final custom = preset == ThemePreset.custom;
     final controlRadius = design.borderRadiusMd;
-    final seedColor = switch (preset) {
-      ThemePreset.classic => _blue,
-      ThemePreset.custom => colors.primary,
-      _ => _paletteFor(preset, Brightness.light).primary,
-    };
     final seed = ColorScheme.fromSeed(
-      seedColor: seedColor,
+      seedColor: colors.primary,
       brightness: brightness,
       surface: colors.background,
     );
     final scheme = seed.copyWith(
       primary: colors.primary,
       onPrimary: colors.primaryForeground,
-      primaryContainer: classic ? null : colors.accent,
-      onPrimaryContainer: classic ? null : colors.accentForeground,
+      primaryContainer: colors.accent,
+      onPrimaryContainer: colors.accentForeground,
       secondary: classic
           ? (isDark ? const Color(0xFFADCBE5) : _navy)
           : custom
@@ -191,12 +151,12 @@ class AppTheme {
           : custom
           ? colors.accentForeground
           : colors.primaryForeground,
-      secondaryContainer: classic ? null : colors.muted,
-      onSecondaryContainer: classic ? null : colors.foreground,
-      surfaceContainerLowest: classic ? null : colors.background,
-      surfaceContainer: classic ? null : colors.card,
-      surfaceContainerHigh: classic ? null : colors.muted,
-      surfaceTint: classic ? null : colors.primary,
+      secondaryContainer: colors.muted,
+      onSecondaryContainer: colors.foreground,
+      surfaceContainerLowest: colors.background,
+      surfaceContainer: colors.card,
+      surfaceContainerHigh: colors.muted,
+      surfaceTint: colors.primary,
       onSurface: colors.foreground,
       onSurfaceVariant: colors.mutedForeground,
       error: colors.destructive,
@@ -360,8 +320,10 @@ class _Palette {
     final base = dark
         ? shadcn.ColorSchemes.darkSlate
         : shadcn.ColorSchemes.lightSlate;
-    final muted = Color.lerp(card, foreground, dark ? 0.075 : 0.065)!;
-    final border = Color.lerp(card, foreground, dark ? 0.14 : 0.11)!;
+    // Preserve exact values when a built-in palette is saved as custom ARGB.
+    Color blend(double t) => Color(Color.lerp(card, foreground, t)!.toARGB32());
+    final muted = blend(dark ? 0.075 : 0.065);
+    final border = blend(dark ? 0.14 : 0.11);
     return base.copyWith(
       background: () => background,
       foreground: () => foreground,
@@ -386,130 +348,160 @@ class _Palette {
   }
 }
 
-_Palette _paletteFor(ThemePreset preset, Brightness brightness) => switch ((
-  preset,
-  brightness,
-)) {
-  (ThemePreset.telegramLight, _) => const _Palette(
-    background: Color(0xFFFFFFFF),
-    card: Color(0xFFFFFFFF),
-    foreground: Color(0xFF000000),
-    mutedForeground: Color(0xFF707579),
-    primary: Color(0xFF3390EC),
-    onPrimary: Color(0xFFFFFFFF),
-    accent: Color(0xFFE8F2FD),
-  ),
-  (ThemePreset.telegramDark, _) => const _Palette(
-    background: Color(0xFF0E1621),
-    card: Color(0xFF17212B),
-    foreground: Color(0xFFF5F5F5),
-    mutedForeground: Color(0xFF708499),
-    primary: Color(0xFF6AB2F2),
-    onPrimary: Color(0xFF0E1621),
-    accent: Color(0xFF1C2A3A),
-  ),
-  (ThemePreset.oledDark, _) => const _Palette(
-    background: Color(0xFF000000),
-    card: Color(0xFF111115),
-    foreground: Color(0xFFF1F1F6),
-    mutedForeground: Color(0xFFB4B4C2),
-    primary: Color(0xFFB7C8F4),
-    onPrimary: Color(0xFF101B35),
-    accent: Color(0xFF1D263B),
-  ),
-  (ThemePreset.oledLight, _) => const _Palette(
-    background: Colors.white,
-    card: Color(0xFFF9FAFD),
-    foreground: Color(0xFF101522),
-    mutedForeground: Color(0xFF4D576D),
-    primary: Color(0xFF364F91),
-    accent: Color(0xFFE4EBFB),
-  ),
-  (ThemePreset.grayTones, Brightness.light) => const _Palette(
-    background: Color(0xFFF2F2F2),
-    card: Color(0xFFFCFCFC),
-    foreground: Color(0xFF1D1D1D),
-    mutedForeground: Color(0xFF535353),
-    primary: Color(0xFF454545),
-    accent: Color(0xFFE1E1E1),
-  ),
-  (ThemePreset.grayTones, Brightness.dark) => const _Palette(
-    background: Color(0xFF191919),
-    card: Color(0xFF232323),
-    foreground: Color(0xFFF2F2F2),
-    mutedForeground: Color(0xFFBDBDBD),
-    primary: Color(0xFFD4D4D4),
-    onPrimary: Color(0xFF202020),
-    accent: Color(0xFF363636),
-  ),
-  (ThemePreset.crimsonRose, Brightness.light) => const _Palette(
-    background: Color(0xFFFFF6F7),
-    card: Color(0xFFFFFCFC),
-    foreground: Color(0xFF36151F),
-    mutedForeground: Color(0xFF784852),
-    primary: Color(0xFFA62145),
-    accent: Color(0xFFF8D8E2),
-  ),
-  (ThemePreset.crimsonRose, Brightness.dark) => const _Palette(
-    background: Color(0xFF1C1116),
-    card: Color(0xFF2A1920),
-    foreground: Color(0xFFFFEAF0),
-    mutedForeground: Color(0xFFE2AAB8),
-    primary: Color(0xFFFF91AE),
-    onPrimary: Color(0xFF450D20),
-    accent: Color(0xFF4D2031),
-  ),
-  (ThemePreset.autumn, Brightness.light) => const _Palette(
-    background: Color(0xFFFAF3E8),
-    card: Color(0xFFFFFBF4),
-    foreground: Color(0xFF382518),
-    mutedForeground: Color(0xFF74543C),
-    primary: Color(0xFF8F411C),
-    accent: Color(0xFFF5DDC1),
-  ),
-  (ThemePreset.autumn, Brightness.dark) => const _Palette(
-    background: Color(0xFF1D150E),
-    card: Color(0xFF2B2016),
-    foreground: Color(0xFFF9E8D5),
-    mutedForeground: Color(0xFFDAB896),
-    primary: Color(0xFFF3AF76),
-    onPrimary: Color(0xFF401A05),
-    accent: Color(0xFF4B2F1D),
-  ),
-  (ThemePreset.spring, Brightness.light) => const _Palette(
-    background: Color(0xFFF3F9EE),
-    card: Color(0xFFFBFFF8),
-    foreground: Color(0xFF1D321F),
-    mutedForeground: Color(0xFF4B654B),
-    primary: Color(0xFF2C673B),
-    accent: Color(0xFFDBEFD5),
-  ),
-  (ThemePreset.spring, Brightness.dark) => const _Palette(
-    background: Color(0xFF111C15),
-    card: Color(0xFF192920),
-    foreground: Color(0xFFE4F5E2),
-    mutedForeground: Color(0xFFAECBAE),
-    primary: Color(0xFF9BD39F),
-    onPrimary: Color(0xFF12351D),
-    accent: Color(0xFF293F31),
-  ),
-  (ThemePreset.summer, Brightness.light) => const _Palette(
-    background: Color(0xFFEFF9FB),
-    card: Color(0xFFFAFFFF),
-    foreground: Color(0xFF14333D),
-    mutedForeground: Color(0xFF426370),
-    primary: Color(0xFF07677B),
-    accent: Color(0xFFCDEEF2),
-  ),
-  (ThemePreset.summer, Brightness.dark) => const _Palette(
-    background: Color(0xFF0C1A22),
-    card: Color(0xFF132731),
-    foreground: Color(0xFFE0F6FA),
-    mutedForeground: Color(0xFFA4C8D1),
-    primary: Color(0xFF82DCE5),
-    onPrimary: Color(0xFF07313C),
-    accent: Color(0xFF1A3C4A),
-  ),
-  (ThemePreset.classic, _) => throw StateError('Classic has its own palette'),
-  (ThemePreset.custom, _) => throw StateError('Custom has its own palette'),
-};
+_Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
+    switch ((preset, brightness)) {
+      (ThemePreset.classic, Brightness.light) => const _Palette(
+        background: Color(0xFFF1F5FC),
+        card: Color(0xFFFFFFFF),
+        foreground: Color(0xFF12203B),
+        mutedForeground: Color(0xFF51627D),
+        primary: Color(0xFF255AD7),
+        accent: Color(0xFFD6E6FF),
+      ),
+      (ThemePreset.classic, Brightness.dark) => const _Palette(
+        background: Color(0xFF0C1220),
+        card: Color(0xFF171F32),
+        foreground: Color(0xFFE9F1FF),
+        mutedForeground: Color(0xFFA6B6D1),
+        primary: Color(0xFF92B9FF),
+        onPrimary: Color(0xFF0D2450),
+        accent: Color(0xFF203F72),
+      ),
+      (ThemePreset.iris, Brightness.light) => const _Palette(
+        background: Color(0xFFF5F2FF),
+        card: Color(0xFFFFFEFF),
+        foreground: Color(0xFF251C44),
+        mutedForeground: Color(0xFF62577F),
+        primary: Color(0xFF6F38D5),
+        accent: Color(0xFFE6DAFF),
+      ),
+      (ThemePreset.iris, Brightness.dark) => const _Palette(
+        background: Color(0xFF141023),
+        card: Color(0xFF211B35),
+        foreground: Color(0xFFF4EEFF),
+        mutedForeground: Color(0xFFC2B4DD),
+        primary: Color(0xFFC9ACFF),
+        onPrimary: Color(0xFF301457),
+        accent: Color(0xFF493276),
+      ),
+      (ThemePreset.telegramLight, _) => const _Palette(
+        background: Color(0xFFF7FAFC),
+        card: Color(0xFFFFFFFF),
+        foreground: Color(0xFF112637),
+        mutedForeground: Color(0xFF506577),
+        primary: Color(0xFF086DAD),
+        accent: Color(0xFFD8EEFF),
+      ),
+      (ThemePreset.telegramDark, _) => const _Palette(
+        background: Color(0xFF0E1621),
+        card: Color(0xFF17212B),
+        foreground: Color(0xFFF1F7FE),
+        mutedForeground: Color(0xFFA2B9CF),
+        primary: Color(0xFF6ABDF9),
+        onPrimary: Color(0xFF0B2133),
+        accent: Color(0xFF234666),
+      ),
+      (ThemePreset.oledDark, _) => const _Palette(
+        background: Color(0xFF000000),
+        card: Color(0xFF101113),
+        foreground: Color(0xFFF9FCFF),
+        mutedForeground: Color(0xFFA7ADB7),
+        primary: Color(0xFFBDF969),
+        onPrimary: Color(0xFF132000),
+        accent: Color(0xFF263D12),
+      ),
+      (ThemePreset.oledLight, _) => const _Palette(
+        background: Color(0xFFFFFFFF),
+        card: Color(0xFFF5F7FB),
+        foreground: Color(0xFF10131B),
+        mutedForeground: Color(0xFF4B586D),
+        primary: Color(0xFF192031),
+        accent: Color(0xFFDCE2ED),
+      ),
+      (ThemePreset.grayTones, Brightness.light) => const _Palette(
+        background: Color(0xFFF1F1F1),
+        card: Color(0xFFFDFDFD),
+        foreground: Color(0xFF212121),
+        mutedForeground: Color(0xFF555555),
+        primary: Color(0xFF4A4A4A),
+        accent: Color(0xFFDEDEDE),
+      ),
+      (ThemePreset.grayTones, Brightness.dark) => const _Palette(
+        background: Color(0xFF131313),
+        card: Color(0xFF212121),
+        foreground: Color(0xFFF5F5F5),
+        mutedForeground: Color(0xFFB9B9B9),
+        primary: Color(0xFFDADADA),
+        onPrimary: Color(0xFF181818),
+        accent: Color(0xFF393939),
+      ),
+      (ThemePreset.crimsonRose, Brightness.light) => const _Palette(
+        background: Color(0xFFFFF1F5),
+        card: Color(0xFFFFFBFD),
+        foreground: Color(0xFF38152B),
+        mutedForeground: Color(0xFF78475C),
+        primary: Color(0xFFB41458),
+        accent: Color(0xFFFFCFE1),
+      ),
+      (ThemePreset.crimsonRose, Brightness.dark) => const _Palette(
+        background: Color(0xFF200F1C),
+        card: Color(0xFF31192B),
+        foreground: Color(0xFFFFEAF4),
+        mutedForeground: Color(0xFFE1AFC7),
+        primary: Color(0xFFFF8EB5),
+        onPrimary: Color(0xFF430D26),
+        accent: Color(0xFF672047),
+      ),
+      (ThemePreset.autumn, Brightness.light) => const _Palette(
+        background: Color(0xFFFFF5E8),
+        card: Color(0xFFFFFDF9),
+        foreground: Color(0xFF391F19),
+        mutedForeground: Color(0xFF734E40),
+        primary: Color(0xFFAF401B),
+        accent: Color(0xFFFFDBAC),
+      ),
+      (ThemePreset.autumn, Brightness.dark) => const _Palette(
+        background: Color(0xFF201510),
+        card: Color(0xFF312019),
+        foreground: Color(0xFFFFF0DC),
+        mutedForeground: Color(0xFFDAB59F),
+        primary: Color(0xFFFFA167),
+        onPrimary: Color(0xFF3D1407),
+        accent: Color(0xFF62341C),
+      ),
+      (ThemePreset.spring, Brightness.light) => const _Palette(
+        background: Color(0xFFEEF9F1),
+        card: Color(0xFFFBFFFC),
+        foreground: Color(0xFF123728),
+        mutedForeground: Color(0xFF406453),
+        primary: Color(0xFF007452),
+        accent: Color(0xFFC3F3D6),
+      ),
+      (ThemePreset.spring, Brightness.dark) => const _Palette(
+        background: Color(0xFF091D19),
+        card: Color(0xFF112E27),
+        foreground: Color(0xFFE3FFF5),
+        mutedForeground: Color(0xFFA1D0BA),
+        primary: Color(0xFF59E1A8),
+        onPrimary: Color(0xFF063328),
+        accent: Color(0xFF104F3E),
+      ),
+      (ThemePreset.summer, Brightness.light) => const _Palette(
+        background: Color(0xFFEBF9FF),
+        card: Color(0xFFFEFFFF),
+        foreground: Color(0xFF0A3048),
+        mutedForeground: Color(0xFF3F6175),
+        primary: Color(0xFF006C96),
+        accent: Color(0xFFBDEFF8),
+      ),
+      (ThemePreset.summer, Brightness.dark) => const _Palette(
+        background: Color(0xFF071927),
+        card: Color(0xFF102A3D),
+        foreground: Color(0xFFE0F9FF),
+        mutedForeground: Color(0xFF9DCBD9),
+        primary: Color(0xFF51DEF5),
+        onPrimary: Color(0xFF042D38),
+        accent: Color(0xFF104962),
+      ),
+      (ThemePreset.custom, _) => throw StateError('Custom has its own palette'),
+    };

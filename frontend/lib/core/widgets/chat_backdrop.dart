@@ -19,20 +19,11 @@ class ChatBackdrop extends ConsumerWidget {
   static const _telegramDarkIncoming = Color(0xFF182533);
   static const _telegramDarkWallpaper = Color(0xFF0E1621);
 
-  /// The default (classic) theme now uses Telegram's look, following the
-  /// system brightness; other presets keep their own palettes.
-  static ThemePreset _telegramVariant(ThemePreset preset, Brightness b) =>
-      preset == ThemePreset.classic
-      ? (b == Brightness.dark
-            ? ThemePreset.telegramDark
-            : ThemePreset.telegramLight)
-      : preset;
-
   static Color bubbleColor(BuildContext context, {required bool mine}) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final preset = theme.extension<AppTokens>()?.preset ?? ThemePreset.classic;
-    switch (_telegramVariant(preset, colors.brightness)) {
+    switch (preset) {
       case ThemePreset.telegramLight:
         return mine ? _telegramLightOutgoing : _telegramLightIncoming;
       case ThemePreset.telegramDark:
@@ -40,10 +31,7 @@ class ChatBackdrop extends ConsumerWidget {
       case _:
         break;
     }
-    if (mine) return colors.primaryContainer;
-    return preset == ThemePreset.classic
-        ? colors.surface
-        : colors.surfaceContainerLow;
+    return mine ? colors.primaryContainer : colors.surfaceContainerLow;
   }
 
   /// Foreground color that stays legible on top of [bubbleColor].
@@ -51,7 +39,7 @@ class ChatBackdrop extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final preset = theme.extension<AppTokens>()?.preset ?? ThemePreset.classic;
-    switch (_telegramVariant(preset, colors.brightness)) {
+    switch (preset) {
       case ThemePreset.telegramLight:
         return Colors.black87;
       case ThemePreset.telegramDark:
@@ -69,7 +57,7 @@ class ChatBackdrop extends ConsumerWidget {
     final preset = theme.extension<AppTokens>()?.preset ?? ThemePreset.classic;
     final pattern =
         background ?? ref.watch(settingsControllerProvider).chatBackground;
-    final base = switch (_telegramVariant(preset, colors.brightness)) {
+    final base = switch (preset) {
       ThemePreset.telegramLight => _telegramLightWallpaper,
       ThemePreset.telegramDark => _telegramDarkWallpaper,
       _ => colors.surface,
@@ -81,7 +69,7 @@ class ChatBackdrop extends ConsumerWidget {
           : CustomPaint(
               painter: _ChatPattern(
                 pattern,
-                colors.primary.withValues(alpha: 0.13),
+                colors.primary.withValues(alpha: 0.16),
               ),
               isComplex: true,
               child: child,
@@ -104,6 +92,27 @@ class _ChatPattern extends CustomPainter {
     switch (pattern) {
       case ChatBackground.plain:
         break;
+      case ChatBackground.stars:
+      case ChatBackground.weave:
+      case ChatBackground.petals:
+      case ChatBackground.honeycomb:
+      case ChatBackground.rain:
+      case ChatBackground.arches:
+        final (tile, width, height) = _motif(pattern);
+        ink
+          ..style = PaintingStyle.stroke
+          ..strokeCap = StrokeCap.round
+          ..strokeJoin = StrokeJoin.round
+          ..strokeWidth = 1.25;
+        for (var row = 0; row * height <= size.height + height; row++) {
+          final start = row.isEven ? 0.0 : -width / 2;
+          for (var x = start; x <= size.width + width; x += width) {
+            canvas.save();
+            canvas.translate(x, row * height);
+            canvas.drawPath(tile, ink);
+            canvas.restore();
+          }
+        }
       case ChatBackground.dots:
         for (var y = 10.0; y < size.height; y += 20) {
           for (var x = 10.0; x < size.width; x += 20) {
@@ -123,6 +132,73 @@ class _ChatPattern extends CustomPainter {
         }
     }
     canvas.restore();
+  }
+
+  // One path per repeating tile. Alternate rows are offset by half a tile.
+  static (Path, double, double) _motif(ChatBackground pattern) {
+    final path = Path();
+    switch (pattern) {
+      case ChatBackground.stars:
+        path
+          ..moveTo(0, -8)
+          ..quadraticBezierTo(1, -1, 7, 0)
+          ..quadraticBezierTo(1, 1, 0, 8)
+          ..quadraticBezierTo(-1, 1, -7, 0)
+          ..quadraticBezierTo(-1, -1, 0, -8)
+          ..close()
+          ..addOval(Rect.fromCircle(center: const Offset(17, 10), radius: 1))
+          ..moveTo(27, -4)
+          ..relativeLineTo(0, 6)
+          ..moveTo(24, -1)
+          ..relativeLineTo(6, 0);
+        return (path, 54, 32);
+      case ChatBackground.weave:
+        for (final d in [-3.0, 1.0, 5.0]) {
+          path
+            ..moveTo(-6, d)
+            ..relativeLineTo(12, -12)
+            ..moveTo(10, d - 12)
+            ..relativeLineTo(12, 12);
+        }
+        return (path, 32, 16);
+      case ChatBackground.petals:
+        for (final x in [-11.0, 11.0]) {
+          for (final y in [-11.0, 11.0]) {
+            path
+              ..moveTo(0, 0)
+              ..quadraticBezierTo(0, y, x, y)
+              ..quadraticBezierTo(x, 0, 0, 0);
+          }
+        }
+        path.addOval(Rect.fromCircle(center: const Offset(22, 0), radius: 2));
+        return (path, 44, 32);
+      case ChatBackground.honeycomb:
+        // Each tile owns three edges, shared with the neighboring hexagons.
+        path
+          ..moveTo(-14, 8)
+          ..lineTo(-14, -8)
+          ..lineTo(0, -16)
+          ..lineTo(14, -8);
+        return (path, 28, 24);
+      case ChatBackground.rain:
+        path
+          ..moveTo(-4, 8)
+          ..lineTo(4, -8)
+          ..moveTo(11, 1)
+          ..lineTo(14, -5)
+          ..moveTo(18, 10)
+          ..lineTo(19, 8);
+        return (path, 32, 26);
+      case ChatBackground.arches:
+        for (final r in [6.0, 11.0, 16.0]) {
+          path
+            ..moveTo(-r, 0)
+            ..cubicTo(-r, -1.33 * r, r, -1.33 * r, r, 0);
+        }
+        return (path, 32, 16);
+      default:
+        throw ArgumentError.value(pattern);
+    }
   }
 
   @override

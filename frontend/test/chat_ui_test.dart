@@ -23,6 +23,7 @@ import 'package:university_messenger/features/auth/presentation/auth_controller.
 import 'package:university_messenger/features/calls/presentation/call_providers.dart';
 import 'package:university_messenger/features/chats/data/local_first_chat_repository.dart';
 import 'package:university_messenger/features/chats/presentation/chat_list_pane.dart';
+import 'package:university_messenger/features/chats/presentation/send_transition.dart';
 import 'package:university_messenger/features/people/directory_screen.dart';
 import 'package:university_messenger/features/people/profile_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
@@ -277,10 +278,21 @@ void main() {
       tester.getRect(input).bottom,
       lessThan(screenHeight - keyboardHeight),
     );
+    await settings.setSendAnimationStyle(SendAnimationStyle.pop);
     await tester.enterText(input, 'I can join after class.');
     await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Send message'));
+    await tester.pump();
+    for (
+      var frame = 0;
+      frame < 12 && find.byType(SendTransition).evaluate().isEmpty;
+      frame++
+    ) {
+      await tester.pump(const Duration(milliseconds: 16));
+    }
+    expect(find.byType(SendTransition), findsOneWidget);
     await tester.pumpAndSettle();
+    expect(find.byType(SendTransition), findsNothing);
     expect(find.textContaining('I can join after class.'), findsOneWidget);
 
     tester.view

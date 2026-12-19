@@ -6,10 +6,34 @@ import 'package:university_messenger/app/theme/custom_theme.dart';
 import 'package:university_messenger/app/theme/theme_preset.dart';
 
 void main() {
+  test('preset text and control colors remain legible in both modes', () {
+    for (final preset in ThemePreset.values.where(
+      (p) => p != ThemePreset.custom,
+    )) {
+      for (final mode in Brightness.values) {
+        final scheme = AppTheme.material(preset, mode).colorScheme;
+        expect(scheme.brightness, preset.fixedBrightness ?? mode);
+        for (final (foreground, background) in [
+          (scheme.onSurface, scheme.surface),
+          (scheme.onSurfaceVariant, scheme.surfaceContainerLow),
+          (scheme.primary, scheme.surface),
+          (scheme.onPrimary, scheme.primary),
+          (scheme.onPrimaryContainer, scheme.primaryContainer),
+        ]) {
+          final a = foreground.computeLuminance() + .05;
+          final b = background.computeLuminance() + .05;
+          expect(
+            a > b ? a / b : b / a,
+            greaterThanOrEqualTo(4.5),
+            reason: '$preset $mode $foreground on $background',
+          );
+        }
+      }
+    }
+  });
+
   test('custom palette is saved, activates custom and persists', () async {
-    final store = MemoryAppSettingsStore({
-      SettingsController.localeKey: 'en',
-    });
+    final store = MemoryAppSettingsStore({SettingsController.localeKey: 'en'});
     final settings = SettingsController(store: store);
     final base = CustomThemePalette.fromScheme(
       AppTheme.design(ThemePreset.classic, Brightness.light).colorScheme,
