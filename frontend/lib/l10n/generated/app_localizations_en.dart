@@ -853,6 +853,18 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appearance => 'Appearance';
 
   @override
+  String get appFont => 'App font';
+
+  @override
+  String get fontVazirmatn => 'Vazirmatn';
+
+  @override
+  String get fontPeyda => 'Peyda';
+
+  @override
+  String get fontSample => 'Hello 123';
+
+  @override
   String get experiments => 'Experiments';
 
   @override

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+import 'package:university_messenger/app/theme/app_font.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/app/theme/app_tokens.dart';
 import 'package:university_messenger/app/theme/custom_theme.dart';
@@ -10,32 +11,34 @@ class AppTheme {
 
   static const _blue = Color(0xFF3390EC);
   static const _navy = Color(0xFF153B61);
-  static const _fontFamily = 'Vazirmatn';
   static const _controlRadius = AppRadius.control;
-  static const _typography = shadcn.Typography.geist(
-    sans: TextStyle(fontFamily: _fontFamily),
-    h1: TextStyle(
+  static shadcn.Typography _typography(AppFont font) => shadcn.Typography.geist(
+    sans: TextStyle(fontFamily: font.family),
+    h1: const TextStyle(
       fontSize: 36,
       fontWeight: FontWeight.w800,
       height: 1.15,
       letterSpacing: -0.8,
     ),
-    h2: TextStyle(
+    h2: const TextStyle(
       fontSize: 28,
       fontWeight: FontWeight.w800,
       height: 1.2,
       letterSpacing: -0.35,
     ),
-    p: TextStyle(fontSize: 16, height: 1.55),
+    p: const TextStyle(fontSize: 16, height: 1.55),
   );
 
-  static final _designs = <(ThemePreset, Brightness), shadcn.ThemeData>{};
-  static final _materialThemes = <(ThemePreset, Brightness), ThemeData>{};
+  static final _designs =
+      <(ThemePreset, Brightness, AppFont), shadcn.ThemeData>{};
+  static final _materialThemes =
+      <(ThemePreset, Brightness, AppFont), ThemeData>{};
 
   static shadcn.ThemeData design(
     ThemePreset preset,
     Brightness brightness, {
     CustomThemePalette? custom,
+    AppFont font = AppFont.vazirmatn,
   }) {
     if (preset == ThemePreset.custom) {
       return designCustom(
@@ -43,17 +46,18 @@ class AppTheme {
             CustomThemePalette.fromScheme(
               _classic(preset.fixedBrightness ?? brightness),
             ),
+        font: font,
       );
     }
     final resolved = preset.fixedBrightness ?? brightness;
-    return _designs.putIfAbsent((preset, resolved), () {
+    return _designs.putIfAbsent((preset, resolved, font), () {
       final colors = preset == ThemePreset.classic
           ? _classic(resolved)
           : _paletteFor(preset, resolved).toScheme(resolved);
       return shadcn.ThemeData(
         colorScheme: colors,
         radius: _controlRadius / 12, // shadcn's medium radius uses a 12dp base.
-        typography: _typography,
+        typography: _typography(font),
       );
     });
   }
@@ -62,6 +66,7 @@ class AppTheme {
     ThemePreset preset,
     Brightness brightness, {
     CustomThemePalette? custom,
+    AppFont font = AppFont.vazirmatn,
   }) {
     if (preset == ThemePreset.custom) {
       return materialCustom(
@@ -69,16 +74,21 @@ class AppTheme {
             CustomThemePalette.fromScheme(
               _classic(preset.fixedBrightness ?? brightness),
             ),
+        font: font,
       );
     }
     final resolved = preset.fixedBrightness ?? brightness;
-    return _materialThemes.putIfAbsent(
-      (preset, resolved),
-      () => _material(design(preset, resolved), preset),
-    );
+    return _materialThemes.putIfAbsent((
+      preset,
+      resolved,
+      font,
+    ), () => _material(design(preset, resolved, font: font), preset));
   }
 
-  static shadcn.ThemeData designCustom(CustomThemePalette palette) {
+  static shadcn.ThemeData designCustom(
+    CustomThemePalette palette, {
+    AppFont font = AppFont.vazirmatn,
+  }) {
     final brightness = palette.brightness;
     final base = brightness == Brightness.dark
         ? shadcn.ColorSchemes.darkSlate
@@ -107,12 +117,14 @@ class AppTheme {
     return shadcn.ThemeData(
       colorScheme: colors,
       radius: _controlRadius / 12,
-      typography: _typography,
+      typography: _typography(font),
     );
   }
 
-  static ThemeData materialCustom(CustomThemePalette palette) =>
-      _material(designCustom(palette), ThemePreset.custom);
+  static ThemeData materialCustom(
+    CustomThemePalette palette, {
+    AppFont font = AppFont.vazirmatn,
+  }) => _material(designCustom(palette, font: font), ThemePreset.custom);
 
   static shadcn.ColorScheme _classic(Brightness brightness) {
     final isDark = brightness == Brightness.dark;

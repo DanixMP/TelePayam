@@ -2,6 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:university_messenger/app/theme/app_font.dart';
 import 'package:university_messenger/app/theme/chat_background.dart';
 import 'package:university_messenger/app/theme/custom_theme.dart';
 import 'package:university_messenger/app/theme/theme_preset.dart';
@@ -65,6 +66,7 @@ class SettingsController extends ChangeNotifier {
   }
 
   static const localeKey = 'settings.locale';
+  static const fontKey = 'settings.font';
   static const themeKey = 'settings.theme';
   static const paletteKey = 'settings.palette';
   static const chatBackgroundKey = 'settings.chat_background';
@@ -79,6 +81,7 @@ class SettingsController extends ChangeNotifier {
   late final Future<void> _initialLoad;
   Future<void> _pendingWrite = Future.value();
   Locale _locale = const Locale('fa');
+  AppFont _font = AppFont.vazirmatn;
   ThemeMode _themeMode = ThemeMode.system;
   ThemePreset _themePreset = ThemePreset.classic;
   ChatBackground _chatBackground = ChatBackground.plain;
@@ -90,6 +93,7 @@ class SettingsController extends ChangeNotifier {
   bool _disposed = false;
 
   Locale get locale => _locale;
+  AppFont get font => _font;
   ThemeMode get themeMode => _themeMode;
   ThemePreset get themePreset => _themePreset;
   Brightness? get effectiveFixedBrightness =>
@@ -130,11 +134,13 @@ class SettingsController extends ChangeNotifier {
       _read(introductionSeenKey),
     ).wait;
     final (
+      font,
       curvedNavigation,
       sendAnimation,
       sendAnimationSpeed,
       customTheme,
     ) = await (
+      _read(fontKey),
       _read(curvedNavigationKey),
       _read(sendAnimationKey),
       _read(sendAnimationSpeedKey),
@@ -158,6 +164,7 @@ class SettingsController extends ChangeNotifier {
       orElse: () => ChatBackground.plain,
     );
     _introductionSeen ??= introductionSeen == 'true';
+    _font = AppFont.fromFamily(font);
     _curvedNavigation = curvedNavigation == 'true';
     _sendAnimationStyle = SendAnimationStyle.fromStored(sendAnimation);
     _sendAnimationSpeed =
@@ -180,6 +187,9 @@ class SettingsController extends ChangeNotifier {
     }
     await _save(localeKey, locale.languageCode, () => _locale = locale);
   }
+
+  Future<void> setFont(AppFont font) =>
+      _save(fontKey, font.family, () => _font = font);
 
   Future<void> setThemeMode(ThemeMode mode) =>
       _save(themeKey, mode.name, () => _themeMode = mode);

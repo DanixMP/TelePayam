@@ -24,12 +24,14 @@ class UniversityMessengerApp extends ConsumerWidget {
       preset,
       brightness,
       custom: customTheme,
+      font: settings.font,
     );
 
     shadcn.ThemeData designTheme(Brightness brightness) => AppTheme.design(
       preset,
       brightness,
       custom: customTheme,
+      font: settings.font,
     );
 
     return MaterialApp.router(

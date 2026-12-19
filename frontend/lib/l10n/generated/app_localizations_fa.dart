@@ -810,6 +810,18 @@ class AppLocalizationsFa extends AppLocalizations {
   String get appearance => 'ظاهر';
 
   @override
+  String get appFont => 'فونت برنامه';
+
+  @override
+  String get fontVazirmatn => 'وزیرمتن';
+
+  @override
+  String get fontPeyda => 'پیدا';
+
+  @override
+  String get fontSample => 'سلام ۱۲۳';
+
+  @override
   String get experiments => 'آزمایش‌ها';
 
   @override

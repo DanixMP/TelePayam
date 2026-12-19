@@ -64,6 +64,11 @@ void main() {
         (widget) => widget is CustomPaint && widget.painter != null,
       ),
     );
+    expect(Theme.of(appearance).textTheme.bodyMedium?.fontFamily, 'Vazirmatn');
+    await select(l10n.fontPeyda);
+    expect(Theme.of(appearance).textTheme.bodyMedium?.fontFamily, 'Peyda');
+    expect(shadcn.Theme.of(appearance).typography.sans.fontFamily, 'Peyda');
+    expect(await store.read(SettingsController.fontKey), 'Peyda');
     expect(preview, findsNothing);
     await select(l10n.themeAutumn);
     await select(l10n.backgroundDots);
@@ -86,6 +91,7 @@ void main() {
     await _openApp(tester, store);
     final title = tester.element(find.text('پیام‌رسان دانشگاه'));
     expect(Directionality.of(title), TextDirection.rtl);
+    expect(Theme.of(title).textTheme.bodyMedium?.fontFamily, 'Peyda');
     expect(Theme.of(title).brightness, Brightness.dark);
     expect(shadcn.Theme.of(title).brightness, Brightness.dark);
     expect(Theme.of(title).extension<AppTokens>()?.preset, ThemePreset.autumn);
@@ -94,6 +100,8 @@ void main() {
     await tester.tap(find.text(l10n.appearance));
     await tester.pumpAndSettle();
     expect(preview, findsOneWidget);
+    await select(l10n.fontVazirmatn);
+    expect(await store.read(SettingsController.fontKey), 'Vazirmatn');
   });
 
   testWidgets('signs in with localized phone and OTP digits', (tester) async {

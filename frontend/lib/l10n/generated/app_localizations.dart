@@ -1460,6 +1460,30 @@ abstract class AppLocalizations {
   /// **'Appearance'**
   String get appearance;
 
+  /// No description provided for @appFont.
+  ///
+  /// In en, this message translates to:
+  /// **'App font'**
+  String get appFont;
+
+  /// No description provided for @fontVazirmatn.
+  ///
+  /// In en, this message translates to:
+  /// **'Vazirmatn'**
+  String get fontVazirmatn;
+
+  /// No description provided for @fontPeyda.
+  ///
+  /// In en, this message translates to:
+  /// **'Peyda'**
+  String get fontPeyda;
+
+  /// No description provided for @fontSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello 123'**
+  String get fontSample;
+
   /// No description provided for @experiments.
   ///
   /// In en, this message translates to:

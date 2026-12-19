@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+import 'package:university_messenger/app/theme/app_font.dart';
 import 'package:university_messenger/app/theme/app_theme.dart';
 import 'package:university_messenger/app/theme/app_tokens.dart';
 import 'package:university_messenger/app/theme/theme_preset.dart';
@@ -95,7 +96,10 @@ class _MediaViewerState extends State<_MediaViewer> {
     final preset = appPreset == ThemePreset.oledLight
         ? ThemePreset.oledDark
         : appPreset;
-    final theme = AppTheme.material(preset, Brightness.dark);
+    final font = AppFont.fromFamily(
+      Theme.of(context).textTheme.bodyMedium?.fontFamily,
+    );
+    final theme = AppTheme.material(preset, Brightness.dark, font: font);
     final l10n = context.l10n;
     return Theme(
       data: theme.copyWith(
@@ -106,7 +110,7 @@ class _MediaViewerState extends State<_MediaViewer> {
         ),
       ),
       child: shadcn.Theme(
-        data: AppTheme.design(preset, Brightness.dark),
+        data: AppTheme.design(preset, Brightness.dark, font: font),
         child: ScaffoldMessenger(
           child: CallbackShortcuts(
             bindings: {

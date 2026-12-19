@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/app/theme/app_font.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/app/theme/app_theme.dart';
 import 'package:university_messenger/app/theme/chat_background.dart';
@@ -58,6 +59,30 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
     final preview = _AppearanceSection(
       title: l10n.chatPreview,
       child: const _ChatPreview(),
+    );
+    final fonts = _AppearanceSection(
+      title: l10n.appFont,
+      child: _ChoiceGrid(
+        minWidth: 124,
+        children: [
+          for (final font in AppFont.values)
+            _AppearanceChoice(
+              label: switch (font) {
+                AppFont.vazirmatn => l10n.fontVazirmatn,
+                AppFont.peyda => l10n.fontPeyda,
+              },
+              selected: settings.font == font,
+              onPressed: () => _save(() => settings.setFont(font)),
+              sample: Text(
+                l10n.fontSample,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontFamily: font.family,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
     final palettes = _AppearanceSection(
       title: l10n.colorThemes,
@@ -193,7 +218,7 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
                           Expanded(
                             child: Column(
                               spacing: 24,
-                              children: [preview, backgrounds],
+                              children: [preview, fonts, backgrounds],
                             ),
                           ),
                           Expanded(
@@ -208,7 +233,13 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
                     else
                       Column(
                         spacing: 24,
-                        children: [preview, palettes, backgrounds, displayMode],
+                        children: [
+                          preview,
+                          fonts,
+                          palettes,
+                          backgrounds,
+                          displayMode,
+                        ],
                       ),
                   ],
                 );
