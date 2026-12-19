@@ -770,6 +770,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bannerPaper => 'Notebook Paper';
 
   @override
+  String get nextBirthday => 'Next birthday';
+
+  @override
   String get profileBirthday => 'Birthday';
 
   @override

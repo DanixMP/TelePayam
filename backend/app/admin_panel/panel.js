@@ -93,12 +93,19 @@ function formatNumber(value) {
 }
 
 function formatDate(value) {
-  return value ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(value)) : "—";
+  if (!value) return "—";
+  // A date-only birthday represents a calendar day in every time zone.
+  const dayOnly = /^\d{4}-\d{2}-\d{2}$/.test(value);
+  return new Intl.DateTimeFormat(locale, {
+    calendar: "persian",
+    dateStyle: "medium",
+    timeZone: dayOnly ? "UTC" : undefined,
+  }).format(new Date(value));
 }
 
 function formatDateTime(value) {
   return value
-    ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(value))
+    ? new Intl.DateTimeFormat(locale, { calendar: "persian", dateStyle: "medium", timeStyle: "short" }).format(new Date(value))
     : "—";
 }
 

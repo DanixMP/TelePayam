@@ -1304,6 +1304,12 @@ abstract class AppLocalizations {
   /// **'Notebook Paper'**
   String get bannerPaper;
 
+  /// No description provided for @nextBirthday.
+  ///
+  /// In en, this message translates to:
+  /// **'Next birthday'**
+  String get nextBirthday;
+
   /// No description provided for @profileBirthday.
   ///
   /// In en, this message translates to:

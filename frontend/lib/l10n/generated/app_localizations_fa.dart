@@ -727,6 +727,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get bannerPaper => 'کاغذ دفتر';
 
   @override
+  String get nextBirthday => 'تولد بعدی';
+
+  @override
   String get profileBirthday => 'تاریخ تولد';
 
   @override

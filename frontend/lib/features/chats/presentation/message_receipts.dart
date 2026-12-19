@@ -3,6 +3,7 @@ import 'dart:math' as math;
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:university_messenger/core/media/media_thumbnail.dart';
+import 'package:university_messenger/l10n/jalali_dates.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
@@ -162,7 +163,7 @@ String _seenTime(BuildContext context, DateTime time) {
   if (DateUtils.isSameDay(tehran, now)) return clock;
   final day = DateUtils.isSameDay(tehran, now.subtract(const Duration(days: 1)))
       ? context.l10n.yesterday
-      : material.formatShortDate(tehran);
+      : context.l10n.jalaliDate(tehran);
   return '$day $clock';
 }
 

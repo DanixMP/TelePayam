@@ -13,6 +13,7 @@ import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/communities/data/community_api.dart';
 import 'package:university_messenger/features/communities/domain/community_models.dart';
 import 'package:university_messenger/features/communities/presentation/community_widgets.dart';
+import 'package:university_messenger/l10n/jalali_dates.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
@@ -370,8 +371,7 @@ String _inviteDetails(BuildContext context, CommunityInvite invite) {
   final expiry = expiresAt == null
       ? l10n.communityNeverExpires
       : l10n.communityInviteExpires(
-          MaterialLocalizations.of(context)
-              .formatMediumDate(expiresAt.toLocal()),
+          l10n.jalaliDate(expiresAt.toLocal()),
         );
   return '$uses\n$expiry';
 }

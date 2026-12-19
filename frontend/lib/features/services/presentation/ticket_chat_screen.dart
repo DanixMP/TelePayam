@@ -13,6 +13,7 @@ import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/services/domain/service_models.dart';
 import 'package:university_messenger/features/services/presentation/service_widgets.dart';
 import 'package:university_messenger/features/services/services_providers.dart';
+import 'package:university_messenger/l10n/jalali_dates.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
@@ -229,7 +230,7 @@ class _DateLabel extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 12),
     child: Text(
-      MaterialLocalizations.of(context).formatMediumDate(date),
+      context.l10n.jalaliDate(date),
       style: Theme.of(context).textTheme.labelMedium
           ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
     ),

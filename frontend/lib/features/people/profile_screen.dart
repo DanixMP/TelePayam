@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart' show DateFormat;
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/config/app_config.dart';
@@ -13,12 +12,14 @@ import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/inline_error.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
+import 'package:university_messenger/core/widgets/jalali_date_picker.dart';
 import 'package:university_messenger/features/chats/chat_strings.dart';
 import 'package:university_messenger/features/chats/domain/chat_models.dart';
 import 'package:university_messenger/features/people/profile_api.dart';
 import 'package:university_messenger/features/people/profile_banner.dart';
 import 'package:university_messenger/features/people/shared_media_api.dart';
 import 'package:university_messenger/features/people/shared_media_screen.dart';
+import 'package:university_messenger/l10n/jalali_dates.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
@@ -221,12 +222,11 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
 
   Future<void> _selectBirthday(DateTime? initial) async {
     final now = DateTime.now();
-    final date = await showDatePicker(
+    final date = await showJalaliDatePicker(
       context: context,
       initialDate: initial ?? now,
       firstDate: DateTime(1900),
       lastDate: now,
-      initialDatePickerMode: DatePickerMode.year,
     );
     if (!mounted || date == null) return;
     await _saveBirthday(date);
@@ -312,11 +312,7 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
             title: Text(
               birthday == null ? l.addProfileBirthday : l.profileBirthday,
             ),
-            subtitle: birthday == null
-                ? null
-                : Text(
-                    MaterialLocalizations.of(context).formatFullDate(birthday),
-                  ),
+            subtitle: birthday == null ? null : Text(l.jalaliDate(birthday)),
             trailing: AppIcon(
               birthday == null ? Icons.add : Icons.edit_outlined,
               size: 18,
@@ -463,8 +459,11 @@ class _PeerInfoCard extends StatelessWidget {
         ),
       if (birthday case final date?)
         _InfoRow(
-          value: DateFormat.MMMMd(l10n.localeName).format(date),
-          label: l10n.profileBirthday,
+          value: l10n.jalaliDate(
+            nextBirthday(date, DateTime.now()),
+            showYear: false,
+          ),
+          label: l10n.nextBirthday,
         ),
       if (messengerId case final id?)
         _InfoRow(value: id, label: l10n.messengerId, copyTooltip: l10n.copyId),

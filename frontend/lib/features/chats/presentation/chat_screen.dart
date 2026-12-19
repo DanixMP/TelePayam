@@ -34,6 +34,7 @@ import 'package:university_messenger/features/chats/presentation/message_receipt
 import 'package:university_messenger/features/communities/data/community_api.dart';
 import 'package:university_messenger/features/people/profile_screen.dart';
 import 'package:university_messenger/features/reports/reports.dart';
+import 'package:university_messenger/l10n/jalali_dates.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
 class ChatScreen extends ConsumerStatefulWidget {
@@ -2228,7 +2229,7 @@ class _DateSeparator extends StatelessWidget {
         ? context.l10n.today
         : DateUtils.isSameDay(now.subtract(const Duration(days: 1)), date)
         ? context.l10n.yesterday
-        : MaterialLocalizations.of(context).formatShortDate(date);
+        : context.l10n.jalaliDate(date);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Container(

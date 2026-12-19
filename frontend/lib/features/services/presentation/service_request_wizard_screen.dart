@@ -10,10 +10,12 @@ import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/core/widgets/app_form_fields.dart';
 import 'package:university_messenger/core/widgets/app_switch_row.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
+import 'package:university_messenger/core/widgets/jalali_date_picker.dart';
 import 'package:university_messenger/features/services/domain/service_models.dart';
 import 'package:university_messenger/features/services/presentation/service_widgets.dart';
 import 'package:university_messenger/features/services/services_providers.dart';
 import 'package:university_messenger/features/services/services_routes.dart';
+import 'package:university_messenger/l10n/jalali_dates.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
@@ -66,6 +68,8 @@ class _ServiceRequestWizardScreenState
     for (final field in service.requiredFields) {
       if (field.isBoolean) {
         _booleans[field.key] = field.initialValue == 'true';
+      } else if (field.isDate) {
+        _selections[field.key] = field.initialValue;
       } else if (field.isSelect) {
         final initial = field.initialValue;
         _selections[field.key] = field.options.contains(initial)
@@ -105,7 +109,7 @@ class _ServiceRequestWizardScreenState
     for (final field in service.requiredFields)
       field.key: field.isBoolean
           ? _booleans[field.key] ?? false
-          : field.isSelect
+          : field.isSelect || field.isDate
           ? _selections[field.key] ?? ''
           : field.isNumeric
           ? _parseNumber(field, _fieldControllers[field.key]!.text.trim()) ??
@@ -202,7 +206,11 @@ class _ServiceRequestWizardScreenState
               selections: _selections,
               detailsKey: _detailsKey,
               documentsKey: _documentsKey,
-              data: _requestData(service),
+              data: serviceDisplayData(
+                context.l10n,
+                service,
+                _requestData(service),
+              ),
               documents: _documentIds(service),
               onBooleanChanged: (key, value) =>
                   setState(() => _booleans[key] = value),
@@ -505,7 +513,11 @@ class _DynamicField extends StatelessWidget {
       );
     }
     final date = field.isDate;
+    final initial = date ? DateTime.tryParse(selection ?? '') : null;
+    final display = initial == null ? null : context.l10n.jalaliDate(initial);
     return AppTextFormField(
+      key: date ? ValueKey(display) : null,
+      initialValue: display,
       controller: controller,
       readOnly: date,
       minLines: field.isMultiline ? 3 : 1,
@@ -520,10 +532,7 @@ class _DynamicField extends StatelessWidget {
           ? TextInputType.multiline
           : TextInputType.text,
       textDirection:
-          field.isNumeric ||
-              date ||
-              field.type == 'phone' ||
-              field.type == 'email'
+          field.isNumeric || field.type == 'phone' || field.type == 'email'
           ? TextDirection.ltr
           : null,
       textInputAction: field.isMultiline
@@ -538,16 +547,14 @@ class _DynamicField extends StatelessWidget {
       validator: validator,
       onTap: date
           ? () async {
-              final initial =
-                  DateTime.tryParse(controller?.text ?? '') ?? DateTime.now();
-              final picked = await showDatePicker(
+              final picked = await showJalaliDatePicker(
                 context: context,
-                initialDate: initial,
+                initialDate: initial ?? DateTime.now(),
                 firstDate: DateTime(1900),
                 lastDate: DateTime.now().add(const Duration(days: 3650)),
               );
-              if (picked != null) {
-                controller?.text = picked.toIso8601String().split('T').first;
+              if (context.mounted && picked != null) {
+                onSelectionChanged(picked.toIso8601String().split('T').first);
               }
             }
           : null,

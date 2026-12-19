@@ -13,6 +13,7 @@ import 'package:university_messenger/features/chats/chat_strings.dart';
 import 'package:university_messenger/features/chats/domain/chat_models.dart';
 import 'package:university_messenger/features/chats/presentation/chat_management.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
+import 'package:university_messenger/l10n/jalali_dates.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
@@ -1011,5 +1012,5 @@ String _relativeTime(BuildContext context, DateTime date) {
   if (DateUtils.isSameDay(now.subtract(const Duration(days: 1)), local)) {
     return context.l10n.yesterday;
   }
-  return MaterialLocalizations.of(context).formatShortDate(local);
+  return context.l10n.jalaliDate(local);
 }

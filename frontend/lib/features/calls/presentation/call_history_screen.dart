@@ -9,6 +9,7 @@ import 'package:university_messenger/features/calls/domain/call_models.dart';
 import 'package:university_messenger/features/calls/presentation/call_controller.dart';
 import 'package:university_messenger/features/calls/presentation/call_providers.dart';
 import 'package:university_messenger/features/calls/presentation/call_widgets.dart';
+import 'package:university_messenger/l10n/jalali_dates.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
@@ -189,8 +190,7 @@ class _CallHistoryTile extends StatelessWidget {
 
 String _historyDetail(BuildContext context, CallSession call, bool missed) {
   final l10n = context.l10n;
-  final date = MaterialLocalizations.of(context)
-      .formatShortDate(call.createdAt.toLocal());
+  final date = l10n.jalaliDate(call.createdAt.toLocal());
   final time = MaterialLocalizations.of(context).formatTimeOfDay(
     TimeOfDay.fromDateTime(call.createdAt.toLocal()),
     alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
