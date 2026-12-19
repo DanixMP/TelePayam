@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/app/settings_controller.dart';
 import 'package:university_messenger/app/theme/app_font.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/app/theme/app_text_scaler.dart';
 import 'package:university_messenger/app/theme/app_theme.dart';
 import 'package:university_messenger/app/theme/chat_background.dart';
 import 'package:university_messenger/app/theme/custom_theme.dart';
@@ -27,6 +30,7 @@ class AppearanceScreen extends ConsumerStatefulWidget {
 }
 
 class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
+  int? _sizeDraft;
   bool _saving = false;
   bool _saveFailed = false;
 
@@ -56,9 +60,66 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
       ThemeMode.dark => Brightness.dark,
     };
     final fixedBrightness = settings.effectiveFixedBrightness;
+    final percent = _sizeDraft ?? settings.textSizePercent;
+    final format = NumberFormat.percentPattern(l10n.localeName);
     final preview = _AppearanceSection(
       title: l10n.chatPreview,
-      child: const _ChatPreview(),
+      child: MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: AppTextScaler(
+            MediaQuery.textScalerOf(context),
+            percent / settings.textSizePercent,
+          ),
+        ),
+        child: const _ChatPreview(),
+      ),
+    );
+    final textSize = _AppearanceSection(
+      title: l10n.textSize,
+      child: shadcn.Card(
+        theme: const shadcn.CardTheme(padding: EdgeInsets.all(8)),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                const SizedBox(width: 8),
+                Expanded(child: Text(format.format(percent / 100))),
+                TextButton(
+                  onPressed:
+                      _saving || percent == SettingsController.defaultTextSize
+                      ? null
+                      : () => _save(
+                          () => settings.setTextSizePercent(
+                            SettingsController.defaultTextSize,
+                          ),
+                        ),
+                  child: Text(l10n.reset),
+                ),
+              ],
+            ),
+            Semantics(
+              label: l10n.textSize,
+              child: Slider(
+                min: SettingsController.minTextSize.toDouble(),
+                max: SettingsController.maxTextSize.toDouble(),
+                divisions:
+                    (SettingsController.maxTextSize -
+                        SettingsController.minTextSize) ~/
+                    5,
+                value: percent.toDouble(),
+                semanticFormatterCallback: (v) => format.format(v / 100),
+                onChanged: _saving
+                    ? null
+                    : (v) => setState(() => _sizeDraft = v.round()),
+                onChangeEnd: (v) async {
+                  await _save(() => settings.setTextSizePercent(v.round()));
+                  if (mounted) setState(() => _sizeDraft = null);
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
     );
     final fonts = _AppearanceSection(
       title: l10n.appFont,
@@ -218,7 +279,7 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
                           Expanded(
                             child: Column(
                               spacing: 24,
-                              children: [preview, fonts, backgrounds],
+                              children: [preview, textSize, fonts, backgrounds],
                             ),
                           ),
                           Expanded(
@@ -235,6 +296,7 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
                         spacing: 24,
                         children: [
                           preview,
+                          textSize,
                           fonts,
                           palettes,
                           backgrounds,

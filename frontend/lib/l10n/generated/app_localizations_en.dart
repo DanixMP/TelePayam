@@ -856,6 +856,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appearance => 'Appearance';
 
   @override
+  String get textSize => 'Text size';
+
+  @override
   String get appFont => 'App font';
 
   @override

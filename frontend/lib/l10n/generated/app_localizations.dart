@@ -1466,6 +1466,12 @@ abstract class AppLocalizations {
   /// **'Appearance'**
   String get appearance;
 
+  /// No description provided for @textSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Text size'**
+  String get textSize;
+
   /// No description provided for @appFont.
   ///
   /// In en, this message translates to:

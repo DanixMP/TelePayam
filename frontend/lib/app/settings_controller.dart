@@ -66,6 +66,10 @@ class SettingsController extends ChangeNotifier {
   }
 
   static const localeKey = 'settings.locale';
+  static const textSizeKey = 'settings.text_size_percent';
+  static const minTextSize = 85;
+  static const maxTextSize = 130;
+  static const defaultTextSize = 100;
   static const fontKey = 'settings.font';
   static const themeKey = 'settings.theme';
   static const paletteKey = 'settings.palette';
@@ -81,6 +85,7 @@ class SettingsController extends ChangeNotifier {
   late final Future<void> _initialLoad;
   Future<void> _pendingWrite = Future.value();
   Locale _locale = const Locale('fa');
+  int _textSize = defaultTextSize;
   AppFont _font = AppFont.vazirmatn;
   ThemeMode _themeMode = ThemeMode.system;
   ThemePreset _themePreset = ThemePreset.classic;
@@ -93,6 +98,7 @@ class SettingsController extends ChangeNotifier {
   bool _disposed = false;
 
   Locale get locale => _locale;
+  int get textSizePercent => _textSize;
   AppFont get font => _font;
   ThemeMode get themeMode => _themeMode;
   ThemePreset get themePreset => _themePreset;
@@ -135,12 +141,14 @@ class SettingsController extends ChangeNotifier {
     ).wait;
     final (
       font,
+      textSize,
       curvedNavigation,
       sendAnimation,
       sendAnimationSpeed,
       customTheme,
     ) = await (
       _read(fontKey),
+      _read(textSizeKey),
       _read(curvedNavigationKey),
       _read(sendAnimationKey),
       _read(sendAnimationSpeedKey),
@@ -165,6 +173,8 @@ class SettingsController extends ChangeNotifier {
     );
     _introductionSeen ??= introductionSeen == 'true';
     _font = AppFont.fromFamily(font);
+    _textSize = (int.tryParse(textSize ?? '') ?? defaultTextSize)
+        .clamp(minTextSize, maxTextSize);
     _curvedNavigation = curvedNavigation == 'true';
     _sendAnimationStyle = SendAnimationStyle.fromStored(sendAnimation);
     _sendAnimationSpeed =
@@ -186,6 +196,11 @@ class SettingsController extends ChangeNotifier {
       throw ArgumentError.value(locale, 'locale', 'Unsupported locale');
     }
     await _save(localeKey, locale.languageCode, () => _locale = locale);
+  }
+
+  Future<void> setTextSizePercent(int percent) {
+    final value = percent.clamp(minTextSize, maxTextSize);
+    return _save(textSizeKey, value.toString(), () => _textSize = value);
   }
 
   Future<void> setFont(AppFont font) =>

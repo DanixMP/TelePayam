@@ -21,6 +21,42 @@ import 'package:university_messenger/features/settings/appearance_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
 void main() {
+  testWidgets('text size previews, persists, and resets with system scaling', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.1;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final store = MemoryAppSettingsStore({SettingsController.localeKey: 'en'});
+    Future<void> openAppearance() async {
+      await _openApp(tester, store);
+      GoRouter.of(tester.element(find.text('Continue')))
+          .go('/settings/appearance');
+      await tester.pumpAndSettle();
+    }
+
+    await openAppearance();
+    final screen = find.byType(AppearanceScreen);
+    double scaledSize(Finder widget) =>
+        MediaQuery.textScalerOf(tester.element(widget)).scale(10);
+    final preview = find.text(tester.element(screen).l10n.chatPreviewIncoming);
+    final slider = find.byType(Slider);
+    await tester.ensureVisible(slider);
+    final gesture = await tester.startGesture(tester.getCenter(slider));
+    await gesture.moveTo(tester.getTopRight(slider));
+    await tester.pumpAndSettle();
+    expect(scaledSize(preview), closeTo(14.3, .01));
+    expect(scaledSize(screen), closeTo(11, .01));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(await store.read(SettingsController.textSizeKey), '130');
+    await tester.pumpWidget(const SizedBox.shrink());
+    await openAppearance();
+    expect(scaledSize(screen), closeTo(14.3, .01));
+    await _tapText(tester, 'Reset');
+    expect(scaledSize(screen), closeTo(11, .01));
+    expect(await store.read(SettingsController.textSizeKey), '100');
+  });
+
   testWidgets('welcome settings apply and restore language and appearance', (
     tester,
   ) async {
