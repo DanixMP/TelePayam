@@ -344,7 +344,3 @@ flutter build web --dart-define=API_BASE_URL=http://localhost:8000/api/v1
 | Flutter Drift codegen fails | Use `dart run build_runner build --force-jit`. |
 | Android build cannot resolve artifacts | Ensure Google's Maven repository is reachable. |
 
-lol
-lol
-
-Contributions attribution test by HosseinAghayiFar (2026-12-19, direct push check).
