@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
@@ -34,7 +35,7 @@ class AppMenuButton<T extends Object> extends StatelessWidget {
                   autoClose: false,
                   onPressed: (context) =>
                       shadcn.closeOverlay(context, item.value),
-                  leading: AppIcon(item.icon, size: 18),
+                  leading: AppIcon(item.icon, size: AppIconSize.md),
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 44),
                     child: Align(

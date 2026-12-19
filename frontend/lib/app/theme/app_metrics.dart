@@ -34,3 +34,31 @@ class AppSizes {
   /// Height of every full-width action button.
   static const double button = 48;
 }
+
+/// Icon sizes used across the app. Keep iconography on this small scale so
+/// controls stay visually consistent instead of drifting to ad-hoc sizes.
+class AppIconSize {
+  const AppIconSize._();
+
+  /// Delivery ticks, selection marks and other micro status glyphs.
+  static const double xs = 14;
+
+  /// Compact inline badges, chips and metadata glyphs.
+  static const double sm = 16;
+
+  /// Row leading/trailing icons, menu entries, form adornments and standard
+  /// button glyphs.
+  static const double md = 20;
+
+  /// Default size: app-bar actions, navigation, icon buttons and the composer.
+  static const double lg = 24;
+
+  /// Large controls and illustrated stage tiles.
+  static const double xl = 32;
+
+  /// Avatar fallbacks and media overlay glyphs.
+  static const double xxl = 40;
+
+  /// Empty states, status screens and other hero glyphs.
+  static const double display = 56;
+}

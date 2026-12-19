@@ -211,7 +211,7 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
               (ThemeMode.dark, shadcn.LucideIcons.moon, l10n.darkTheme),
             ])
               AppActionRow(
-                leading: AppIcon(icon, size: 18),
+                leading: AppIcon(icon, size: AppIconSize.md),
                 title: Text(label),
                 selected: mode == settings.effectiveThemeMode,
                 onPressed: fixedBrightness != null
@@ -411,7 +411,7 @@ class _AppearanceChoice extends StatelessWidget {
                   selected
                       ? shadcn.LucideIcons.circleCheck
                       : shadcn.LucideIcons.circle,
-                  size: 15,
+                  size: AppIconSize.sm,
                   color: selected ? colors.primary : colors.onSurfaceVariant,
                 ),
               ],

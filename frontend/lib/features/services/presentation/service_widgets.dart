@@ -7,6 +7,8 @@ import 'package:university_messenger/l10n/jalali_dates.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
+import 'package:university_messenger/app/theme/app_metrics.dart';
+
 class ServiceStatusChip extends StatelessWidget {
   const ServiceStatusChip({required this.status, super.key});
 
@@ -54,7 +56,7 @@ class ServiceStatusChip extends StatelessWidget {
                 color: foreground,
                 disabledColor: foreground,
               ),
-      leading: AppIcon(icon, size: 16),
+      leading: AppIcon(icon, size: AppIconSize.sm),
       child: Text(serviceStatusLabel(context.l10n, status)),
     );
   }
@@ -85,7 +87,7 @@ class ServiceEmptyState extends StatelessWidget {
           children: [
             AppIcon(
               icon,
-              size: 56,
+              size: AppIconSize.display,
               color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(height: 18),
@@ -129,7 +131,7 @@ class ServiceErrorState extends StatelessWidget {
     body: serviceErrorMessage(context.l10n, error),
     action: shadcn.SecondaryButton(
       onPressed: onRetry,
-      leading: const AppIcon(Icons.refresh_rounded),
+      leading: const AppIcon(Icons.refresh_rounded, size: AppIconSize.md),
       child: Text(context.l10n.retry),
     ),
   );

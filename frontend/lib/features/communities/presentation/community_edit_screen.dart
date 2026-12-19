@@ -22,6 +22,8 @@ import 'package:university_messenger/features/communities/presentation/community
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
+import 'package:university_messenger/app/theme/app_metrics.dart';
+
 /// What the management screen hands back to the info screen.
 class CommunityEditResult {
   const CommunityEditResult(this.conversation, {this.deleted = false});
@@ -531,7 +533,7 @@ class _AvatarPicker extends StatelessWidget {
                           child: AppIcon(
                             Icons.photo_camera_rounded,
                             color: scheme.onPrimary,
-                            size: 30,
+                            size: AppIconSize.xl,
                           ),
                         )
                       : ContactAvatar(

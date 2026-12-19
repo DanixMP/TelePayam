@@ -269,7 +269,10 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
           const SizedBox(height: 12),
           Center(
             child: shadcn.OutlineButton(
-              leading: const AppIcon(Icons.wallpaper_outlined, size: 18),
+              leading: const AppIcon(
+                Icons.wallpaper_outlined,
+                size: AppIconSize.md,
+              ),
               onPressed: _busy
                   ? null
                   : () => _chooseBanner(
@@ -302,7 +305,10 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
               onPressed: _busy || photoIds.length >= _photoLimit
                   ? null
                   : _addPhoto,
-              leading: const AppIcon(Icons.add_a_photo_outlined, size: 18),
+              leading: const AppIcon(
+                Icons.add_a_photo_outlined,
+                size: AppIconSize.md,
+              ),
               child: Text(l.addProfilePhoto),
             ),
           ),
@@ -315,7 +321,7 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
             subtitle: birthday == null ? null : Text(l.jalaliDate(birthday)),
             trailing: AppIcon(
               birthday == null ? Icons.add : Icons.edit_outlined,
-              size: 18,
+              size: AppIconSize.md,
             ),
             onPressed: _busy ? null : () => _selectBirthday(birthday),
           ),
@@ -536,7 +542,7 @@ class _InfoRow extends StatelessWidget {
         message: tooltip,
         child: AppIcon(
           Icons.copy_outlined,
-          size: 20,
+          size: AppIconSize.md,
           color: colors.onSurfaceVariant,
         ),
       ),
@@ -595,7 +601,11 @@ class _SharedMediaSection extends ConsumerWidget {
                 children: [
                   for (final kind in kinds)
                     AppActionRow(
-                      leading: AppIcon(kind.icon, size: 22, color: muted),
+                      leading: AppIcon(
+                        kind.icon,
+                        size: AppIconSize.md,
+                        color: muted,
+                      ),
                       title: Text(kind.countLabel(l10n, data.countOf(kind))),
                       trailing: const _RowChevron(),
                       onPressed: () => context.pushNamed<void>(
@@ -622,7 +632,7 @@ class _RowChevron extends StatelessWidget {
     Directionality.of(context) == TextDirection.rtl
         ? shadcn.LucideIcons.chevronLeft
         : shadcn.LucideIcons.chevronRight,
-    size: 18,
+    size: AppIconSize.md,
     color: Theme.of(context).colorScheme.onSurfaceVariant,
   );
 }
@@ -718,7 +728,10 @@ class _PhotoGallery extends StatelessWidget {
                                 ),
                                 child: const Padding(
                                   padding: EdgeInsets.all(2),
-                                  child: AppIcon(Icons.check, size: 14),
+                                  child: AppIcon(
+                                    Icons.check,
+                                    size: AppIconSize.xs,
+                                  ),
                                 ),
                               ),
                             ),
@@ -780,7 +793,7 @@ class _ProfileIdentity extends StatelessWidget {
                 openInViewer: true,
                 fallback: const CircleAvatar(
                   radius: 46,
-                  child: AppIcon(Icons.person_outline, size: 40),
+                  child: AppIcon(Icons.person_outline, size: AppIconSize.xxl),
                 ),
               ),
             ),

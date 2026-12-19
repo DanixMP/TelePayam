@@ -152,7 +152,7 @@ class _PendingStatus extends StatelessWidget {
             ListTile(
               leading: AppIcon(
                 shadcn.LucideIcons.circleCheck,
-                size: 20,
+                size: AppIconSize.md,
                 color: authToneColor(context, AuthTone.success),
               ),
               title: Text(submittedLabel),
@@ -161,7 +161,7 @@ class _PendingStatus extends StatelessWidget {
             ListTile(
               leading: AppIcon(
                 shadcn.LucideIcons.hourglass,
-                size: 20,
+                size: AppIconSize.md,
                 color: scheme.primary,
               ),
               title: Text(

@@ -11,6 +11,7 @@ import 'package:university_messenger/app/app.dart';
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/app/router.dart';
 import 'package:university_messenger/app/settings_controller.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/app/theme/chat_background.dart';
 import 'package:university_messenger/app/theme/theme_preset.dart';
 import 'package:university_messenger/core/network/api_client.dart';
@@ -617,7 +618,7 @@ void main() {
                 widget is AppIcon && widget.icon == Icons.alternate_email,
           ),
         );
-        expect(tester.widget<AppIcon>(panelIcon).size, 26);
+        expect(tester.widget<AppIcon>(panelIcon).size, AppIconSize.md);
         await tester.tap(close);
         await tester.pumpAndSettle();
       }

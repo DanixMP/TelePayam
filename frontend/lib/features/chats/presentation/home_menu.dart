@@ -188,7 +188,7 @@ class HomeMenu extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) => AppIconButton(
     tooltip: context.l10n.chatNavigation,
     onPressed: () => _open(context, ref),
-    icon: const AppIcon(shadcn.LucideIcons.menu, size: 22),
+    icon: const AppIcon(shadcn.LucideIcons.menu, size: AppIconSize.lg),
   );
 }
 
@@ -219,7 +219,7 @@ class _MenuOverlay extends ConsumerStatefulWidget {
 
 class _MenuOverlayState extends ConsumerState<_MenuOverlay>
     with SingleTickerProviderStateMixin {
-  static const _panelIconSize = 26.0;
+  static const _panelIconSize = AppIconSize.md;
   late final _moreAnimation = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 150),

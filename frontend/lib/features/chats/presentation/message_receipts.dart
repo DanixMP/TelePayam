@@ -234,7 +234,7 @@ class ReceiptsHeader extends StatelessWidget {
           children: [
             AppIcon(
               seen ? Icons.done_all_rounded : Icons.done_rounded,
-              size: 22,
+              size: AppIconSize.md,
               color: seen ? scheme.primary : scheme.onSurfaceVariant,
             ),
             const SizedBox(width: 16),
@@ -256,7 +256,7 @@ class ReceiptsHeader extends StatelessWidget {
               const SizedBox(width: 2),
               AppIcon(
                 Icons.chevron_right_rounded,
-                size: 20,
+                size: AppIconSize.md,
                 color: scheme.onSurfaceVariant,
               ),
             ],
@@ -355,7 +355,7 @@ class ReactionsHeader extends StatelessWidget {
             children: [
               AppIcon(
                 Icons.favorite_border_rounded,
-                size: 22,
+                size: AppIconSize.md,
                 color: scheme.onSurfaceVariant,
               ),
               const SizedBox(width: 16),
@@ -371,7 +371,7 @@ class ReactionsHeader extends StatelessWidget {
               const SizedBox(width: 2),
               AppIcon(
                 Icons.chevron_right_rounded,
-                size: 20,
+                size: AppIconSize.md,
                 color: scheme.onSurfaceVariant,
               ),
             ],
@@ -483,7 +483,10 @@ class _ReadersPanelState extends State<ReadersPanel> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
-                    const AppIcon(Icons.arrow_back_rounded, size: 22),
+                    const AppIcon(
+                      Icons.arrow_back_rounded,
+                      size: AppIconSize.md,
+                    ),
                     const SizedBox(width: 16),
                     Text(l10n.back, style: textTheme.bodyLarge),
                   ],
@@ -625,7 +628,7 @@ class _PersonRow extends StatelessWidget {
                     children: [
                       AppIcon(
                         subtitleIcon,
-                        size: 14,
+                        size: AppIconSize.xs,
                         color: scheme.onSurfaceVariant,
                       ),
                       const SizedBox(width: 4),

@@ -20,6 +20,8 @@ import 'package:university_messenger/features/communities/presentation/community
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
+import 'package:university_messenger/app/theme/app_metrics.dart';
+
 class CommunityDiscoverScreen extends ConsumerStatefulWidget {
   const CommunityDiscoverScreen({this.onOpenConversation, super.key});
 
@@ -255,7 +257,10 @@ class _CommunityDiscoverScreenState
                           ),
                           features: [
                             const shadcn.InputLeadingFeature(
-                              AppIcon(Icons.search_rounded),
+                              AppIcon(
+                                Icons.search_rounded,
+                                size: AppIconSize.md,
+                              ),
                             ),
                             if (_searchController.text.isNotEmpty)
                               shadcn.InputTrailingFeature(
@@ -265,7 +270,10 @@ class _CommunityDiscoverScreenState
                                     _searchController.clear();
                                     _load();
                                   },
-                                  icon: const AppIcon(Icons.close_rounded),
+                                  icon: const AppIcon(
+                                    Icons.close_rounded,
+                                    size: AppIconSize.md,
+                                  ),
                                 ),
                               ),
                           ],
@@ -352,7 +360,10 @@ class _CommunityDiscoverScreenState
                           ),
                         ),
                         if (conversation.isProfessorChannel)
-                          const AppIcon(Icons.verified_rounded, size: 18),
+                          const AppIcon(
+                            Icons.verified_rounded,
+                            size: AppIconSize.sm,
+                          ),
                       ],
                     ),
                     subtitle: Text(

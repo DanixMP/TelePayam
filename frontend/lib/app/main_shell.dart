@@ -223,7 +223,7 @@ class _CurvedNavigation extends StatelessWidget {
                 selectedIndex == index
                     ? destinations[index].selectedIcon
                     : destinations[index].icon,
-                size: 24,
+                size: AppIconSize.lg,
                 color: selectedIndex == index
                     ? colors.primary
                     : colors.onSurfaceVariant,
@@ -404,7 +404,7 @@ class _NavigationItemState extends State<_NavigationItem> {
                       widget.selected
                           ? destination.selectedIcon
                           : destination.icon,
-                      size: 24,
+                      size: AppIconSize.lg,
                       color: foreground,
                     ),
                   ),

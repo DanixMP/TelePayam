@@ -213,7 +213,10 @@ class _AttachmentsSheetState extends State<_AttachmentsSheet> {
                     ? null
                     : () =>
                           Navigator.pop(context, PickedFiles(List.of(_files))),
-                leading: const AppIcon(Icons.send_rounded, size: 18),
+                leading: const AppIcon(
+                  Icons.send_rounded,
+                  size: AppIconSize.md,
+                ),
                 child: Text(l10n.send),
               ),
             ),
@@ -270,7 +273,11 @@ class _AttachTile extends StatelessWidget {
                         colors: [Color.lerp(color, Colors.white, .18)!, color],
                       ),
                     ),
-                    child: AppIcon(icon, color: Colors.white, size: 28),
+                    child: AppIcon(
+                      icon,
+                      color: Colors.white,
+                      size: AppIconSize.lg,
+                    ),
                   ),
                   const SizedBox(height: 8),
                   Text(
@@ -438,7 +445,7 @@ class _PanelTabButton extends StatelessWidget {
             ),
             child: AppIcon(
               icon,
-              size: 24,
+              size: AppIconSize.lg,
               color: selected ? scheme.primary : scheme.onSurfaceVariant,
             ),
           ),
@@ -505,7 +512,7 @@ class _BackspaceButtonState extends State<_BackspaceButton> {
           height: 48,
           child: AppIcon(
             Icons.backspace_outlined,
-            size: 24,
+            size: AppIconSize.lg,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
         ),
@@ -685,7 +692,7 @@ class _GifTile extends StatelessWidget {
             child: AppIconButton(
               icon: AppIcon(
                 saved ? Icons.bookmark : Icons.bookmark_border,
-                size: 20,
+                size: AppIconSize.md,
               ),
               tooltip: saved ? l10n.chatRemoveSavedGif : l10n.chatSaveGif,
               onPressed: onSave,

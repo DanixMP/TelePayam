@@ -17,6 +17,8 @@ import 'package:university_messenger/features/chats/presentation/send_transition
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
+import 'package:university_messenger/app/theme/app_metrics.dart';
+
 /// Experimental feature toggles, reachable by holding the version label in
 /// Settings.
 class ExperimentsScreen extends ConsumerStatefulWidget {
@@ -347,7 +349,7 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen>
                                 children: [
                                   const AppIcon(
                                     shadcn.LucideIcons.share,
-                                    size: 16,
+                                    size: AppIconSize.sm,
                                   ),
                                   Text(l10n.exportColors),
                                 ],
@@ -446,7 +448,7 @@ class _SendPreview extends StatelessWidget {
                         onPressed: onReplay,
                         icon: AppIcon(
                           Icons.send_rounded,
-                          size: 20,
+                          size: AppIconSize.md,
                           color: onReplay == null
                               ? colors.onSurfaceVariant
                               : colors.onPrimary,
@@ -537,7 +539,10 @@ class _ColorOverrideRow extends StatelessWidget {
         _hex(color),
         style: const TextStyle(fontFamily: 'monospace'),
       ),
-      trailing: const AppIcon(shadcn.LucideIcons.chevronRight, size: 18),
+      trailing: const AppIcon(
+        shadcn.LucideIcons.chevronRight,
+        size: AppIconSize.md,
+      ),
       onPressed: onPressed,
     );
   }

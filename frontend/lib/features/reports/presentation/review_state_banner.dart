@@ -9,6 +9,8 @@ import 'package:university_messenger/features/reports/presentation/report_ui.dar
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
+import 'package:university_messenger/app/theme/app_metrics.dart';
+
 class ReviewStateBanner extends ConsumerStatefulWidget {
   const ReviewStateBanner({
     required this.conversationId,
@@ -102,7 +104,11 @@ class _ReviewStateBannerState extends ConsumerState<ReviewStateBanner> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AppIcon(Icons.policy_outlined, color: scheme.onTertiaryContainer),
+              AppIcon(
+                Icons.policy_outlined,
+                size: AppIconSize.md,
+                color: scheme.onTertiaryContainer,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

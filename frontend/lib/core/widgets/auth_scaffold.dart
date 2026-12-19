@@ -553,7 +553,7 @@ class _ChatHeroState extends State<_ChatHero>
                   children: [
                     const AppIcon(
                       shadcn.LucideIcons.shieldCheck,
-                      size: 16,
+                      size: AppIconSize.sm,
                       color: Color(0xFF5BD6A0),
                     ),
                     Container(
@@ -619,7 +619,7 @@ class _HeroRow extends StatelessWidget {
           ),
           border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
         ),
-        child: AppIcon(icon, size: 18, color: AuthTheme.brandText),
+        child: AppIcon(icon, size: AppIconSize.md, color: AuthTheme.brandText),
       ),
       Expanded(
         child: Align(
@@ -688,7 +688,7 @@ class _Bubble extends StatelessWidget {
               alignment: AlignmentDirectional.centerEnd,
               child: AppIcon(
                 Icons.done_all_rounded,
-                size: 14,
+                size: AppIconSize.xs,
                 color: Colors.white,
               ),
             ),

@@ -42,7 +42,10 @@ class CallErrorBanner extends StatelessWidget {
       child: Semantics(
         liveRegion: true,
         child: shadcn.Alert.destructive(
-          leading: const AppIcon(shadcn.LucideIcons.circleAlert),
+          leading: const AppIcon(
+            shadcn.LucideIcons.circleAlert,
+            size: AppIconSize.md,
+          ),
           title: Text(callErrorLabel(l10n, failure.code)),
           content: Wrap(
             spacing: 8,
@@ -98,7 +101,7 @@ class CallIdentity extends StatelessWidget {
             ),
             child: AppIcon(
               video ? Icons.videocam_rounded : Icons.person_rounded,
-              size: large ? 56 : 40,
+              size: large ? AppIconSize.display : AppIconSize.xxl,
               color: scheme.onPrimaryContainer,
             ),
           ),
@@ -335,7 +338,10 @@ class _VideoStage extends StatelessWidget {
                     child: media.buildVideoView(
                       local: true,
                       placeholder: const Center(
-                        child: AppIcon(Icons.videocam_off_rounded),
+                        child: AppIcon(
+                          Icons.videocam_off_rounded,
+                          size: AppIconSize.xxl,
+                        ),
                       ),
                     ),
                   ),
@@ -433,7 +439,10 @@ class _CallControls extends StatelessWidget {
           ConstrainedBox(
             constraints: const BoxConstraints(minHeight: 48, minWidth: 160),
             child: shadcn.DestructiveButton(
-              leading: const AppIcon(Icons.call_end_rounded),
+              leading: const AppIcon(
+                Icons.call_end_rounded,
+                size: AppIconSize.md,
+              ),
               onPressed: ending ? null : onEnd,
               child: Text(ending ? l10n.callEnding : l10n.callEndCall),
             ),
@@ -524,7 +533,7 @@ class _FinishedCall extends StatelessWidget {
               children: [
                 AppIcon(
                   Icons.call_end_rounded,
-                  size: 64,
+                  size: AppIconSize.display,
                   color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 const SizedBox(height: 20),

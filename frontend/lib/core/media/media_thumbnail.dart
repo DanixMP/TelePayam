@@ -9,6 +9,8 @@ import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
+import 'package:university_messenger/app/theme/app_metrics.dart';
+
 final mediaBytesProvider = FutureProvider.autoDispose.family<Uint8List, String>(
   (ref, id) {
     ref.watch(authControllerProvider.select((auth) => auth.state.account?.id));
@@ -73,7 +75,10 @@ class MediaThumbnail extends ConsumerWidget {
                       ),
                       child: const Padding(
                         padding: EdgeInsets.all(5),
-                        child: AppIcon(Icons.open_in_full_rounded, size: 14),
+                        child: AppIcon(
+                          Icons.open_in_full_rounded,
+                          size: AppIconSize.xs,
+                        ),
                       ),
                     ),
                   ),

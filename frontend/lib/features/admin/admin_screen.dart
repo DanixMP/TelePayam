@@ -16,6 +16,8 @@ import 'package:university_messenger/features/settings/settings_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
+import 'package:university_messenger/app/theme/app_metrics.dart';
+
 class AdminScreen extends ConsumerStatefulWidget {
   const AdminScreen({super.key});
   static const path = '/home/admin';
@@ -154,6 +156,7 @@ class _AdminScreenState extends ConsumerState<AdminScreen> {
                                 children: [
                                   const AppIcon(
                                     Icons.person_add_alt_1_outlined,
+                                    size: AppIconSize.md,
                                   ),
                                   Flexible(child: Text(l.addAdmin)),
                                 ],

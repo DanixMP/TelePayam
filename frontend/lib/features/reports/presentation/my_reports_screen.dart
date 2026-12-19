@@ -11,6 +11,8 @@ import 'package:university_messenger/features/reports/report_strings.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
+import 'package:university_messenger/app/theme/app_metrics.dart';
+
 class MyReportsScreen extends ConsumerStatefulWidget {
   const MyReportsScreen({super.key});
 
@@ -141,7 +143,11 @@ class _MyReportCard extends StatelessWidget {
           Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AppIcon(_targetIcon(report.targetType), color: scheme.primary),
+              AppIcon(
+                _targetIcon(report.targetType),
+                size: AppIconSize.md,
+                color: scheme.primary,
+              ),
               const SizedBox(width: 12),
               Expanded(
                 child: Column(

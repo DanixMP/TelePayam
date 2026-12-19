@@ -13,6 +13,8 @@ import 'package:university_messenger/l10n/jalali_dates.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
+import 'package:university_messenger/app/theme/app_metrics.dart';
+
 class CallHistoryScreen extends ConsumerWidget {
   const CallHistoryScreen({this.onBack, this.onCallSelected, super.key});
 
@@ -93,7 +95,7 @@ class _EmptyCallHistory extends StatelessWidget {
         SizedBox(height: MediaQuery.sizeOf(context).height * 0.16),
         AppIcon(
           Icons.call_outlined,
-          size: 64,
+          size: AppIconSize.display,
           color: Theme.of(context).colorScheme.primary,
         ),
         const SizedBox(height: 20),
@@ -154,7 +156,7 @@ class _CallHistoryTile extends StatelessWidget {
       children: [
         AppIcon(
           direction,
-          size: 16,
+          size: AppIconSize.sm,
           color: missed ? scheme.error : scheme.onSurfaceVariant,
         ),
         const SizedBox(width: 6),

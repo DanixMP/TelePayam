@@ -14,6 +14,8 @@ import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
+import 'package:university_messenger/app/theme/app_metrics.dart';
+
 Future<void> openMediaViewer(
   BuildContext context, {
   required MediaClient client,
@@ -204,7 +206,7 @@ class _MediaViewerState extends State<_MediaViewer> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              AppIcon(mediaKindIcon(media.kind), size: 56),
+              AppIcon(mediaKindIcon(media.kind), size: AppIconSize.display),
               const SizedBox(height: 16),
               SelectableText(
                 widget.title,

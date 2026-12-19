@@ -197,7 +197,7 @@ class _SubmitReportScreenState extends ConsumerState<SubmitReportScreen> {
           children: [
             AppIcon(
               Icons.task_alt_rounded,
-              size: 64,
+              size: AppIconSize.display,
               color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(height: 20),
@@ -245,7 +245,11 @@ class _TargetSummary extends StatelessWidget {
       ),
       child: Row(
         children: [
-          AppIcon(Icons.adjust_rounded, color: scheme.primary),
+          AppIcon(
+            Icons.adjust_rounded,
+            size: AppIconSize.md,
+            color: scheme.primary,
+          ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
@@ -297,6 +301,7 @@ class _PrivacyNotice extends StatelessWidget {
         children: [
           AppIcon(
             Icons.privacy_tip_outlined,
+            size: AppIconSize.md,
             color: scheme.onSecondaryContainer,
           ),
           const SizedBox(width: 10),

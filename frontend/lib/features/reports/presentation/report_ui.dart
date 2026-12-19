@@ -7,6 +7,8 @@ import 'package:university_messenger/l10n/jalali_dates.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
+import 'package:university_messenger/app/theme/app_metrics.dart';
+
 String reportTargetLabel(AppLocalizations l10n, ReportTargetType type) =>
     switch (type) {
       ReportTargetType.message => l10n.message,
@@ -84,7 +86,10 @@ class ReportErrorPanel extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     liveRegion: true,
     child: shadcn.Alert.destructive(
-      leading: const AppIcon(shadcn.LucideIcons.circleAlert),
+      leading: const AppIcon(
+        shadcn.LucideIcons.circleAlert,
+        size: AppIconSize.md,
+      ),
       title: Text(message),
       content: onRetry == null
           ? null
@@ -119,7 +124,7 @@ class ReportEmptyState extends StatelessWidget {
           children: [
             AppIcon(
               icon,
-              size: 56,
+              size: AppIconSize.display,
               color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(height: 20),
