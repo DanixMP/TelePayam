@@ -345,3 +345,4 @@ flutter build web --dart-define=API_BASE_URL=http://localhost:8000/api/v1
 | Android build cannot resolve artifacts | Ensure Google's Maven repository is reachable. |
 
 lol
+lol
