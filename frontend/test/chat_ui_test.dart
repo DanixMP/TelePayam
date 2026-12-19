@@ -239,8 +239,8 @@ void main() {
     await tester.tap(find.byTooltip('Search chats and messages'));
     await tester.pumpAndSettle();
     expect(chatsTab, findsNothing);
-    final input = find.byType(shadcn.TextField);
-    await tester.enterText(input, 'Algorithms');
+    final searchInput = find.byType(shadcn.TextField);
+    await tester.enterText(searchInput, 'Algorithms');
     await tester.pumpAndSettle();
     expect(find.text('Study Group · Algorithms'), findsOneWidget);
     expect(find.text('Sara Ahmadi'), findsNothing);
@@ -248,7 +248,7 @@ void main() {
     await tester.tap(find.byTooltip('Clear search'));
     await tester.pumpAndSettle();
     expect(find.text('Study Group · Algorithms'), findsNothing);
-    await tester.enterText(input, 'dynamic programming');
+    await tester.enterText(searchInput, 'dynamic programming');
     await tester.pumpAndSettle();
 
     await tester.tap(find.text('Study Group · Algorithms'));
@@ -260,10 +260,8 @@ void main() {
       findsOneWidget,
     );
 
-    expect(
-      find.descendant(of: input, matching: find.text('Message')),
-      findsOneWidget,
-    );
+    final input = find.byType(TextField);
+    expect(tester.widget<TextField>(input).decoration?.hintText, 'Message');
     expect(chatsTab, findsNothing);
     expect(
       tester.getRect(input).bottom,
@@ -280,6 +278,7 @@ void main() {
       lessThan(screenHeight - keyboardHeight),
     );
     await tester.enterText(input, 'I can join after class.');
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Send message'));
     await tester.pumpAndSettle();
     expect(find.textContaining('I can join after class.'), findsOneWidget);
@@ -350,12 +349,20 @@ void main() {
     expect(find.text('\u2068❤️ 1\u2069'), findsNothing);
     expect(find.text('\u2068🔥 1\u2069'), findsOneWidget);
 
+    final composer = find.byKey(const ValueKey('chat-composer'));
+    final replySender = find.descendant(
+      of: composer,
+      matching: find.text('Mina Karimi'),
+    );
+    final replyPreview = find.descendant(of: composer, matching: sentBubble);
     await tester.drag(sentBubble, const Offset(100, 0));
     await tester.pumpAndSettle();
-    expect(find.text(english.chatReply), findsNothing);
+    expect(replySender, findsNothing);
+    expect(replyPreview, findsNothing);
     await tester.drag(sentBubble, const Offset(-100, 0));
     await tester.pumpAndSettle();
-    expect(find.text(english.chatReply), findsOneWidget);
+    expect(replySender, findsOneWidget);
+    expect(replyPreview, findsOneWidget);
     await tester.tap(cancelReply);
     await tester.pumpAndSettle();
 
@@ -363,7 +370,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(english.chatSelectedCount(1)), findsOneWidget);
     expect(input, findsNothing);
-    await tester.tap(find.textContaining('I uploaded the practice set.'));
+    // In selection mode the row handles taps and ignores its text's pointers.
+    final incoming = find.textContaining('I uploaded the practice set.');
+    await tester.tapAt(tester.getCenter(incoming));
     await tester.pumpAndSettle();
     expect(find.text(english.chatSelectedCount(2)), findsOneWidget);
     expect(actionDelete, findsNothing);
@@ -399,7 +408,8 @@ void main() {
     );
     await tester.drag(sentBubble, const Offset(-100, 0));
     await tester.pumpAndSettle();
-    expect(find.text(l10n.chatReply), findsOneWidget);
+    expect(replySender, findsOneWidget);
+    expect(replyPreview, findsOneWidget);
     await tester.tap(find.byTooltip(l10n.cancel));
     await tester.pumpAndSettle();
     final toEnglish = settings.setLocale(const Locale('en'));

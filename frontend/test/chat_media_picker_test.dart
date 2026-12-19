@@ -95,16 +95,16 @@ void main() {
         await tester.pumpAndSettle();
       }
 
-      Future<void> openPicker() => tap(find.byTooltip(l10n.attach));
+      Future<void> openPanel() => tap(find.byTooltip(l10n.chatEmoji));
 
-      Future<void> dismissPicker() async {
+      Future<void> dismissPanel() async {
         expect(await tester.binding.handlePopRoute(), isTrue);
         await tester.pumpAndSettle();
       }
 
       await tap(find.text('Picker chat'));
-      await tester.enterText(find.byType(shadcn.TextField), 'Course notes');
-      await openPicker();
+      await tester.enterText(find.byType(TextField), 'Course notes');
+      await tap(find.byTooltip(l10n.attach));
       await tap(find.text(l10n.chatBrowseFiles));
       expect(find.text('notes.pdf'), findsOneWidget);
       await tap(
@@ -119,15 +119,15 @@ void main() {
       expect(server.sent.single, containsPair('body', 'Course notes'));
       expect(server.sent.single, containsPair('attachment_ids', ['notes.pdf']));
 
-      await openPicker();
-      await tap(find.text(l10n.chatGifs));
+      await openPanel();
+      await tap(find.byTooltip(l10n.chatGifs));
       expect(find.text(l10n.chatFeaturedGifs), findsOneWidget);
       await tap(find.byTooltip(l10n.chatSaveGif));
       expect(find.text(l10n.chatSavedGifs), findsOneWidget);
       expect(server.sent, hasLength(1));
-      await dismissPicker();
-      await openPicker();
-      await tap(find.text(l10n.chatGifs));
+      await dismissPanel();
+      await openPanel();
+      await tap(find.byTooltip(l10n.chatGifs));
       expect(find.text(l10n.chatSavedGifs), findsOneWidget);
       await tap(find.byTooltip(l10n.chatSendGif));
       expect(server.sent.last, containsPair('type', 'animation'));
@@ -136,8 +136,7 @@ void main() {
         containsPair('attachment_ids', ['featured.gif']),
       );
 
-      await openPicker();
-      await tap(find.text(l10n.chatStickers));
+      await tap(find.byTooltip(l10n.chatStickers));
       await tap(find.text(l10n.chatAddSticker));
       // Run the provider refresh scheduled after the upload request resolves.
       await tester.pumpAndSettle();
@@ -146,9 +145,9 @@ void main() {
       expect(find.text(l10n.chatMyStickers), findsOneWidget);
       expect(find.byTooltip(l10n.chatSendSticker), findsOneWidget);
       expect(server.sent, hasLength(2));
-      await dismissPicker();
-      await openPicker();
-      await tap(find.text(l10n.chatStickers));
+      await dismissPanel();
+      await openPanel();
+      await tap(find.byTooltip(l10n.chatStickers));
       expect(find.text(l10n.chatMyStickers), findsOneWidget);
       await tap(find.byTooltip(l10n.chatSendSticker));
       expect(server.sent, hasLength(3));

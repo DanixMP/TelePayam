@@ -16,6 +16,7 @@ import 'package:university_messenger/app/theme/theme_preset.dart';
 import 'package:university_messenger/core/network/api_client.dart';
 import 'package:university_messenger/core/storage/token_store.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/app_switch_row.dart';
 import 'package:university_messenger/core/widgets/app_tabs.dart';
@@ -26,6 +27,7 @@ import 'package:university_messenger/features/calls/calls_feature.dart';
 import 'package:university_messenger/features/chats/presentation/chat_list_pane.dart';
 import 'package:university_messenger/features/people/directory_screen.dart';
 import 'package:university_messenger/features/reports/reports.dart';
+import 'package:university_messenger/features/services/presentation/services_home_screen.dart';
 import 'package:university_messenger/features/services/services_routes.dart';
 import 'package:university_messenger/features/settings/settings_screen.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
@@ -215,18 +217,7 @@ void main() {
     _setViewport(tester, const Size(320, 780));
     final settings = await _openApp(tester, UserRole.student);
     final frostedNavbar = find.byType(BackdropFilter);
-    final indicator = find.descendant(
-      of: frostedNavbar,
-      matching: find.byWidgetPredicate(
-        (widget) => switch (widget) {
-          DecoratedBox(
-            decoration: BoxDecoration(shape: BoxShape.circle, border: _?),
-          ) =>
-            true,
-          _ => false,
-        },
-      ),
-    );
+    final indicator = find.byKey(const ValueKey('navigation-indicator'));
     final mouse = await tester.createGesture(kind: PointerDeviceKind.mouse);
     await mouse.addPointer(location: Offset.zero);
     for (final locale in const [Locale('en'), Locale('fa')]) {
@@ -299,7 +290,7 @@ void main() {
 
       await tester.tap(services);
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.account_balance_rounded), findsOneWidget);
+      expect(find.byType(ServicesHomeScreen), findsOneWidget);
       final requestTab = find.descendant(
         of: find.byType(AppTabs),
         matching: find.text('My requests'),
@@ -336,7 +327,7 @@ void main() {
       expect(chats, findsNothing);
       await tester.tap(find.byType(AppBackButton));
       await tester.pumpAndSettle();
-      expect(find.byIcon(Icons.account_balance_rounded), findsOneWidget);
+      expect(find.byType(ServicesHomeScreen), findsOneWidget);
       expect(find.text('Transcript'), findsOneWidget);
 
       await tester.tap(find.byTooltip('Settings'));
@@ -388,7 +379,7 @@ void main() {
     await tester.tap(find.byTooltip('University services'));
     await tester.pumpAndSettle();
     expect(find.text('Staff queue'), findsOneWidget);
-    expect(find.byIcon(Icons.account_balance_rounded), findsOneWidget);
+    expect(find.byType(ServicesHomeScreen), findsOneWidget);
     expect(
       find
           .widgetWithText(shadcn.SecondaryButton, 'Claim request')
@@ -548,7 +539,7 @@ void main() {
     expect(chats, findsNothing);
     await tester.tap(find.byType(AppBackButton));
     await tester.pumpAndSettle();
-    expect(find.byIcon(Icons.settings_rounded), findsOneWidget);
+    expect(find.byType(SettingsScreen), findsOneWidget);
   });
 
   testWidgets(
@@ -621,9 +612,12 @@ void main() {
         final findById = find.widgetWithText(AppActionRow, l10n.findById);
         final panelIcon = find.descendant(
           of: findById,
-          matching: find.byIcon(Icons.alternate_email),
+          matching: find.byWidgetPredicate(
+            (widget) =>
+                widget is AppIcon && widget.icon == Icons.alternate_email,
+          ),
         );
-        expect(tester.widget<Icon>(panelIcon).size, 26);
+        expect(tester.widget<AppIcon>(panelIcon).size, 26);
         await tester.tap(close);
         await tester.pumpAndSettle();
       }

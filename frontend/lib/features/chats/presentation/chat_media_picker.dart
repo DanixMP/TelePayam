@@ -138,26 +138,32 @@ class _AttachmentsSheetState extends State<_AttachmentsSheet> {
             mainAxisAlignment: MainAxisAlignment.spaceEvenly,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              _AttachTile(
-                icon: Icons.photo_library_rounded,
-                color: _mediaColor,
-                label: l10n.chatBrowseMedia,
-                onPressed: _browsing ? null : () => _browse(mediaOnly: true),
+              Flexible(
+                child: _AttachTile(
+                  icon: Icons.photo_library_rounded,
+                  color: _mediaColor,
+                  label: l10n.chatBrowseMedia,
+                  onPressed: _browsing ? null : () => _browse(mediaOnly: true),
+                ),
               ),
-              _AttachTile(
-                icon: Icons.insert_drive_file_rounded,
-                color: _fileColor,
-                label: l10n.chatBrowseFiles,
-                onPressed: _browsing ? null : () => _browse(mediaOnly: false),
+              Flexible(
+                child: _AttachTile(
+                  icon: Icons.insert_drive_file_rounded,
+                  color: _fileColor,
+                  label: l10n.chatBrowseFiles,
+                  onPressed: _browsing ? null : () => _browse(mediaOnly: false),
+                ),
               ),
               if (_files.isEmpty)
-                _AttachTile(
-                  icon: Icons.poll_rounded,
-                  color: _pollColor,
-                  label: l10n.chatCreatePoll,
-                  onPressed: _browsing
-                      ? null
-                      : () => Navigator.pop(context, const PickedPoll()),
+                Flexible(
+                  child: _AttachTile(
+                    icon: Icons.poll_rounded,
+                    color: _pollColor,
+                    label: l10n.chatCreatePoll,
+                    onPressed: _browsing
+                        ? null
+                        : () => Navigator.pop(context, const PickedPoll()),
+                  ),
                 ),
             ],
           ),

@@ -1421,83 +1421,90 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
           : nonEmpty(peerName);
     }
 
+    final header = _ChatHeader(
+      conversation: conversation,
+      showBack: true,
+      onBack: () => context.canPop() ? context.pop() : context.go('/home'),
+      typing: typing?.isNotEmpty == true,
+      onAudioCall: isPeerChat
+          ? () => context.push(
+              CallRoutes.outgoingLocation(
+                conversationId: widget.conversationId,
+                kind: CallKind.audio,
+                peerName: peerName,
+              ),
+            )
+          : null,
+      onVideoCall: isPeerChat
+          ? () => context.push(
+              CallRoutes.outgoingLocation(
+                conversationId: widget.conversationId,
+                kind: CallKind.video,
+                peerName: peerName,
+              ),
+            )
+          : null,
+      onOpenProfile: isPeerChat
+          ? () => context.pushNamed<void>(
+              PeerProfileScreen.routeName,
+              pathParameters: {'conversationId': widget.conversationId},
+            )
+          : null,
+      onInfo: conversation == null || conversation.type == ConversationType.dm
+          ? null
+          : () => context.push('/home/communities/${widget.conversationId}'),
+    );
     final content = Column(
       children: [
-        if (selecting)
-          IslandAppBar(
-            title: Text(
-              context.l10n.chatSelectedCount(_selectedMessageIds.length),
-            ),
-            leading: AppIconButton(
-              icon: const AppIcon(Icons.close),
-              tooltip: context.l10n.close,
-              onPressed: _clearSelection,
-            ),
-            actions: [
-              AppIconButton(
-                icon: const AppIcon(Icons.forward_rounded),
-                tooltip: context.l10n.chatForward,
-                onPressed: _selectionBusy || selectedMessages.isEmpty
-                    ? null
-                    : () => _runOnSelection(
-                        selectedMessages,
-                        (items, onForwarded) =>
-                            _forwardMessages(items, onForwarded: onForwarded),
-                      ),
-              ),
-              if (selectedMessages.isNotEmpty &&
-                  selectedMessages.every((item) => item.isMine(myId)))
-                AppIconButton(
-                  icon: AppIcon(
-                    Icons.delete_outline,
-                    color: Theme.of(context).colorScheme.error,
-                  ),
-                  tooltip: context.l10n.delete,
-                  onPressed: _selectionBusy
-                      ? null
-                      : () =>
-                            _runOnSelection(selectedMessages, _deleteSelected),
+        // Keep the responsive header's height so selection never moves the list.
+        IndexedStack(
+          index: selecting ? 1 : 0,
+          alignment: Alignment.center,
+          children: [
+            header,
+            if (selecting)
+              IslandAppBar(
+                title: Text(
+                  context.l10n.chatSelectedCount(_selectedMessageIds.length),
                 ),
-            ],
-          )
-        else
-          _ChatHeader(
-            conversation: conversation,
-            showBack: true,
-            onBack: () =>
-                context.canPop() ? context.pop() : context.go('/home'),
-            typing: typing?.isNotEmpty == true,
-            onAudioCall: isPeerChat
-                ? () => context.push(
-                    CallRoutes.outgoingLocation(
-                      conversationId: widget.conversationId,
-                      kind: CallKind.audio,
-                      peerName: peerName,
-                    ),
-                  )
-                : null,
-            onVideoCall: isPeerChat
-                ? () => context.push(
-                    CallRoutes.outgoingLocation(
-                      conversationId: widget.conversationId,
-                      kind: CallKind.video,
-                      peerName: peerName,
-                    ),
-                  )
-                : null,
-            onOpenProfile: isPeerChat
-                ? () => context.pushNamed<void>(
-                    PeerProfileScreen.routeName,
-                    pathParameters: {'conversationId': widget.conversationId},
-                  )
-                : null,
-            onInfo:
-                conversation == null || conversation.type == ConversationType.dm
-                ? null
-                : () => context.push(
-                    '/home/communities/${widget.conversationId}',
+                leading: AppIconButton(
+                  icon: const AppIcon(Icons.close),
+                  tooltip: context.l10n.close,
+                  onPressed: _clearSelection,
+                ),
+                actions: [
+                  AppIconButton(
+                    icon: const AppIcon(Icons.forward_rounded),
+                    tooltip: context.l10n.chatForward,
+                    onPressed: _selectionBusy || selectedMessages.isEmpty
+                        ? null
+                        : () => _runOnSelection(
+                            selectedMessages,
+                            (items, onForwarded) => _forwardMessages(
+                              items,
+                              onForwarded: onForwarded,
+                            ),
+                          ),
                   ),
-          ),
+                  if (selectedMessages.isNotEmpty &&
+                      selectedMessages.every((item) => item.isMine(myId)))
+                    AppIconButton(
+                      icon: AppIcon(
+                        Icons.delete_outline,
+                        color: Theme.of(context).colorScheme.error,
+                      ),
+                      tooltip: context.l10n.delete,
+                      onPressed: _selectionBusy
+                          ? null
+                          : () => _runOnSelection(
+                              selectedMessages,
+                              _deleteSelected,
+                            ),
+                    ),
+                ],
+              ),
+          ],
+        ),
         if (firstPin != null)
           _PinnedMessageBar(
             message: firstPin,
