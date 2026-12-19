@@ -139,9 +139,11 @@ void main() {
             'ALTER TABLE messages DROP COLUMN $column',
           );
         }
-        await legacy.customStatement(
-          'ALTER TABLE conversations DROP COLUMN archived_at',
-        );
+        for (final column in ['pinned_at', 'archived_at']) {
+          await legacy.customStatement(
+            'ALTER TABLE conversations DROP COLUMN $column',
+          );
+        }
         await legacy.customStatement('PRAGMA user_version = 4');
       } finally {
         await legacy.close();
@@ -212,9 +214,11 @@ void main() {
             'ALTER TABLE messages DROP COLUMN $column',
           );
         }
-        await legacy.customStatement(
-          'ALTER TABLE conversations DROP COLUMN archived_at',
-        );
+        for (final column in ['pinned_at', 'archived_at']) {
+          await legacy.customStatement(
+            'ALTER TABLE conversations DROP COLUMN $column',
+          );
+        }
         await legacy.customStatement('PRAGMA user_version = 6');
       } finally {
         await legacy.close();
@@ -231,7 +235,7 @@ void main() {
             .customSelect('PRAGMA user_version')
             .getSingle()
             .then((row) => row.read<int>('user_version')),
-        9,
+        upgraded.schemaVersion,
       );
 
       final updated = Account.fromJson({

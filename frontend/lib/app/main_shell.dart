@@ -317,6 +317,7 @@ class _NavigationIsland extends StatelessWidget {
                                   top: 0,
                                   bottom: 0,
                                   child: DecoratedBox(
+                                    key: const ValueKey('navigation-indicator'),
                                     decoration: BoxDecoration(
                                       color: Color.alphaBlend(
                                         colors.primary.withValues(
