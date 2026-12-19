@@ -343,3 +343,5 @@ flutter build web --dart-define=API_BASE_URL=http://localhost:8000/api/v1
 | Calls fail to connect | Start `livekit-server --dev` and verify the three `LIVEKIT_*` settings. |
 | Flutter Drift codegen fails | Use `dart run build_runner build --force-jit`. |
 | Android build cannot resolve artifacts | Ensure Google's Maven repository is reachable. |
+
+lol
