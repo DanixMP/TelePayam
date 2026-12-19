@@ -727,6 +727,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get bannerPaper => 'کاغذ دفتر';
 
   @override
+  String get nextBirthday => 'تولد بعدی';
+
+  @override
   String get profileBirthday => 'تاریخ تولد';
 
   @override
@@ -808,6 +811,21 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get appearance => 'ظاهر';
+
+  @override
+  String get textSize => 'اندازهٔ متن';
+
+  @override
+  String get appFont => 'فونت برنامه';
+
+  @override
+  String get fontVazirmatn => 'وزیرمتن';
+
+  @override
+  String get fontPeyda => 'پیدا';
+
+  @override
+  String get fontSample => 'سلام ۱۲۳';
 
   @override
   String get experiments => 'آزمایش‌ها';

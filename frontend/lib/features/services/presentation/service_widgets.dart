@@ -3,6 +3,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/theme/app_tokens.dart';
 import 'package:university_messenger/features/services/domain/service_models.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
+import 'package:university_messenger/l10n/jalali_dates.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
@@ -227,7 +228,7 @@ String serviceFieldLabel(AppLocalizations l10n, String key) =>
 
 String formatServiceDate(BuildContext context, DateTime value) {
   final local = value.toLocal();
-  final date = MaterialLocalizations.of(context).formatMediumDate(local);
+  final date = context.l10n.jalaliDate(local);
   final time = MaterialLocalizations.of(context).formatTimeOfDay(
     TimeOfDay.fromDateTime(local),
     alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
@@ -236,3 +237,20 @@ String formatServiceDate(BuildContext context, DateTime value) {
 }
 
 String shortId(String id) => id.length > 8 ? id.substring(0, 8) : id;
+
+/// Only localize schema-defined date fields, never free text or transport data.
+Map<String, dynamic> serviceDisplayData(
+  AppLocalizations l10n,
+  ServiceType? service,
+  Map<String, dynamic> data,
+) {
+  final display = Map<String, dynamic>.of(data);
+  for (final field
+      in service?.requiredFields ?? const <ServiceFieldDefinition>[]) {
+    final value = data[field.key];
+    if (!field.isDate || value is! String) continue;
+    final date = DateTime.tryParse(value);
+    if (date != null) display[field.key] = l10n.jalaliDate(date);
+  }
+  return display;
+}

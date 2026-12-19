@@ -5,7 +5,7 @@ import 'package:flutter/semantics.dart' show CustomSemanticsAction;
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:intl/intl.dart' show DateFormat, NumberFormat;
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/media/media_client.dart';
@@ -17,6 +17,7 @@ import 'package:university_messenger/core/widgets/app_tabs.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/people/shared_media_api.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
+import 'package:university_messenger/l10n/jalali_dates.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
@@ -312,7 +313,7 @@ List<({DateTime month, List<SharedMediaItem> items})> _groupByMonth(
 ) {
   final groups = <({DateTime month, List<SharedMediaItem> items})>[];
   for (final item in items) {
-    final month = DateTime(item.createdAt.year, item.createdAt.month);
+    final month = jalaliMonthStart(item.createdAt);
     if (groups.isEmpty || groups.last.month != month) {
       groups.add((month: month, items: <SharedMediaItem>[]));
     }
@@ -409,7 +410,7 @@ class _MonthHeader extends StatelessWidget {
       child: Padding(
         padding: const EdgeInsetsDirectional.fromSTEB(16, 18, 16, 8),
         child: Text(
-          DateFormat.yMMMM(context.l10n.localeName).format(month),
+          context.l10n.jalaliMonth(month),
           style: theme.textTheme.titleSmall?.copyWith(
             color: theme.colorScheme.onSurfaceVariant,
           ),
@@ -561,7 +562,7 @@ class _FileRow extends ConsumerWidget {
     final l10n = context.l10n;
     final media = item.media!;
     final title = media.originalName ?? kind.tabLabel(l10n);
-    final date = DateFormat.yMMMd(l10n.localeName).format(item.createdAt);
+    final date = l10n.jalaliDate(item.createdAt);
     return Row(
       children: [
         Expanded(
@@ -601,7 +602,7 @@ class _LinkRow extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final url = item.url!;
     final text = item.text;
-    final date = DateFormat.yMMMd(l10n.localeName).format(item.createdAt);
+    final date = l10n.jalaliDate(item.createdAt);
     return Row(
       children: [
         Expanded(

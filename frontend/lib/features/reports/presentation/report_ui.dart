@@ -3,6 +3,7 @@ import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/core/network/api_exception.dart';
 import 'package:university_messenger/features/reports/domain/report_models.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
+import 'package:university_messenger/l10n/jalali_dates.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
@@ -55,7 +56,7 @@ String reportErrorText(AppLocalizations l10n, Object error) {
 String reportDateTime(BuildContext context, DateTime date) {
   final local = date.toLocal();
   final localizations = MaterialLocalizations.of(context);
-  final day = localizations.formatMediumDate(local);
+  final day = context.l10n.jalaliDate(local);
   final time = localizations.formatTimeOfDay(
     TimeOfDay.fromDateTime(local),
     alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),

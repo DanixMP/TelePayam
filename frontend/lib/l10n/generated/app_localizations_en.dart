@@ -770,6 +770,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bannerPaper => 'Notebook Paper';
 
   @override
+  String get nextBirthday => 'Next birthday';
+
+  @override
   String get profileBirthday => 'Birthday';
 
   @override
@@ -851,6 +854,21 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get appearance => 'Appearance';
+
+  @override
+  String get textSize => 'Text size';
+
+  @override
+  String get appFont => 'App font';
+
+  @override
+  String get fontVazirmatn => 'Vazirmatn';
+
+  @override
+  String get fontPeyda => 'Peyda';
+
+  @override
+  String get fontSample => 'Hello 123';
 
   @override
   String get experiments => 'Experiments';

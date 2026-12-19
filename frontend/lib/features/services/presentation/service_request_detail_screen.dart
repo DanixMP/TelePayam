@@ -445,7 +445,10 @@ class _RequestData extends StatelessWidget {
           in service?.requiredFields ?? const <ServiceFieldDefinition>[])
         field.key: ?field.label,
     };
-    return _KeyValueList(values: detail.data, labels: labels);
+    return _KeyValueList(
+      values: serviceDisplayData(context.l10n, service, detail.data),
+      labels: labels,
+    );
   }
 }
 

@@ -21,6 +21,42 @@ import 'package:university_messenger/features/settings/appearance_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
 void main() {
+  testWidgets('text size previews, persists, and resets with system scaling', (
+    tester,
+  ) async {
+    tester.platformDispatcher.textScaleFactorTestValue = 1.1;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    final store = MemoryAppSettingsStore({SettingsController.localeKey: 'en'});
+    Future<void> openAppearance() async {
+      await _openApp(tester, store);
+      GoRouter.of(tester.element(find.text('Continue')))
+          .go('/settings/appearance');
+      await tester.pumpAndSettle();
+    }
+
+    await openAppearance();
+    final screen = find.byType(AppearanceScreen);
+    double scaledSize(Finder widget) =>
+        MediaQuery.textScalerOf(tester.element(widget)).scale(10);
+    final preview = find.text(tester.element(screen).l10n.chatPreviewIncoming);
+    final slider = find.byType(Slider);
+    await tester.ensureVisible(slider);
+    final gesture = await tester.startGesture(tester.getCenter(slider));
+    await gesture.moveTo(tester.getTopRight(slider));
+    await tester.pumpAndSettle();
+    expect(scaledSize(preview), closeTo(14.3, .01));
+    expect(scaledSize(screen), closeTo(11, .01));
+    await gesture.up();
+    await tester.pumpAndSettle();
+    expect(await store.read(SettingsController.textSizeKey), '130');
+    await tester.pumpWidget(const SizedBox.shrink());
+    await openAppearance();
+    expect(scaledSize(screen), closeTo(14.3, .01));
+    await _tapText(tester, 'Reset');
+    expect(scaledSize(screen), closeTo(11, .01));
+    expect(await store.read(SettingsController.textSizeKey), '100');
+  });
+
   testWidgets('welcome settings apply and restore language and appearance', (
     tester,
   ) async {
@@ -64,6 +100,11 @@ void main() {
         (widget) => widget is CustomPaint && widget.painter != null,
       ),
     );
+    expect(Theme.of(appearance).textTheme.bodyMedium?.fontFamily, 'Vazirmatn');
+    await select(l10n.fontPeyda);
+    expect(Theme.of(appearance).textTheme.bodyMedium?.fontFamily, 'Peyda');
+    expect(shadcn.Theme.of(appearance).typography.sans.fontFamily, 'Peyda');
+    expect(await store.read(SettingsController.fontKey), 'Peyda');
     expect(preview, findsNothing);
     await select(l10n.themeAutumn);
     await select(l10n.backgroundDots);
@@ -86,6 +127,7 @@ void main() {
     await _openApp(tester, store);
     final title = tester.element(find.text('پیام‌رسان دانشگاه'));
     expect(Directionality.of(title), TextDirection.rtl);
+    expect(Theme.of(title).textTheme.bodyMedium?.fontFamily, 'Peyda');
     expect(Theme.of(title).brightness, Brightness.dark);
     expect(shadcn.Theme.of(title).brightness, Brightness.dark);
     expect(Theme.of(title).extension<AppTokens>()?.preset, ThemePreset.autumn);
@@ -94,6 +136,8 @@ void main() {
     await tester.tap(find.text(l10n.appearance));
     await tester.pumpAndSettle();
     expect(preview, findsOneWidget);
+    await select(l10n.fontVazirmatn);
+    expect(await store.read(SettingsController.fontKey), 'Vazirmatn');
   });
 
   testWidgets('signs in with localized phone and OTP digits', (tester) async {

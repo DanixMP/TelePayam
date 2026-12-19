@@ -5,6 +5,7 @@ import 'package:university_messenger/app/app_locale.dart'
     if (dart.library.js_interop) 'package:university_messenger/app/app_locale_web.dart';
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/app/router.dart';
+import 'package:university_messenger/app/theme/app_text_scaler.dart';
 import 'package:university_messenger/app/theme/app_theme.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
@@ -24,12 +25,14 @@ class UniversityMessengerApp extends ConsumerWidget {
       preset,
       brightness,
       custom: customTheme,
+      font: settings.font,
     );
 
     shadcn.ThemeData designTheme(Brightness brightness) => AppTheme.design(
       preset,
       brightness,
       custom: customTheme,
+      font: settings.font,
     );
 
     return MaterialApp.router(
@@ -57,7 +60,16 @@ class UniversityMessengerApp extends ConsumerWidget {
         child: child,
         builder: (context, child) {
           updateAppLocale(context.l10n, Directionality.of(context));
-          return child ?? const SizedBox.shrink();
+          final media = MediaQuery.of(context);
+          return MediaQuery(
+            data: media.copyWith(
+              textScaler: AppTextScaler(
+                media.textScaler,
+                settings.textSizePercent / 100,
+              ),
+            ),
+            child: child ?? const SizedBox.shrink(),
+          );
         },
       ),
     );
