@@ -45,7 +45,8 @@ enum SendAnimationStyle {
   off('off'),
   fromButton('button'),
   fromBar('bar'),
-  fromSide('side');
+  fromSide('side'),
+  pop('pop');
 
   const SendAnimationStyle(this.storedValue);
 
@@ -56,6 +57,7 @@ enum SendAnimationStyle {
     'button' || 'true' => fromButton,
     'bar' => fromBar,
     'side' => fromSide,
+    'pop' => pop,
     _ => off,
   };
 }
@@ -102,8 +104,7 @@ class SettingsController extends ChangeNotifier {
   AppFont get font => _font;
   ThemeMode get themeMode => _themeMode;
   ThemePreset get themePreset => _themePreset;
-  Brightness? get effectiveFixedBrightness =>
-      _themePreset == ThemePreset.custom
+  Brightness? get effectiveFixedBrightness => _themePreset == ThemePreset.custom
       ? _customTheme?.brightness
       : _themePreset.fixedBrightness;
   ThemeMode get effectiveThemeMode => switch (effectiveFixedBrightness) {
@@ -173,8 +174,10 @@ class SettingsController extends ChangeNotifier {
     );
     _introductionSeen ??= introductionSeen == 'true';
     _font = AppFont.fromFamily(font);
-    _textSize = (int.tryParse(textSize ?? '') ?? defaultTextSize)
-        .clamp(minTextSize, maxTextSize);
+    _textSize = (int.tryParse(textSize ?? '') ?? defaultTextSize).clamp(
+      minTextSize,
+      maxTextSize,
+    );
     _curvedNavigation = curvedNavigation == 'true';
     _sendAnimationStyle = SendAnimationStyle.fromStored(sendAnimation);
     _sendAnimationSpeed =
@@ -240,13 +243,13 @@ class SettingsController extends ChangeNotifier {
   }
 
   /// Saves a complete custom palette and makes the custom theme active.
-  Future<void> setCustomThemePalette(CustomThemePalette palette) => _saveAll({
-    customThemeKey: palette.encode(),
-    paletteKey: ThemePreset.custom.name,
-  }, () {
-    _customTheme = palette;
-    _themePreset = ThemePreset.custom;
-  });
+  Future<void> setCustomThemePalette(CustomThemePalette palette) => _saveAll(
+    {customThemeKey: palette.encode(), paletteKey: ThemePreset.custom.name},
+    () {
+      _customTheme = palette;
+      _themePreset = ThemePreset.custom;
+    },
+  );
 
   Future<void> resetCustomTheme() {
     final entries = {customThemeKey: ''};

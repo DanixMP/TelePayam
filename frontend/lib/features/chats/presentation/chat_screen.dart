@@ -31,6 +31,7 @@ import 'package:university_messenger/features/chats/domain/chat_models.dart';
 import 'package:university_messenger/features/chats/presentation/chat_media_picker.dart';
 import 'package:university_messenger/features/chats/presentation/message_actions_menu.dart';
 import 'package:university_messenger/features/chats/presentation/message_receipts.dart';
+import 'package:university_messenger/features/chats/presentation/send_transition.dart';
 import 'package:university_messenger/features/communities/data/community_api.dart';
 import 'package:university_messenger/features/people/profile_screen.dart';
 import 'package:university_messenger/features/reports/reports.dart';
@@ -97,6 +98,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
   OverlayEntry? _sendAnimationEntry;
   bool _sendAnimationPending = false;
   String? _sendAnimationClientId;
+  Set<String> _alreadySending = const {};
   String? _sendAnimationTargetId;
   SendAnimationStyle _sendAnimationStartStyle = SendAnimationStyle.off;
   double _sendAnimationStartSpeed = 1;
@@ -325,6 +327,15 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     _sendAnimationEntry?.remove();
     _sendAnimationEntry = null;
     _sendAnimationPending = true;
+    // A prior message may still be sending when the composer rebuilds.
+    _alreadySending = {
+      for (final item
+          in ref.read(messagesProvider(widget.conversationId)).valueOrNull ??
+              const <ChatMessage>[])
+        if (item.delivery == MessageDelivery.sending &&
+            item.clientMessageId != null)
+          item.clientMessageId!,
+    };
     _sendAnimationClientId = null;
     _sendAnimationTargetId = null;
     _sendAnimationStartStyle = settings.sendAnimationStyle;
@@ -352,6 +363,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     final historyBox =
         _historyKey.currentContext?.findRenderObject() as RenderBox?;
     final targetId = _sendAnimationTargetId;
+    // Reserve space before measuring. A concurrent animated scroll would
+    // otherwise move the real bubble away from the overlay's destination.
+    if (targetId != null &&
+        attempt < 24 &&
+        _scrollController.hasClients &&
+        _scrollController.position.extentAfter > 0.5) {
+      _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _flySendAnimation(attempt + 1, run),
+      );
+      return;
+    }
     final message = _sendAnimationMessage;
     final bubbleBox = targetId == null
         ? null
@@ -425,169 +448,61 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                 48,
               ));
 
-    final reply = _sendAnimationReply;
-    final showReply = _sendAnimationShowReply;
-    final colorBySender = _sendAnimationColorBySender;
-    final senderName = _sendAnimationSenderName;
-    final replyName = _sendAnimationReplyName;
-    final peerReadSequence = _sendAnimationPeerReadSequence;
     final controller = _sendAnimationController;
-
-    Widget surface(BuildContext context) => _MessageBubbleSurface(
+    final surface = _MessageBubbleSurface(
       message: message,
-      peerReadSequence: peerReadSequence,
-      reply: reply,
-      showReply: showReply,
-      senderName: senderName,
-      replyName: replyName,
-      colorBySender: colorBySender,
+      peerReadSequence: _sendAnimationPeerReadSequence,
+      reply: _sendAnimationReply,
+      showReply: _sendAnimationShowReply,
+      senderName: _sendAnimationSenderName,
+      replyName: _sendAnimationReplyName,
+      colorBySender: _sendAnimationColorBySender,
       mine: true,
     );
 
     controller.stop();
     _sendAnimationEntry?.remove();
-    final OverlayEntry entry;
-    if (style == SendAnimationStyle.fromSide) {
-      // Slide the complete bubble in from the chat edge at its exact final
-      // vertical position and size, clipped to the history pane.
-      entry = OverlayEntry(
-        builder: (context) => AnimatedBuilder(
-          animation: controller,
-          builder: (context, _) {
-            final t = Curves.easeOutCubic.transform(controller.value);
-            final startLeft = historyRect.right + 8;
-            final left = startLeft + (end.left - startLeft) * t;
-            return Positioned.fromRect(
-              rect: historyRect,
-              child: IgnorePointer(
-                child: ClipRect(
-                  child: Stack(
-                    clipBehavior: Clip.hardEdge,
-                    children: [
-                      Positioned(
-                        left: left - historyRect.left,
-                        top: end.top - historyRect.top,
-                        width: end.width,
-                        height: end.height,
-                        child: surface(context),
-                      ),
-                    ],
+    // Clip to this conversation, even when the chat is embedded in a split view.
+    final pane =
+        style == SendAnimationStyle.fromBar ||
+            style == SendAnimationStyle.fromButton
+        ? historyRect.expandToInclude(
+            composerRect ?? fieldRect.expandToInclude(buttonRect),
+          )
+        : historyRect;
+    final origin = pane.topLeft;
+    final fieldColor = _composerColors(context).$2;
+    final entry = OverlayEntry(
+      builder: (context) => Positioned.fromRect(
+        rect: pane,
+        child: IgnorePointer(
+          child: ExcludeSemantics(
+            child: ClipRect(
+              child: Stack(
+                children: [
+                  SendTransition(
+                    style: style,
+                    animation: controller,
+                    target: end.shift(-origin),
+                    field: fieldRect.shift(-origin),
+                    fieldColor: fieldColor,
+                    button: buttonRect.shift(-origin),
+                    rightEdge: historyRect.right - origin.dx,
+                    child: surface,
                   ),
-                ),
+                ],
               ),
-            );
-          },
+            ),
+          ),
         ),
-      );
-    } else if (style == SendAnimationStyle.fromBar) {
-      // Morph the composer field pill into the message bubble while it moves
-      // to the sent message, fading the actual message content in on arrival.
-      final bubbleColor = ChatBackdrop.bubbleColor(context, mine: true);
-      final fieldColor = _composerColors(context).$2;
-      final endRadius = _bubbleRadius(true);
-      final startRadius = BorderRadius.circular(fieldRect.height / 2);
-      entry = OverlayEntry(
-        builder: (context) => AnimatedBuilder(
-          animation: controller,
-          builder: (context, _) {
-            final raw = controller.value;
-            final t = Curves.easeOutCubic.transform(raw);
-            final rect = Rect.lerp(fieldRect, end, t)!;
-            final radius = BorderRadius.lerp(startRadius, endRadius, t)!;
-            final colorT = ((raw - 0.05) / 0.5).clamp(0.0, 1.0);
-            final color = Color.lerp(fieldColor, bubbleColor, colorT)!;
-            final contentT = Curves.easeOut.transform(
-              ((raw - 0.08) / 0.55).clamp(0.0, 1.0),
-            );
-            final shadowAlpha = 0.14 * (4 * t * (1 - t)).clamp(0.0, 1.0);
-            return Positioned.fromRect(
-              rect: rect,
-              child: IgnorePointer(
-                child: Container(
-                  clipBehavior: Clip.antiAlias,
-                  decoration: BoxDecoration(
-                    color: color,
-                    borderRadius: radius,
-                    boxShadow: [
-                      BoxShadow(
-                        color: Colors.black.withValues(alpha: shadowAlpha),
-                        blurRadius: 8,
-                        offset: const Offset(0, 2),
-                      ),
-                    ],
-                  ),
-                  child: OverflowBox(
-                    alignment: Alignment.bottomRight,
-                    minWidth: end.width,
-                    maxWidth: end.width,
-                    minHeight: end.height,
-                    maxHeight: end.height,
-                    child: Opacity(
-                      opacity: contentT,
-                      child: surface(context),
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      );
-    } else {
-      // Snappy native-style launch: the real bubble scales out of the send
-      // button and eases into its final bubble position.
-      final startCenter = buttonRect.center;
-      final endCenter = end.center;
-      final longestSide = end.width > end.height ? end.width : end.height;
-      final scale0 = (buttonRect.shortestSide / longestSide)
-          .clamp(0.22, 0.55)
-          .toDouble();
-      entry = OverlayEntry(
-        builder: (context) => AnimatedBuilder(
-          animation: controller,
-          builder: (context, _) {
-            final raw = controller.value;
-            final t = Curves.easeOutCubic.transform(raw);
-            final scale = scale0 + (1 - scale0) * t;
-            final translation = Offset.lerp(
-              startCenter - endCenter,
-              Offset.zero,
-              t,
-            )!;
-            final opacity = Curves.easeOut.transform(
-              (raw / 0.35).clamp(0.0, 1.0),
-            );
-            return Positioned.fromRect(
-              rect: end,
-              child: IgnorePointer(
-                child: Opacity(
-                  opacity: opacity,
-                  child: Transform.translate(
-                    offset: translation,
-                    child: Transform.scale(
-                      scale: scale,
-                      alignment: Alignment.center,
-                      child: surface(context),
-                    ),
-                  ),
-                ),
-              ),
-            );
-          },
-        ),
-      );
-    }
+      ),
+    );
     _sendAnimationEntry = entry;
     overlay.insert(entry);
-    final baseMs = switch (style) {
-      SendAnimationStyle.fromBar => 320,
-      SendAnimationStyle.fromSide => 280,
-      _ => 280,
-    };
-    final milliseconds = (baseMs / _sendAnimationStartSpeed)
-        .round()
-        .clamp(80, 2000);
-    controller.duration = Duration(milliseconds: milliseconds);
+    controller.duration = SendTransition.duration(
+      style,
+      _sendAnimationStartSpeed,
+    );
     controller.forward(from: 0);
   }
 
@@ -1318,7 +1233,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
   void _scrollToBottom() {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted || !_scrollController.hasClients) return;
-      if (MediaQuery.disableAnimationsOf(context)) {
+      if (_sendAnimationPending || MediaQuery.disableAnimationsOf(context)) {
         _scrollController.jumpTo(_scrollController.position.maxScrollExtent);
         return;
       }
@@ -1594,7 +1509,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                       for (final item in visible.reversed) {
                         if (item.isMine(myId) &&
                             item.delivery == MessageDelivery.sending &&
-                            item.clientMessageId != null) {
+                            item.clientMessageId != null &&
+                            !_alreadySending.contains(item.clientMessageId)) {
                           _sendAnimationClientId = item.clientMessageId;
                           break;
                         }

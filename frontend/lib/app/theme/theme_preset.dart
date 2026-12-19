@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 enum ThemePreset {
   classic,
+  iris,
   telegramLight,
   telegramDark,
   oledDark,

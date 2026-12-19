@@ -5,9 +5,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:university_messenger/app/app.dart';
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/app/settings_controller.dart';
+import 'package:university_messenger/app/theme/chat_background.dart';
+import 'package:university_messenger/app/theme/theme_preset.dart';
 import 'package:university_messenger/core/storage/app_database.dart';
 import 'package:university_messenger/core/storage/token_store.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
@@ -39,6 +42,29 @@ void main() {
           ))
           .load(),
     ]);
+  });
+
+  testWidgets('appearance carousel and patterns', (tester) async {
+    await _setViewport(tester, const Size(390, 844));
+    final harness = await _pumpActiveApp(tester, UserRole.student);
+    final home = tester.element(find.text('See you at the library.'));
+    final router = GoRouter.of(home);
+    final settings = ProviderScope.containerOf(
+      home,
+      listen: false,
+    ).read(settingsControllerProvider);
+    await settings.setThemePreset(ThemePreset.iris);
+    await settings.setChatBackground(ChatBackground.stars);
+    router.go('/settings/appearance');
+    await tester.pumpAndSettle();
+    await expectLater(
+      find.byType(UniversityMessengerApp),
+      matchesGoldenFile('goldens/appearance.png'),
+    );
+    await tester.pumpWidget(const SizedBox.shrink());
+    await tester.pump(Duration.zero);
+    await harness.chats.dispose();
+    await harness.database.close();
   });
 
   testWidgets('desktop chat core golden', (tester) async {

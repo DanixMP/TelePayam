@@ -1529,7 +1529,7 @@ abstract class AppLocalizations {
   /// No description provided for @sendMessageAnimationDescription.
   ///
   /// In en, this message translates to:
-  /// **'A bubble flies from the composer to the sent message area when you send a message.'**
+  /// **'Choose how outgoing messages appear in the chat.'**
   String get sendMessageAnimationDescription;
 
   /// No description provided for @sendAnimationOff.
@@ -1541,20 +1541,32 @@ abstract class AppLocalizations {
   /// No description provided for @sendAnimationFromButton.
   ///
   /// In en, this message translates to:
-  /// **'Style 1 · from the send button'**
+  /// **'Launch from send button'**
   String get sendAnimationFromButton;
 
   /// No description provided for @sendAnimationFromBar.
   ///
   /// In en, this message translates to:
-  /// **'Style 2 · from the chat bar, changing color'**
+  /// **'Color shift from chat bar'**
   String get sendAnimationFromBar;
 
   /// No description provided for @sendAnimationFromSide.
   ///
   /// In en, this message translates to:
-  /// **'Style 3 · swipe in from the side'**
+  /// **'Swipe in from the side'**
   String get sendAnimationFromSide;
+
+  /// No description provided for @sendAnimationPop.
+  ///
+  /// In en, this message translates to:
+  /// **'Spring pop'**
+  String get sendAnimationPop;
+
+  /// No description provided for @replaySendAnimation.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay animation'**
+  String get replaySendAnimation;
 
   /// No description provided for @animationSpeed.
   ///
@@ -1706,6 +1718,24 @@ abstract class AppLocalizations {
   /// **'Classic'**
   String get themeClassic;
 
+  /// No description provided for @themeIris.
+  ///
+  /// In en, this message translates to:
+  /// **'Iris'**
+  String get themeIris;
+
+  /// No description provided for @previousTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous theme'**
+  String get previousTheme;
+
+  /// No description provided for @nextTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Next theme'**
+  String get nextTheme;
+
   /// No description provided for @themeTelegramLight.
   ///
   /// In en, this message translates to:
@@ -1813,6 +1843,42 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Ripples'**
   String get backgroundRipples;
+
+  /// No description provided for @backgroundStars.
+  ///
+  /// In en, this message translates to:
+  /// **'Stars'**
+  String get backgroundStars;
+
+  /// No description provided for @backgroundWeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Weave'**
+  String get backgroundWeave;
+
+  /// No description provided for @backgroundPetals.
+  ///
+  /// In en, this message translates to:
+  /// **'Petals'**
+  String get backgroundPetals;
+
+  /// No description provided for @backgroundHoneycomb.
+  ///
+  /// In en, this message translates to:
+  /// **'Honeycomb'**
+  String get backgroundHoneycomb;
+
+  /// No description provided for @backgroundRain.
+  ///
+  /// In en, this message translates to:
+  /// **'Rain'**
+  String get backgroundRain;
+
+  /// No description provided for @backgroundArches.
+  ///
+  /// In en, this message translates to:
+  /// **'Arches'**
+  String get backgroundArches;
 
   /// No description provided for @chatPreview.
   ///

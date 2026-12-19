@@ -846,19 +846,25 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get sendMessageAnimationDescription =>
-      'هنگام ارسال پیام، حبابی از کادر نوشتن به محل ارسال پیام حرکت می‌کند.';
+      'نحوهٔ نمایش پیام‌های ارسالی در گفتگو را انتخاب کنید.';
 
   @override
   String get sendAnimationOff => 'خاموش';
 
   @override
-  String get sendAnimationFromButton => 'سبک ۱ · از دکمه ارسال';
+  String get sendAnimationFromButton => 'پرواز از دکمهٔ ارسال';
 
   @override
-  String get sendAnimationFromBar => 'سبک ۲ · از نوار چت با تغییر رنگ';
+  String get sendAnimationFromBar => 'تغییر رنگ از نوار گفتگو';
 
   @override
-  String get sendAnimationFromSide => 'سبک ۳ · ورود کشویی از کناره';
+  String get sendAnimationFromSide => 'ورود کشویی از کنار';
+
+  @override
+  String get sendAnimationPop => 'جهش فنری';
+
+  @override
+  String get replaySendAnimation => 'پخش دوبارهٔ انیمیشن';
 
   @override
   String get animationSpeed => 'سرعت انیمیشن';
@@ -938,6 +944,15 @@ class AppLocalizationsFa extends AppLocalizations {
   String get themeClassic => 'کلاسیک';
 
   @override
+  String get themeIris => 'زنبق';
+
+  @override
+  String get previousTheme => 'تم قبلی';
+
+  @override
+  String get nextTheme => 'تم بعدی';
+
+  @override
   String get themeTelegramLight => 'تلگرام روشن';
 
   @override
@@ -994,6 +1009,24 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get backgroundRipples => 'موج‌دار';
+
+  @override
+  String get backgroundStars => 'ستاره‌ها';
+
+  @override
+  String get backgroundWeave => 'بافت';
+
+  @override
+  String get backgroundPetals => 'گلبرگ‌ها';
+
+  @override
+  String get backgroundHoneycomb => 'کندویی';
+
+  @override
+  String get backgroundRain => 'باران';
+
+  @override
+  String get backgroundArches => 'کمان‌ها';
 
   @override
   String get chatPreview => 'پیش‌نمایش گفتگو';
