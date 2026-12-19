@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/core/widgets/swm_icon.dart';
 
-/// A Material icon that renders the matching SWM icon when one is bundled.
-///
-/// Keeping the mapping in one place lets screens adopt the SWM pack
-/// incrementally: unmapped icons keep their Material glyph.
+/// Resolves app icons to the broken-line SVG set, preserving external glyphs.
 class AppIcon extends StatelessWidget {
   const AppIcon(
     this.icon, {
@@ -62,8 +60,17 @@ class AppIcon extends StatelessWidget {
   }
 }
 
-/// Material glyphs that have a close SWM counterpart.
+/// Shared by the Material and shadcn controls throughout the messenger.
 final swmIconNames = <IconData, String>{
+  Icons.settings_outlined: 'settings',
+  Icons.account_balance_outlined: 'grid-4',
+  Icons.comments_disabled_outlined: 'message-disabled',
+  Icons.group_off_outlined: 'users-disabled',
+  Icons.link_off_rounded: 'link-disabled',
+  Icons.reply_rounded: 'reply',
+  Icons.school_rounded: 'graduation-cap',
+  Icons.search_off_rounded: 'search-empty',
+
   // Actions.
   Icons.add: 'plus',
   Icons.add_rounded: 'plus',
@@ -74,7 +81,7 @@ final swmIconNames = <IconData, String>{
   Icons.check: 'check',
   Icons.check_rounded: 'check',
   Icons.done_rounded: 'check',
-  Icons.done_all_rounded: 'check',
+  Icons.done_all_rounded: 'check-double',
   Icons.check_circle_rounded: 'check-circle',
   Icons.check_circle_outline: 'check-circle',
   Icons.check_circle_outline_rounded: 'check-circle',
@@ -93,7 +100,7 @@ final swmIconNames = <IconData, String>{
   Icons.file_upload_outlined: 'upload',
   Icons.upload_file_outlined: 'upload',
   Icons.copy_outlined: 'copy',
-  Icons.copy_rounded: 'copy',
+  Icons.copy_rounded: 'copy', // Also Icons.content_copy_rounded.
   Icons.link_rounded: 'link',
   Icons.add_link_rounded: 'link',
   Icons.share: 'share-1',
@@ -122,9 +129,9 @@ final swmIconNames = <IconData, String>{
   Icons.mic_rounded: 'microphone',
   Icons.mic_off_rounded: 'microphone-disabled',
   Icons.headphones_outlined: 'headphones',
-  Icons.videocam_outlined: 'camera',
-  Icons.videocam_rounded: 'camera',
-  Icons.videocam_off_rounded: 'camera-disabled',
+  Icons.videocam_outlined: 'cam',
+  Icons.videocam_rounded: 'cam',
+  Icons.videocam_off_rounded: 'cam-disabled',
   Icons.photo_camera_outlined: 'camera',
   Icons.photo_camera_rounded: 'camera',
   Icons.add_a_photo_outlined: 'camera',
@@ -173,8 +180,8 @@ final swmIconNames = <IconData, String>{
   Icons.admin_panel_settings_outlined: 'shield-check',
   Icons.privacy_tip_outlined: 'shield-check',
   Icons.policy_rounded: 'shield-check',
-  Icons.verified_outlined: 'crown-1',
-  Icons.verified_rounded: 'crown-1',
+  Icons.verified_outlined: 'shield-check',
+  Icons.verified_rounded: 'shield-check',
 
   // Status and feedback.
   Icons.info: 'info-circle',
@@ -184,7 +191,7 @@ final swmIconNames = <IconData, String>{
   Icons.cancel_outlined: 'cross-circle',
   Icons.circle: 'circle',
   Icons.circle_outlined: 'circle',
-  Icons.radio_button_checked_rounded: 'circle',
+  Icons.radio_button_checked_rounded: 'radio-selected',
   Icons.radio_button_unchecked: 'circle',
   Icons.radio_button_unchecked_rounded: 'circle',
 
@@ -202,7 +209,7 @@ final swmIconNames = <IconData, String>{
   Icons.picture_as_pdf_outlined: 'document-check',
   Icons.poll_rounded: 'chart-vertical',
   Icons.bookmark: 'bookmark',
-  Icons.bookmark_border: 'bookmark',
+  Icons.bookmark_border: 'bookmark', // Also Icons.bookmark_outline.
   Icons.bookmark_border_rounded: 'bookmark',
   Icons.favorite_border_rounded: 'heart',
   Icons.star_outline: 'star-1',
@@ -237,16 +244,58 @@ final swmIconNames = <IconData, String>{
 
   // Misc.
   Icons.dark_mode_outlined: 'moon',
-  Icons.palette: 'wand',
+  Icons.palette: 'palette',
   Icons.smartphone: 'smartphone',
   Icons.monitor: 'screen',
   Icons.cloud_off_rounded: 'cloud',
   Icons.alternate_email: 'at-email',
   Icons.cake_outlined: 'gift-1',
-  Icons.campaign_outlined: 'bell',
-  Icons.campaign_rounded: 'bell',
+  Icons.campaign_outlined: 'megaphone',
+  Icons.campaign_rounded: 'megaphone',
   Icons.receipt_long_outlined: 'document-check',
   Icons.receipt_long_rounded: 'document-check',
   Icons.assignment_ind_outlined: 'document-check',
   Icons.assignment_ind_rounded: 'document-check',
+
+  // shadcn controls.
+  shadcn.LucideIcons.badgeCheck: 'shield-check',
+  shadcn.LucideIcons.bell: 'bell',
+  shadcn.LucideIcons.bookOpen: 'book',
+  shadcn.LucideIcons.check: 'check',
+  shadcn.LucideIcons.checkCheck: 'check-double',
+  shadcn.LucideIcons.chevronLeft: 'chevron-left',
+  shadcn.LucideIcons.chevronRight: 'chevron-right',
+  shadcn.LucideIcons.circle: 'circle',
+  shadcn.LucideIcons.circleAlert: 'warning-circle',
+  shadcn.LucideIcons.circleCheck: 'check-circle',
+  shadcn.LucideIcons.clock: 'clock',
+  shadcn.LucideIcons.filePenLine: 'edit-2',
+  shadcn.LucideIcons.flag: 'flag-1',
+  shadcn.LucideIcons.flaskConical: 'test-tube',
+  shadcn.LucideIcons.graduationCap: 'graduation-cap',
+  shadcn.LucideIcons.hourglass: 'hourglass',
+  shadcn.LucideIcons.info: 'info-circle',
+  shadcn.LucideIcons.keyRound: 'key',
+  shadcn.LucideIcons.lock: 'lock-on',
+  shadcn.LucideIcons.lockKeyhole: 'lock-on',
+  shadcn.LucideIcons.megaphone: 'megaphone',
+  shadcn.LucideIcons.menu: 'menu-hamburger',
+  shadcn.LucideIcons.messageCircle: 'message-circle',
+  shadcn.LucideIcons.messageSquare: 'message-square',
+  shadcn.LucideIcons.messagesSquare: 'message-square-lines',
+  shadcn.LucideIcons.monitor: 'screen',
+  shadcn.LucideIcons.moon: 'moon',
+  shadcn.LucideIcons.palette: 'palette',
+  shadcn.LucideIcons.pencil: 'edit-1',
+  shadcn.LucideIcons.rotateCw: 'rotate-right',
+  shadcn.LucideIcons.search: 'search',
+  shadcn.LucideIcons.sendHorizontal: 'send-1',
+  shadcn.LucideIcons.share: 'share-1',
+  shadcn.LucideIcons.shield: 'shield-empty',
+  shadcn.LucideIcons.shieldCheck: 'shield-check',
+  shadcn.LucideIcons.smartphone: 'smartphone',
+  shadcn.LucideIcons.sun: 'sun',
+  shadcn.LucideIcons.terminal: 'command',
+  shadcn.LucideIcons.usersRound: 'users',
+  shadcn.LucideIcons.x: 'cross',
 };
