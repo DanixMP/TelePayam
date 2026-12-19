@@ -2433,17 +2433,65 @@ class _MessageBubbleSurface extends StatelessWidget {
           : ChatBackdrop.bubbleForeground(context, mine: mine),
       height: 1.35,
     );
-    final inlineTime =
+    // Text, time and ticks share one row while the text takes at most two
+    // lines (counting the space the time needs on the last line) and the
+    // message has no reactions. Otherwise the time gets its own row below.
+    // The time/ticks always sit on the app's end side, whatever language the
+    // message is in. They only share the text's last line when the text runs
+    // in the same direction as the app; otherwise they get their own row.
+    final appDirection = Directionality.of(context);
+    var inlineTime =
         message.poll == null &&
         hasText &&
+        bodyDirection == appDirection &&
         message.attachmentIds.isEmpty &&
         message.reactions.isEmpty;
+    if (inlineTime) {
+      final scaler = MediaQuery.textScalerOf(context);
+      final timeLabel = MaterialLocalizations.of(context).formatTimeOfDay(
+        TimeOfDay.fromDateTime(message.createdAt.toLocal()),
+        alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),
+      );
+      final metaPainter = TextPainter(
+        text: TextSpan(
+          text: message.editedAt != null
+              ? '$timeLabel · ${l10n.edited}'
+              : timeLabel,
+          style: const TextStyle(fontSize: 11),
+        ),
+        textDirection: TextDirection.ltr,
+        textScaler: scaler,
+      )..layout();
+      final metaWidth = metaPainter.width + (mine ? 20 : 0) + 10;
+      final contentWidth =
+          MediaQuery.sizeOf(context).width.clamp(280, 760) * 0.72 - 21;
+      final measure =
+          TextPainter(
+              text: TextSpan(
+                text: body,
+                style: DefaultTextStyle.of(context).style.merge(bodyStyle),
+                children: const [
+                  WidgetSpan(
+                    alignment: PlaceholderAlignment.bottom,
+                    child: SizedBox.shrink(),
+                  ),
+                ],
+              ),
+              textDirection: bodyDirection,
+              textScaler: scaler,
+            )
+            ..setPlaceholderDimensions([
+              PlaceholderDimensions(
+                size: Size(metaWidth, 14),
+                alignment: PlaceholderAlignment.bottom,
+              ),
+            ])
+            ..layout(maxWidth: contentWidth);
+      inlineTime = measure.computeLineMetrics().length <= 2;
+    }
 
-    final metaDirection = hasText && message.poll == null ? bodyDirection : null;
-    Widget meta() => Wrap(
-      textDirection: metaDirection,
-      alignment: WrapAlignment.end,
-      crossAxisAlignment: WrapCrossAlignment.center,
+    Widget meta() => Row(
+      mainAxisSize: MainAxisSize.min,
       children: [
         if (failed)
           Text(
@@ -2531,20 +2579,32 @@ class _MessageBubbleSurface extends StatelessWidget {
           _PollContent(poll: message.poll!, onVote: onVote ?? (_) {})
         else ...[
           if (hasText)
-            // Keep the timestamp at the reading end of the message.
-            Wrap(
+            Directionality(
               textDirection: bodyDirection,
-              alignment: WrapAlignment.end,
-              crossAxisAlignment: WrapCrossAlignment.end,
-              spacing: 10,
-              runSpacing: 3,
-              children: [
-                Directionality(
-                  textDirection: bodyDirection,
-                  child: Text(body, style: bodyStyle),
-                ),
-                if (inlineTime) meta(),
-              ],
+              child: inlineTime
+                  ? Text.rich(
+                      TextSpan(
+                        text: body,
+                        style: bodyStyle,
+                        children: [
+                          WidgetSpan(
+                            alignment: PlaceholderAlignment.bottom,
+                            child: ExcludeSemantics(
+                              child: Opacity(
+                                opacity: 0,
+                                child: Padding(
+                                  padding: const EdgeInsetsDirectional.only(
+                                    start: 10,
+                                  ),
+                                  child: meta(),
+                                ),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : Text(body, style: bodyStyle),
             ),
           if (message.attachmentIds.isNotEmpty) ...[
             if (hasText) const SizedBox(height: 8),
@@ -2571,6 +2631,17 @@ class _MessageBubbleSurface extends StatelessWidget {
             ],
           ),
         ],
+        if (!inlineTime) ...[
+          const SizedBox(height: 3),
+          ExcludeSemantics(child: Opacity(opacity: 0, child: meta())),
+        ],
+      ],
+    );
+    final stacked = Stack(
+      children: [
+        column,
+        // Always the end side of the app, regardless of the message language.
+        PositionedDirectional(bottom: 0, end: 0, child: meta()),
       ],
     );
 
@@ -2583,14 +2654,7 @@ class _MessageBubbleSurface extends StatelessWidget {
         color: failed ? scheme.errorContainer : bubbleColor,
         borderRadius: radius,
       ),
-      child: inlineTime
-          ? column
-          : Column(
-              textDirection: metaDirection,
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [column, const SizedBox(height: 3), meta()],
-            ),
+      child: inlineTime ? IntrinsicWidth(child: stacked) : stacked,
     );
   }
 }

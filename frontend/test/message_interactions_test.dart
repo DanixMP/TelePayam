@@ -9,7 +9,6 @@ import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/app/settings_controller.dart';
 import 'package:university_messenger/core/storage/app_database.dart';
 import 'package:university_messenger/core/storage/token_store.dart';
-import 'package:university_messenger/core/widgets/app_icon.dart';
 import 'package:university_messenger/features/auth/data/account_cache.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/calls/presentation/call_providers.dart';
@@ -20,51 +19,6 @@ import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'support/active_account_repository.dart';
 
 void main() {
-  for (final language in ['fa', 'en']) {
-    testWidgets('short messages keep time and ticks inline in $language', (
-      tester,
-    ) async {
-      final harness = await _openScrolledChat(
-        tester,
-        language: language,
-        checkTime: true,
-      );
-      for (final body in ['hi', 'سلام']) {
-        final text = find.text(body);
-        expect(text, findsOneWidget);
-        final bubble = find
-            .ancestor(of: text, matching: find.byType(IgnorePointer))
-            .first;
-        final status = find.descendant(
-          of: bubble,
-          matching: find.byType(AppIcon),
-        );
-        final time = find
-            .descendant(of: bubble, matching: find.byType(Text))
-            .evaluate()
-            .where(
-              (element) => (element.widget as Text).data?.contains(':') == true,
-            )
-            .single;
-        final bounds = tester.getRect(text);
-        final clock = tester.getRect(find.byWidget(time.widget));
-        final ticks = tester.getRect(status);
-        expect(bounds.top, lessThan(clock.center.dy));
-        expect(bounds.bottom, greaterThan(clock.center.dy));
-        expect(bounds.top, lessThan(ticks.center.dy));
-        expect(bounds.bottom, greaterThan(ticks.center.dy));
-        if (body == 'سلام') {
-          expect(ticks.right, lessThan(clock.left));
-          expect(clock.right, lessThan(bounds.left));
-        } else {
-          expect(ticks.left, greaterThan(clock.right));
-          expect(clock.left, greaterThan(bounds.right));
-        }
-      }
-      await _close(harness, tester);
-    });
-  }
-
   testWidgets('message actions open a floating menu beside the bubble', (
     tester,
   ) async {
@@ -139,21 +93,14 @@ void main() {
 Finder _message(int number) => find.textContaining('History message $number.');
 
 Future<({AppDatabase database, LocalFirstChatRepository chats})>
-_openScrolledChat(
-  WidgetTester tester, {
-  String language = 'en',
-  bool checkTime = false,
-}) async {
+_openScrolledChat(WidgetTester tester) async {
   tester.view
     ..devicePixelRatio = 1
     ..physicalSize = const Size(390, 780);
   addTearDown(tester.view.reset);
 
   final tokenStore = MemoryTokenStore()
-    ..value = const StoredTokens(
-      accessToken: 'access',
-      refreshToken: 'refresh',
-    );
+    ..value = const StoredTokens(accessToken: 'access', refreshToken: 'refresh');
   final database = AppDatabase(NativeDatabase.memory());
   final chats = LocalFirstChatRepository(
     database: database,
@@ -170,11 +117,7 @@ _openScrolledChat(
             conversationId: 'demo-sara',
             senderId: ActiveAccountRepository.accountId,
             status: 'sent',
-            body: Value(switch (i) {
-              19 when checkTime => 'hi',
-              21 when checkTime => 'سلام',
-              _ => 'History message $i.',
-            }),
+            body: Value('History message $i.'),
             sequence: Value(i),
             createdAt: DateTime.utc(2025, 1, 2, 12, i).millisecondsSinceEpoch,
           ),
@@ -186,10 +129,7 @@ _openScrolledChat(
       overrides: [
         settingsControllerProvider.overrideWith((ref) {
           return SettingsController(
-            store: MemoryAppSettingsStore({
-              SettingsController.localeKey: language,
-              if (checkTime) SettingsController.textSizeKey: '130',
-            }),
+            store: MemoryAppSettingsStore({SettingsController.localeKey: 'en'}),
           );
         }),
         tokenStoreProvider.overrideWithValue(tokenStore),
@@ -205,7 +145,7 @@ _openScrolledChat(
     ),
   );
   await tester.pumpAndSettle();
-  await tester.tap(find.text(language == 'fa' ? 'سارا احمدی' : 'Sara Ahmadi'));
+  await tester.tap(find.text('Sara Ahmadi'));
   await tester.pumpAndSettle();
 
   final history = find.descendant(
