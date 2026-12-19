@@ -1,8 +1,12 @@
 import 'dart:math' as math;
+
 import 'package:dio/dio.dart';
 import 'package:flutter/material.dart';
 import 'package:university_messenger/core/media/media_thumbnail.dart';
+import 'package:university_messenger/l10n/jalali_dates.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 /// Groups bigger than this do not expose who has seen a message
 /// (the backend enforces the same limit).
@@ -31,10 +35,10 @@ class MessageReader {
 
   factory MessageReader.fromJson(Map<String, dynamic> json) {
     final user = Map<String, dynamic>.from(json['user'] as Map);
-    final name = [user['first_name'], user['last_name']]
-        .whereType<String>()
-        .where((part) => part.isNotEmpty)
-        .join(' ');
+    final name = [
+      user['first_name'],
+      user['last_name'],
+    ].whereType<String>().where((part) => part.isNotEmpty).join(' ');
     return MessageReader(
       userId: user['id'].toString(),
       name: name.isNotEmpty ? name : (user['handle']?.toString() ?? ''),
@@ -63,10 +67,10 @@ class MessageReactor {
 
   factory MessageReactor.fromJson(Map<String, dynamic> json) {
     final user = Map<String, dynamic>.from(json['user'] as Map);
-    final name = [user['first_name'], user['last_name']]
-        .whereType<String>()
-        .where((part) => part.isNotEmpty)
-        .join(' ');
+    final name = [
+      user['first_name'],
+      user['last_name'],
+    ].whereType<String>().where((part) => part.isNotEmpty).join(' ');
     return MessageReactor(
       userId: user['id'].toString(),
       name: name.isNotEmpty ? name : (user['handle']?.toString() ?? ''),
@@ -92,26 +96,25 @@ class MessageReceipts {
     this.reactions = const [],
   });
 
-  factory MessageReceipts.fromJson(Map<String, dynamic> json) =>
-      MessageReceipts(
-        myReaction: json['my_reaction']?.toString(),
-        available: json['available'] as bool? ?? true,
-        readers: (json['readers'] as List? ?? const [])
-            .map(
-              (item) => MessageReader.fromJson(
-                Map<String, dynamic>.from(item as Map),
-              ),
-            )
-            .toList(),
-        reactionsAvailable: json['reactions_available'] as bool? ?? true,
-        reactions: (json['reactions'] as List? ?? const [])
-            .map(
-              (item) => MessageReactor.fromJson(
-                Map<String, dynamic>.from(item as Map),
-              ),
-            )
-            .toList(),
-      );
+  factory MessageReceipts.fromJson(
+    Map<String, dynamic> json,
+  ) => MessageReceipts(
+    myReaction: json['my_reaction']?.toString(),
+    available: json['available'] as bool? ?? true,
+    readers: (json['readers'] as List? ?? const [])
+        .map(
+          (item) =>
+              MessageReader.fromJson(Map<String, dynamic>.from(item as Map)),
+        )
+        .toList(),
+    reactionsAvailable: json['reactions_available'] as bool? ?? true,
+    reactions: (json['reactions'] as List? ?? const [])
+        .map(
+          (item) =>
+              MessageReactor.fromJson(Map<String, dynamic>.from(item as Map)),
+        )
+        .toList(),
+  );
 
   final String? myReaction;
   final bool available;
@@ -122,10 +125,7 @@ class MessageReceipts {
 
 /// Loads the caller's own reaction and who has seen [messageId].
 /// Never throws: a failure simply yields `null`.
-Future<MessageReceipts?> fetchMessageReceipts(
-  Dio dio,
-  String messageId,
-) async {
+Future<MessageReceipts?> fetchMessageReceipts(Dio dio, String messageId) async {
   try {
     final response = await dio.get<Map<String, dynamic>>(
       '/messages/$messageId/receipts',
@@ -163,7 +163,7 @@ String _seenTime(BuildContext context, DateTime time) {
   if (DateUtils.isSameDay(tehran, now)) return clock;
   final day = DateUtils.isSameDay(tehran, now.subtract(const Duration(days: 1)))
       ? context.l10n.yesterday
-      : material.formatShortDate(tehran);
+      : context.l10n.jalaliDate(tehran);
   return '$day $clock';
 }
 
@@ -232,7 +232,7 @@ class ReceiptsHeader extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 16),
         child: Row(
           children: [
-            Icon(
+            AppIcon(
               seen ? Icons.done_all_rounded : Icons.done_rounded,
               size: 22,
               color: seen ? scheme.primary : scheme.onSurfaceVariant,
@@ -254,7 +254,7 @@ class ReceiptsHeader extends StatelessWidget {
                 ],
               ),
               const SizedBox(width: 2),
-              Icon(
+              AppIcon(
                 Icons.chevron_right_rounded,
                 size: 20,
                 color: scheme.onSurfaceVariant,
@@ -353,7 +353,7 @@ class ReactionsHeader extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 16),
           child: Row(
             children: [
-              Icon(
+              AppIcon(
                 Icons.favorite_border_rounded,
                 size: 22,
                 color: scheme.onSurfaceVariant,
@@ -369,7 +369,7 @@ class ReactionsHeader extends StatelessWidget {
               ),
               _AvatarStack(people: people),
               const SizedBox(width: 2),
-              Icon(
+              AppIcon(
                 Icons.chevron_right_rounded,
                 size: 20,
                 color: scheme.onSurfaceVariant,
@@ -483,7 +483,7 @@ class _ReadersPanelState extends State<ReadersPanel> {
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 child: Row(
                   children: [
-                    const Icon(Icons.arrow_back_rounded, size: 22),
+                    const AppIcon(Icons.arrow_back_rounded, size: 22),
                     const SizedBox(width: 16),
                     Text(l10n.back, style: textTheme.bodyLarge),
                   ],
@@ -520,10 +520,7 @@ class _ReadersPanelState extends State<ReadersPanel> {
                 ),
               ),
             ),
-          Container(
-            height: 6,
-            color: scheme.onSurface.withValues(alpha: 0.06),
-          ),
+          Container(height: 6, color: scheme.onSurface.withValues(alpha: 0.06)),
           Flexible(
             child: ListView(
               shrinkWrap: true,
@@ -555,14 +552,14 @@ class _TabChip extends StatelessWidget {
       button: true,
       selected: selected,
       child: InkWell(
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(AppRadius.surface),
         onTap: onTap,
         child: Container(
           alignment: Alignment.center,
           height: 32,
           decoration: BoxDecoration(
             color: selected ? scheme.primary : Colors.transparent,
-            borderRadius: BorderRadius.circular(18),
+            borderRadius: BorderRadius.circular(AppRadius.surface),
             border: Border.all(
               color: selected ? scheme.primary : scheme.outlineVariant,
             ),
@@ -626,7 +623,7 @@ class _PersonRow extends StatelessWidget {
                 if (subtitle != null)
                   Row(
                     children: [
-                      Icon(
+                      AppIcon(
                         subtitleIcon,
                         size: 14,
                         color: scheme.onSurfaceVariant,

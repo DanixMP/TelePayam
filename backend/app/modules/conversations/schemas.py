@@ -36,6 +36,8 @@ class ConversationOut(ORMModel):
     peer_is_online: bool = False
     peer_last_seen: datetime | None = None
     under_review: bool = False
+    archived_at: datetime | None = None
+    pinned_at: datetime | None = None
 
 
 class DmCreate(BaseModel):
@@ -114,10 +116,22 @@ class ReviewState(BaseModel):
     started_at: datetime | None = None
 
 
+class ArchiveConversation(BaseModel):
+    archive: bool
+
+
+class PinConversation(BaseModel):
+    pin: bool
+
+
+class ClearHistory(BaseModel):
+    confirm: bool
+
+
 class ResolveOut(BaseModel):
     kind: Literal["user", "group", "channel"]
     id: UUID
-    handle: str
+    handle: str | None
     title: str
     avatar_id: UUID | None = None
     is_online: bool = False

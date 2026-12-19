@@ -6,8 +6,10 @@ import 'package:university_messenger/app/theme/auth_theme.dart';
 import 'package:university_messenger/core/widgets/messenger_mark.dart';
 import 'package:university_messenger/core/widgets/verification_thread.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
-/// Shell for every authentication, registration and account-status route.
+/// Shell for session restoration and account-status routes.
 ///
 /// Wide screens get a dark brand panel beside the form; small screens get a
 /// compact header, a segmented progress bar and the form directly on the page.
@@ -537,7 +539,7 @@ class _ChatHeroState extends State<_ChatHero>
             child: DecoratedBox(
               decoration: BoxDecoration(
                 color: Colors.white.withValues(alpha: 0.10),
-                borderRadius: BorderRadius.circular(20),
+                borderRadius: BorderRadius.circular(AppRadius.surface),
                 border: Border.all(color: Colors.white.withValues(alpha: 0.16)),
               ),
               child: Padding(
@@ -549,7 +551,7 @@ class _ChatHeroState extends State<_ChatHero>
                   mainAxisSize: MainAxisSize.min,
                   spacing: 8,
                   children: [
-                    const Icon(
+                    const AppIcon(
                       shadcn.LucideIcons.shieldCheck,
                       size: 16,
                       color: Color(0xFF5BD6A0),
@@ -617,7 +619,7 @@ class _HeroRow extends StatelessWidget {
           ),
           border: Border.all(color: Colors.white.withValues(alpha: 0.2)),
         ),
-        child: Icon(icon, size: 18, color: AuthTheme.brandText),
+        child: AppIcon(icon, size: 18, color: AuthTheme.brandText),
       ),
       Expanded(
         child: Align(
@@ -684,7 +686,7 @@ class _Bubble extends StatelessWidget {
           if (outgoing)
             const Align(
               alignment: AlignmentDirectional.centerEnd,
-              child: Icon(
+              child: AppIcon(
                 Icons.done_all_rounded,
                 size: 14,
                 color: Colors.white,

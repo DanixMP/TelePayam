@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+import 'package:university_messenger/app/theme/app_font.dart';
 import 'package:university_messenger/app/theme/app_theme.dart';
 import 'package:university_messenger/app/theme/app_tokens.dart';
 import 'package:university_messenger/app/theme/theme_preset.dart';
@@ -11,6 +12,7 @@ import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 Future<void> openMediaViewer(
   BuildContext context, {
@@ -94,7 +96,10 @@ class _MediaViewerState extends State<_MediaViewer> {
     final preset = appPreset == ThemePreset.oledLight
         ? ThemePreset.oledDark
         : appPreset;
-    final theme = AppTheme.material(preset, Brightness.dark);
+    final font = AppFont.fromFamily(
+      Theme.of(context).textTheme.bodyMedium?.fontFamily,
+    );
+    final theme = AppTheme.material(preset, Brightness.dark, font: font);
     final l10n = context.l10n;
     return Theme(
       data: theme.copyWith(
@@ -105,7 +110,7 @@ class _MediaViewerState extends State<_MediaViewer> {
         ),
       ),
       child: shadcn.Theme(
-        data: AppTheme.design(preset, Brightness.dark),
+        data: AppTheme.design(preset, Brightness.dark, font: font),
         child: ScaffoldMessenger(
           child: CallbackShortcuts(
             bindings: {
@@ -119,7 +124,7 @@ class _MediaViewerState extends State<_MediaViewer> {
                   leading: AppIconButton(
                     onPressed: () => Navigator.of(context).maybePop(),
                     tooltip: l10n.close,
-                    icon: const Icon(Icons.close_rounded),
+                    icon: const AppIcon(Icons.close_rounded),
                   ),
                   title: Text(widget.title),
                   actions: [
@@ -199,7 +204,7 @@ class _MediaViewerState extends State<_MediaViewer> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(mediaKindIcon(media.kind), size: 56),
+              AppIcon(mediaKindIcon(media.kind), size: 56),
               const SizedBox(height: 16),
               SelectableText(
                 widget.title,
@@ -284,7 +289,7 @@ class _ZoomableImageState extends State<_ZoomableImage> {
                   tooltip: zoomed
                       ? context.l10n.mediaResetZoom
                       : context.l10n.mediaZoomIn,
-                  icon: Icon(
+                  icon: AppIcon(
                     zoomed ? Icons.fit_screen_rounded : Icons.zoom_in_rounded,
                   ),
                 ),
@@ -360,7 +365,7 @@ class _MediaDownloadButtonState extends State<MediaDownloadButton> {
             dimension: 20,
             child: shadcn.CircularProgressIndicator(strokeWidth: 2),
           )
-        : const Icon(Icons.download_outlined),
+        : const AppIcon(Icons.download_outlined),
   );
 }
 

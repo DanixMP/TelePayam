@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
@@ -10,8 +11,12 @@ import 'package:university_messenger/core/widgets/app_tabs.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/chats/chat_strings.dart';
 import 'package:university_messenger/features/chats/domain/chat_models.dart';
+import 'package:university_messenger/features/chats/presentation/chat_management.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
+import 'package:university_messenger/l10n/jalali_dates.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 enum ChatCategory {
   all(Icons.forum_outlined),
@@ -58,6 +63,7 @@ class ChatListPane extends ConsumerStatefulWidget {
     this.navigationMenu,
     this.onUniversityServices,
     this.searchOnly = false,
+    this.archivedOnly = false,
     super.key,
   });
 
@@ -67,12 +73,18 @@ class ChatListPane extends ConsumerStatefulWidget {
   final VoidCallback? onUniversityServices;
   final bool searchOnly;
 
+  /// Lists only archived chats, with its own header and back button.
+  final bool archivedOnly;
+
   @override
   ConsumerState<ChatListPane> createState() => _ChatListPaneState();
 }
 
 class _ChatListPaneState extends ConsumerState<ChatListPane> {
   final _searchController = TextEditingController();
+  final Set<String> _selected = {};
+
+  bool get _selecting => _selected.isNotEmpty;
 
   @override
   void dispose() {
@@ -80,11 +92,145 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
     super.dispose();
   }
 
+  void _toggleSelection(String id) {
+    HapticFeedback.selectionClick();
+    setState(() {
+      if (!_selected.add(id)) _selected.remove(id);
+    });
+  }
+
+  void _clearSelection() {
+    if (_selected.isNotEmpty) setState(_selected.clear);
+  }
+
+  List<ChatConversation> _selectedChats(List<ChatConversation> all) =>
+      all.where((chat) => _selected.contains(chat.id)).toList(growable: false);
+
+  ChatManagement _management() =>
+      ChatManagement(context: context, ref: ref, onRemoved: _onRemoved);
+
+  void _onRemoved(Set<String> ids) {
+    if (!mounted) return;
+    setState(() => _selected.removeAll(ids));
+    // In split view the open chat is gone; return to the empty selection.
+    final open = widget.selectedConversationId;
+    if (open != null && ids.contains(open)) context.go('/home');
+  }
+
+  /// Runs [action] on the current selection and leaves selection mode first,
+  /// as Telegram does, so the list can react to the change underneath.
+  Future<void> _actOnSelection(
+    List<ChatConversation> all,
+    Future<void> Function(
+      ChatManagement management,
+      List<ChatConversation> chats,
+    )
+    action,
+  ) {
+    final chats = _selectedChats(all);
+    final management = _management();
+    _clearSelection();
+    return action(management, chats);
+  }
+
+  Future<void> _showContextMenu(ChatConversation chat, Offset position) async {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final overlay =
+        Overlay.of(context).context.findRenderObject()! as RenderBox;
+    PopupMenuItem<String> item(
+      String value,
+      IconData icon,
+      String label, {
+      bool destructive = false,
+    }) => PopupMenuItem<String>(
+      value: value,
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        spacing: 12,
+        children: [
+          AppIcon(icon, size: 20, color: destructive ? scheme.error : null),
+          Text(
+            label,
+            style: destructive ? TextStyle(color: scheme.error) : null,
+          ),
+        ],
+      ),
+    );
+    final result = await showMenu<String>(
+      context: context,
+      position: RelativeRect.fromRect(
+        Rect.fromLTWH(position.dx, position.dy, 0, 0),
+        Offset.zero & overlay.size,
+      ),
+      items: [
+        if (chat.canPin)
+          chat.isPinned
+              ? item('unpin', Icons.push_pin, l10n.chatUnpin)
+              : item('pin', Icons.push_pin_outlined, l10n.chatPin),
+        if (chat.canArchive && !chat.isArchived)
+          item('archive', Icons.archive_outlined, l10n.chatArchive),
+        if (chat.isArchived)
+          item('unarchive', Icons.unarchive_outlined, l10n.chatUnarchive),
+        if (chat.canClearHistory)
+          item(
+            'clear_history',
+            Icons.delete_sweep_outlined,
+            l10n.chatClearHistory,
+          ),
+        if (chat.canDelete)
+          item(
+            'delete_chat',
+            Icons.delete_outline_rounded,
+            l10n.chatDeleteChat,
+            destructive: true,
+          ),
+        if (chat.canLeave)
+          item(
+            'leave_chat',
+            Icons.logout_outlined,
+            l10n.chatLeaveChat,
+            destructive: true,
+          ),
+      ],
+    );
+    if (result == null || !mounted) return;
+    final management = _management();
+    switch (result) {
+      case 'pin' || 'unpin':
+        await management.togglePin([chat]);
+      case 'archive':
+        await management.setArchived([chat], true);
+      case 'unarchive':
+        await management.setArchived([chat], false);
+      case 'clear_history':
+        await management.clearHistory(chat);
+      case 'delete_chat':
+        await management.delete([chat]);
+      case 'leave_chat':
+        await management.leave(chat);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final searchOnly = widget.searchOnly;
+    final archivedOnly = widget.archivedOnly;
     final initialization = ref.watch(chatInitializationProvider);
+    final allChats =
+        ref.watch(conversationsProvider).valueOrNull ??
+        const <ChatConversation>[];
+    // Drop selected chats that disappeared (deleted here or on another device).
+    ref.listen<AsyncValue<List<ChatConversation>>>(conversationsProvider, (
+      _,
+      next,
+    ) {
+      final ids = next.valueOrNull?.map((chat) => chat.id).toSet();
+      if (ids != null && _selected.any((id) => !ids.contains(id))) {
+        setState(() => _selected.removeWhere((id) => !ids.contains(id)));
+      }
+    });
     final colors = Theme.of(context).colorScheme;
     final canFindById =
         searchOnly &&
@@ -99,20 +245,42 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
         error: (_, _) =>
             _ListNotice(icon: Icons.cloud_off_rounded, title: l10n.syncError),
         data: (items) {
-          final list = category == null || category == ChatCategory.all
-              ? items
-              : items.where(category.matches).toList();
-          if (list.isEmpty) {
-            final (title, body) =
-                category?.emptyMessage(l10n) ?? (l10n.noSearchResults, null);
+          final archived = items
+              .where((item) => item.isArchived)
+              .toList(growable: false);
+          final visible = items
+              .where(
+                (item) => archivedOnly
+                    ? item.isArchived
+                    // Search also finds archived chats; the inbox hides them.
+                    : searchOnly || !item.isArchived,
+              )
+              .where(
+                category == null || category == ChatCategory.all
+                    ? (_) => true
+                    : category.matches,
+              )
+              .toList(growable: false);
+          final showArchived =
+              !archivedOnly &&
+              !searchOnly &&
+              category == ChatCategory.all &&
+              archived.isNotEmpty;
+          if (visible.isEmpty && !showArchived) {
+            final (title, body) = archivedOnly
+                ? (l10n.chatArchivedEmptyTitle, l10n.chatArchivedEmptyBody)
+                : category?.emptyMessage(l10n) ?? (l10n.noSearchResults, null);
             return _ListNotice(
-              icon: category == null
+              icon: archivedOnly
+                  ? Icons.archive_outlined
+                  : category == null
                   ? Icons.search_off_rounded
                   : Icons.chat_bubble_outline_rounded,
               title: title,
               body: body,
             );
           }
+          final headerCount = showArchived ? 1 : 0;
           return RefreshIndicator(
             onRefresh: ref.read(chatRepositoryProvider).refreshConversations,
             child: ListView.builder(
@@ -122,13 +290,26 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
               // Adjacent pages can be visible at the same time.
               primary: category == null ? null : false,
               physics: const AlwaysScrollableScrollPhysics(),
-              itemCount: list.length,
+              itemCount: visible.length + headerCount,
               itemBuilder: (context, index) {
-                final item = list[index];
+                if (showArchived && index == 0) {
+                  return _ArchivedRow(
+                    archived: archived,
+                    onTap: () => context.push('/home/archived'),
+                  );
+                }
+                final item = visible[index - headerCount];
                 return _ConversationTile(
                   conversation: item,
                   selected: widget.selectedConversationId == item.id,
-                  onTap: () => widget.onSelected(item.id),
+                  checked: _selected.contains(item.id),
+                  selectionMode: _selecting,
+                  showArchivedBadge: !archivedOnly,
+                  onTap: () => _selecting
+                      ? _toggleSelection(item.id)
+                      : widget.onSelected(item.id),
+                  onLongPress: () => _toggleSelection(item.id),
+                  onContextMenu: (position) => _showContextMenu(item, position),
                 );
               },
             ),
@@ -138,7 +319,9 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
     }
 
     final Widget body;
-    if (searchOnly) {
+    if (archivedOnly) {
+      body = buildList(ref.watch(conversationsProvider));
+    } else if (searchOnly) {
       final query = ref.watch(chatSearchProvider).trim();
       body = query.isEmpty
           ? _ListNotice(icon: Icons.search_rounded, title: l10n.searchChats)
@@ -160,119 +343,185 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
       ref.read(chatSearchProvider.notifier).state = value;
     }
 
-    return ColoredBox(
-      color: colors.surface,
-      child: Column(
-        children: [
-          SizedBox(
-            height: IslandAppBar.height,
-            child: searchOnly
-                ? Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    child: Row(
-                      spacing: 8,
-                      children: [
-                        Expanded(
-                          child: Semantics(
-                            label: l10n.searchChats,
-                            child: shadcn.TextField(
-                              controller: _searchController,
-                              autofocus: true,
-                              keyboardType: TextInputType.text,
-                              textInputAction: TextInputAction.search,
-                              placeholder: ExcludeSemantics(
-                                child: Text(
-                                  l10n.searchChats,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                ),
-                              ),
-                              borderRadius: BorderRadius.circular(24),
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 14,
-                                vertical: 12,
-                              ),
-                              features: const [
-                                shadcn.InputLeadingFeature(
-                                  Icon(shadcn.LucideIcons.search, size: 20),
-                                ),
-                              ],
-                              onChanged: setSearchQuery,
-                            ),
+    return PopScope(
+      canPop: !_selecting,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _clearSelection();
+      },
+      child: ColoredBox(
+        color: colors.surface,
+        child: Column(
+          children: [
+            SizedBox(
+              height: IslandAppBar.height,
+              child: _selecting
+                  ? _SelectionBar(
+                      chats: _selectedChats(allChats),
+                      onClose: _clearSelection,
+                      onPin: () => _actOnSelection(
+                        allChats,
+                        (management, chats) => management.togglePin(chats),
+                      ),
+                      onArchive: (archive) => _actOnSelection(
+                        allChats,
+                        (management, chats) =>
+                            management.setArchived(chats, archive),
+                      ),
+                      onDelete: () => _actOnSelection(
+                        allChats,
+                        (management, chats) => management.delete(chats),
+                      ),
+                      onClearHistory: () => _actOnSelection(
+                        allChats,
+                        (management, chats) =>
+                            management.clearHistory(chats.first),
+                      ),
+                      onLeave: () => _actOnSelection(
+                        allChats,
+                        (management, chats) => management.leave(chats.first),
+                      ),
+                    )
+                  : archivedOnly
+                  ? CenteredToolbar(
+                      leading: [
+                        ToolbarAction(
+                          child: AppBackButton(
+                            onPressed: () => context.canPop()
+                                ? context.pop()
+                                : context.go('/home'),
                           ),
                         ),
+                      ],
+                      title: ToolbarTitle(
+                        child: Text(
+                          l10n.chatArchivedChats,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.titleLarge
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                    )
+                  : searchOnly
+                  ? Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      child: Row(
+                        spacing: 8,
+                        children: [
+                          Expanded(
+                            child: Semantics(
+                              label: l10n.searchChats,
+                              child: shadcn.TextField(
+                                controller: _searchController,
+                                autofocus: true,
+                                keyboardType: TextInputType.text,
+                                textInputAction: TextInputAction.search,
+                                placeholder: ExcludeSemantics(
+                                  child: Text(
+                                    l10n.searchChats,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                                borderRadius: BorderRadius.circular(24),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 12,
+                                ),
+                                features: const [
+                                  shadcn.InputLeadingFeature(
+                                    AppIcon(
+                                      shadcn.LucideIcons.search,
+                                      size: 20,
+                                    ),
+                                  ),
+                                ],
+                                onChanged: setSearchQuery,
+                              ),
+                            ),
+                          ),
+                          ToolbarAction(
+                            child: AppIconButton(
+                              tooltip: l10n.clearSearch,
+                              onPressed: () {
+                                _searchController.clear();
+                                setSearchQuery('');
+                              },
+                              icon: const AppIcon(
+                                shadcn.LucideIcons.x,
+                                size: 20,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    )
+                  : CenteredToolbar(
+                      leading: [
+                        if (widget.navigationMenu case final menu?)
+                          ToolbarAction(child: menu),
+                      ],
+                      title: ToolbarTitle(
+                        child: Text(
+                          l10n.chats,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: Theme.of(context).textTheme.headlineSmall
+                              ?.copyWith(fontWeight: FontWeight.w800),
+                        ),
+                      ),
+                      actions: [
+                        if (widget.onUniversityServices
+                            case final openServices?)
+                          ToolbarAction(
+                            child: AppIconButton(
+                              tooltip: l10n.universityServices,
+                              onPressed: openServices,
+                              icon: const AppIcon(
+                                Icons.account_balance_outlined,
+                              ),
+                            ),
+                          ),
                         ToolbarAction(
                           child: AppIconButton(
-                            tooltip: l10n.clearSearch,
-                            onPressed: () {
-                              _searchController.clear();
-                              setSearchQuery('');
-                            },
-                            icon: const Icon(shadcn.LucideIcons.x, size: 20),
+                            tooltip: l10n.searchChats,
+                            onPressed: () => context.push('/home/search'),
+                            icon: const AppIcon(
+                              shadcn.LucideIcons.search,
+                              size: 22,
+                            ),
                           ),
                         ),
                       ],
                     ),
-                  )
-                : CenteredToolbar(
-                    leading: [
-                      if (widget.navigationMenu case final menu?)
-                        ToolbarAction(child: menu),
-                    ],
-                    title: ToolbarTitle(
-                      child: Text(
-                        l10n.chats,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: Theme.of(context).textTheme.headlineSmall
-                            ?.copyWith(fontWeight: FontWeight.w800),
-                      ),
-                    ),
-                    actions: [
-                      if (widget.onUniversityServices case final openServices?)
-                        ToolbarAction(
-                          child: AppIconButton(
-                            tooltip: l10n.universityServices,
-                            onPressed: openServices,
-                            icon: const Icon(Icons.account_balance_outlined),
-                          ),
-                        ),
-                      ToolbarAction(
-                        child: AppIconButton(
-                          tooltip: l10n.searchChats,
-                          onPressed: () => context.push('/home/search'),
-                          icon: const Icon(shadcn.LucideIcons.search, size: 22),
-                        ),
-                      ),
-                    ],
-                  ),
-          ),
-          if (searchOnly)
-            const shadcn.Divider()
-          else
-            _ChatCategoryBar(labels: l10n),
-          if (canFindById)
-            AppActionRow(
-              leading: const Icon(Icons.alternate_email),
-              title: Text(context.l10n.findById),
-              onPressed: () => context.push(
-                Uri(
-                  path: '/home/find',
-                  queryParameters: {'q': _searchController.text},
-                ).toString(),
-              ),
             ),
-          if (initialization.hasError)
-            shadcn.Alert(
-              leading: const Icon(Icons.cloud_off_rounded),
-              title: Text(context.l10n.syncError),
-              content: shadcn.GhostButton(
-                onPressed: () => ref.invalidate(chatInitializationProvider),
-                child: Text(context.l10n.retry),
+            if (searchOnly || archivedOnly)
+              const shadcn.Divider()
+            else
+              _ChatCategoryBar(labels: l10n),
+            if (canFindById)
+              AppActionRow(
+                leading: const AppIcon(Icons.alternate_email),
+                title: Text(context.l10n.findById),
+                onPressed: () => context.push(
+                  Uri(
+                    path: '/home/find',
+                    queryParameters: {'q': _searchController.text},
+                  ).toString(),
+                ),
               ),
-            ),
-          Expanded(child: body),
-        ],
+            if (initialization.hasError)
+              shadcn.Alert(
+                leading: const AppIcon(Icons.cloud_off_rounded),
+                title: Text(context.l10n.syncError),
+                content: shadcn.GhostButton(
+                  onPressed: () => ref.invalidate(chatInitializationProvider),
+                  child: Text(context.l10n.retry),
+                ),
+              ),
+            Expanded(child: body),
+          ],
+        ),
       ),
     );
   }
@@ -291,7 +540,7 @@ class _ChatCategoryBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 2,
           children: [
-            Icon(category.icon, size: 18),
+            AppIcon(category.icon, size: 18),
             Text(category.label(labels), maxLines: 1),
           ],
         ),
@@ -299,114 +548,403 @@ class _ChatCategoryBar extends StatelessWidget {
   );
 }
 
+class _SelectionBar extends StatelessWidget {
+  const _SelectionBar({
+    required this.chats,
+    required this.onClose,
+    required this.onPin,
+    required this.onArchive,
+    required this.onDelete,
+    required this.onClearHistory,
+    required this.onLeave,
+  });
+
+  final List<ChatConversation> chats;
+  final VoidCallback onClose;
+  final VoidCallback onPin;
+  final ValueChanged<bool> onArchive;
+  final VoidCallback onDelete;
+  final VoidCallback onClearHistory;
+  final VoidCallback onLeave;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final count = MaterialLocalizations.of(context).formatDecimal(chats.length);
+    final pinnable = chats.where((chat) => chat.canPin).toList();
+    final allPinned = pinnable.isNotEmpty && pinnable.every((c) => c.isPinned);
+    final allArchived = chats.isNotEmpty && chats.every((c) => c.isArchived);
+    final canArchive = chats.any((chat) => chat.canArchive || chat.isArchived);
+    final canDelete = chats.isNotEmpty && chats.every((chat) => chat.canDelete);
+    final single = chats.length == 1 ? chats.first : null;
+    final canClear = single?.canClearHistory == true;
+    final canLeave = single?.canLeave == true;
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      child: Row(
+        spacing: 8,
+        children: [
+          ToolbarAction(
+            child: AppIconButton(
+              tooltip: l10n.close,
+              onPressed: onClose,
+              icon: const AppIcon(shadcn.LucideIcons.x, size: 20),
+            ),
+          ),
+          Expanded(
+            child: ToolbarTitle(
+              child: Semantics(
+                liveRegion: true,
+                label: l10n.chatsSelected(count),
+                child: ExcludeSemantics(
+                  child: Text(
+                    count,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.titleLarge
+                        ?.copyWith(fontWeight: FontWeight.w800),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          ToolbarIsland(
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (pinnable.isNotEmpty)
+                  AppIconButton(
+                    size: 44,
+                    tooltip: allPinned ? l10n.chatUnpin : l10n.chatPin,
+                    onPressed: onPin,
+                    icon: AppIcon(
+                      allPinned ? Icons.push_pin : Icons.push_pin_outlined,
+                      size: 22,
+                    ),
+                  ),
+                if (canArchive)
+                  AppIconButton(
+                    size: 44,
+                    tooltip: allArchived
+                        ? l10n.chatUnarchive
+                        : l10n.chatArchive,
+                    onPressed: () => onArchive(!allArchived),
+                    icon: AppIcon(
+                      allArchived
+                          ? Icons.unarchive_outlined
+                          : Icons.archive_outlined,
+                      size: 22,
+                    ),
+                  ),
+                if (canDelete)
+                  AppIconButton(
+                    size: 44,
+                    tooltip: l10n.chatDeleteChat,
+                    onPressed: onDelete,
+                    icon: AppIcon(
+                      Icons.delete_outline_rounded,
+                      size: 22,
+                      color: Theme.of(context).colorScheme.error,
+                    ),
+                  ),
+                if (canClear || canLeave)
+                  PopupMenuButton<String>(
+                    tooltip: l10n.chatMoreActions,
+                    icon: const AppIcon(Icons.more_vert_rounded, size: 22),
+                    onSelected: (value) =>
+                        value == 'leave' ? onLeave() : onClearHistory(),
+                    itemBuilder: (context) => [
+                      if (canClear)
+                        PopupMenuItem<String>(
+                          value: 'clear',
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 12,
+                            children: [
+                              const AppIcon(
+                                Icons.delete_sweep_outlined,
+                                size: 20,
+                              ),
+                              Text(l10n.chatClearHistory),
+                            ],
+                          ),
+                        ),
+                      if (canLeave)
+                        PopupMenuItem<String>(
+                          value: 'leave',
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            spacing: 12,
+                            children: [
+                              AppIcon(
+                                Icons.logout_outlined,
+                                size: 20,
+                                color: Theme.of(context).colorScheme.error,
+                              ),
+                              Text(
+                                l10n.chatLeaveChat,
+                                style: TextStyle(
+                                  color: Theme.of(context).colorScheme.error,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                    ],
+                  ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _ConversationTile extends StatelessWidget {
   const _ConversationTile({
     required this.conversation,
     required this.selected,
+    required this.checked,
+    required this.selectionMode,
+    required this.showArchivedBadge,
     required this.onTap,
+    required this.onLongPress,
+    required this.onContextMenu,
   });
 
   final ChatConversation conversation;
+
+  /// The chat currently open in split view.
   final bool selected;
+
+  /// Part of the multi-selection.
+  final bool checked;
+  final bool selectionMode;
+  final bool showArchivedBadge;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+  final ValueChanged<Offset> onContextMenu;
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final Widget avatar =
+        conversation.type == ConversationType.dm && conversation.peerId != null
+        ? PresenceAvatar(
+            userId: conversation.peerId!,
+            id: conversation.avatarId,
+            isOnline: conversation.peerIsOnline,
+            radius: 27,
+            fallback: CircleAvatar(
+              radius: 27,
+              backgroundColor: _avatarColor(conversation.id, scheme),
+              child: const AppIcon(Icons.person_rounded, color: Colors.white),
+            ),
+          )
+        : ContactAvatar(
+            id: conversation.avatarId,
+            radius: 27,
+            fallback: CircleAvatar(
+              radius: 27,
+              backgroundColor: _avatarColor(conversation.id, scheme),
+              child: AppIcon(switch (conversation.type) {
+                ConversationType.channel => Icons.campaign_rounded,
+                ConversationType.group => Icons.group_rounded,
+                ConversationType.dm => Icons.person_rounded,
+              }, color: Colors.white),
+            ),
+          );
+
+    return GestureDetector(
+      onLongPress: onLongPress,
+      onSecondaryTapUp: (details) => onContextMenu(details.globalPosition),
+      child: ColoredBox(
+        // A faint tint sets the pinned block apart without adding chrome.
+        color: conversation.isPinned
+            ? scheme.onSurface.withValues(alpha: 0.04)
+            : Colors.transparent,
+        child: AppActionRow(
+          selected: selected || checked,
+          showCheck: false,
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
+          leading: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              avatar,
+              if (checked)
+                PositionedDirectional(
+                  end: -2,
+                  bottom: -2,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      color: scheme.primary,
+                      shape: BoxShape.circle,
+                      border: Border.all(color: scheme.surface, width: 2),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(2),
+                      child: AppIcon(
+                        Icons.check_rounded,
+                        size: 14,
+                        color: scheme.onPrimary,
+                      ),
+                    ),
+                  ),
+                ),
+            ],
+          ),
+          title: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  chatTitle(l10n, conversation),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontWeight: FontWeight.w700),
+                ),
+              ),
+              if (conversation.isProfessorChannel) ...[
+                const SizedBox(width: 4),
+                AppIcon(
+                  Icons.verified_rounded,
+                  size: 17,
+                  color: scheme.primary,
+                ),
+              ],
+              if (showArchivedBadge && conversation.isArchived) ...[
+                const SizedBox(width: 4),
+                AppIcon(
+                  Icons.archive_outlined,
+                  size: 17,
+                  color: scheme.outline,
+                ),
+              ],
+            ],
+          ),
+          subtitle: Text(
+            chatPreview(l10n, conversation) ??
+                chatTypeLabel(l10n, conversation.type),
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          trailing: SizedBox(
+            width: 64,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                if (conversation.lastMessageAt != null)
+                  Text(
+                    _relativeTime(context, conversation.lastMessageAt!),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: conversation.unreadCount > 0
+                          ? scheme.primary
+                          : scheme.onSurfaceVariant,
+                    ),
+                  ),
+                const SizedBox(height: 6),
+                Row(
+                  mainAxisSize: MainAxisSize.min,
+                  spacing: 6,
+                  children: [
+                    if (conversation.isPinned)
+                      Semantics(
+                        label: l10n.chatPinned,
+                        child: AppIcon(
+                          Icons.push_pin,
+                          size: 16,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                    if (conversation.unreadCount > 0)
+                      _CountBadge(count: conversation.unreadCount),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          onPressed: onTap,
+        ),
+      ),
+    );
+  }
+}
+
+class _CountBadge extends StatelessWidget {
+  const _CountBadge({required this.count});
+
+  final int count;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
+      padding: const EdgeInsets.symmetric(horizontal: 6),
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        color: scheme.primary,
+        borderRadius: BorderRadius.circular(AppRadius.control),
+      ),
+      child: Text(
+        MaterialLocalizations.of(context).formatDecimal(count),
+        style: TextStyle(
+          color: scheme.onPrimary,
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+/// Entry to the archive, shown above the inbox like Telegram's archive folder.
+class _ArchivedRow extends StatelessWidget {
+  const _ArchivedRow({required this.archived, required this.onTap});
+
+  final List<ChatConversation> archived;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
+    final unreadChats = archived.where((chat) => chat.unreadCount > 0).length;
+    final separator = l10n.localeName.startsWith('fa') ? '، ' : ', ';
     return AppActionRow(
-      selected: selected,
-      showCheck: false,
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
-      leading:
-          conversation.type == ConversationType.dm &&
-              conversation.peerId != null
-          ? PresenceAvatar(
-              userId: conversation.peerId!,
-              id: conversation.avatarId,
-              isOnline: conversation.peerIsOnline,
-              radius: 27,
-              fallback: CircleAvatar(
-                radius: 27,
-                backgroundColor: _avatarColor(conversation.id, scheme),
-                child: const Icon(Icons.person_rounded, color: Colors.white),
-              ),
-            )
-          : ContactAvatar(
-              id: conversation.avatarId,
-              radius: 27,
-              fallback: CircleAvatar(
-                radius: 27,
-                backgroundColor: _avatarColor(conversation.id, scheme),
-                child: Icon(switch (conversation.type) {
-                  ConversationType.channel => Icons.campaign_rounded,
-                  ConversationType.group => Icons.group_rounded,
-                  ConversationType.dm => Icons.person_rounded,
-                }, color: Colors.white),
-              ),
-            ),
-      title: Row(
-        children: [
-          Expanded(
-            child: Text(
-              chatTitle(l10n, conversation),
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: const TextStyle(fontWeight: FontWeight.w700),
-            ),
-          ),
-          if (conversation.isProfessorChannel) ...[
-            const SizedBox(width: 4),
-            Icon(Icons.verified_rounded, size: 17, color: scheme.primary),
-          ],
-        ],
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSpacing.lg,
+        vertical: AppSpacing.md,
+      ),
+      leading: CircleAvatar(
+        radius: 27,
+        backgroundColor: scheme.surfaceContainerHighest,
+        child: AppIcon(Icons.archive_outlined, color: scheme.onSurfaceVariant),
+      ),
+      title: Text(
+        l10n.chatArchivedChats,
+        style: const TextStyle(fontWeight: FontWeight.w700),
       ),
       subtitle: Text(
-        chatPreview(l10n, conversation) ??
-            chatTypeLabel(l10n, conversation.type),
+        archived.take(3).map((chat) => chatTitle(l10n, chat)).join(separator),
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: SizedBox(
-        width: 64,
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            if (conversation.lastMessageAt != null)
-              Text(
-                _relativeTime(context, conversation.lastMessageAt!),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-                style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                  color: conversation.unreadCount > 0
-                      ? scheme.primary
-                      : scheme.onSurfaceVariant,
-                ),
-              ),
-            const SizedBox(height: 6),
-            if (conversation.unreadCount > 0)
-              Container(
-                constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
-                padding: const EdgeInsets.symmetric(horizontal: 6),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: scheme.primary,
-                  borderRadius: BorderRadius.circular(11),
-                ),
-                child: Text(
-                  MaterialLocalizations.of(context)
-                      .formatDecimal(conversation.unreadCount),
-                  style: TextStyle(
-                    color: scheme.onPrimary,
-                    fontSize: 12,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-          ],
-        ),
-      ),
+      // Archived chats stay archived when messages arrive, so unread ones are
+      // surfaced here instead of being silently missed.
+      trailing: unreadChats > 0
+          ? _CountBadge(count: unreadChats)
+          : Text(
+              MaterialLocalizations.of(context).formatDecimal(archived.length),
+              style: TextStyle(color: scheme.onSurfaceVariant),
+            ),
       onPressed: onTap,
     );
   }
@@ -427,7 +965,11 @@ class _ListNotice extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            Icon(icon, size: 48, color: Theme.of(context).colorScheme.primary),
+            AppIcon(
+              icon,
+              size: 48,
+              color: Theme.of(context).colorScheme.primary,
+            ),
             const SizedBox(height: 16),
             Text(title, textAlign: TextAlign.center),
             if (body != null) ...[
@@ -470,5 +1012,5 @@ String _relativeTime(BuildContext context, DateTime date) {
   if (DateUtils.isSameDay(now.subtract(const Duration(days: 1)), local)) {
     return context.l10n.yesterday;
   }
-  return MaterialLocalizations.of(context).formatShortDate(local);
+  return context.l10n.jalaliDate(local);
 }

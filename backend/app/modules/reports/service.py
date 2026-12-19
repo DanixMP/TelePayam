@@ -1,14 +1,23 @@
 import json
+from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
+from app.core.enums import AccountStatus, ReportStatus, UserRole
 from app.core.errors import AppError
 from app.core.policy import require_conversation
 from app.core.security import encrypt_text, utcnow
-from app.db.models import Conversation, Message, Report, User
+from app.db.models import (
+    Conversation,
+    Message,
+    Report,
+    ReportAccessGrant,
+    User,
+)
 from app.modules.messages import service as message_service
+from app.modules.realtime.events import broadcast_conversation, broadcast_users
 from app.modules.reports.schemas import ReportCreate
 
 
@@ -80,3 +89,98 @@ async def create_report(
     await db.commit()
     await db.refresh(report)
     return report
+
+
+async def apply_resolution(
+    db: AsyncSession,
+    report: Report,
+    outcome: str,
+    note: str | None,
+    actor_id: UUID,
+) -> tuple[Message | None, User | None]:
+    """Record an outcome, revoke review grants, and return side-effect targets.
+
+    Callers keep ownership of authorization, auditing, commit, and notification.
+    """
+
+    report.status = (
+        ReportStatus.DISMISSED.value if outcome == "dismiss" else ReportStatus.RESOLVED.value
+    )
+    report.resolved_at = utcnow()
+    report.resolved_by = actor_id
+    report.resolution = f"{outcome}: {note or ''}".strip()
+    removed_message: Message | None = None
+    banned_user: User | None = None
+    if outcome == "remove_content":
+        if not report.message_id:
+            raise AppError(422, "message_required", "Content removal requires a reported message")
+        removed_message = await db.get(Message, report.message_id)
+        if not removed_message:
+            raise AppError(404, "message_not_found", "Reported message was not found")
+        if not removed_message.deleted_at:
+            removed_message.deleted_at = utcnow()
+            removed_message.body_enc = None
+    elif outcome == "ban":
+        target_id = report.target_id
+        if report.target_type == "message" and report.message_id:
+            target_message = await db.get(Message, report.message_id)
+            if target_message:
+                target_id = target_message.sender_id
+        banned_user = await db.get(User, target_id)
+        if not banned_user or banned_user.role not in {
+            UserRole.STUDENT.value,
+            UserRole.PROFESSOR.value,
+        }:
+            raise AppError(422, "unsafe_ban_target", "This report target cannot be banned")
+        banned_user.status = AccountStatus.BANNED.value
+    grants = list(
+        await db.scalars(
+            select(ReportAccessGrant).where(
+                ReportAccessGrant.report_id == report.id,
+                ReportAccessGrant.revoked_at.is_(None),
+            )
+        )
+    )
+    for grant in grants:
+        grant.revoked_at = utcnow()
+    return removed_message, banned_user
+
+
+async def announce_resolution(
+    db: AsyncSession,
+    report: Report,
+    outcome: str,
+    removed_message: Message | None,
+    banned_user: User | None,
+) -> None:
+    event_data = {
+        "report_id": str(report.id),
+        "status": report.status,
+        "outcome": outcome,
+        "conversation_id": str(report.conversation_id) if report.conversation_id else None,
+    }
+    await broadcast_users([report.reporter_id], "report.resolved", event_data)
+    if report.conversation_id:
+        await broadcast_conversation(
+            db,
+            report.conversation_id,
+            "report.review_resolved",
+            {**event_data, "under_review": False},
+        )
+    if removed_message:
+        await broadcast_conversation(
+            db,
+            removed_message.conversation_id,
+            "msg.deleted",
+            {
+                "id": str(removed_message.id),
+                "conv": str(removed_message.conversation_id),
+                "seq": removed_message.seq,
+            },
+        )
+    if banned_user:
+        await broadcast_users(
+            [banned_user.id],
+            "account.status",
+            {"status": AccountStatus.BANNED.value, "reason": "moderation"},
+        )

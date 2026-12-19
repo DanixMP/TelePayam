@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
-import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/widgets/auth_form_widgets.dart';
-import 'package:university_messenger/core/widgets/auth_scaffold.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
+import 'package:university_messenger/features/auth/presentation/auth_form_scaffold.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
 class ProfessorProfileScreen extends ConsumerStatefulWidget {
@@ -72,11 +71,10 @@ class _ProfessorProfileScreenState
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    return AuthScaffold(
+    return AuthFormScaffold(
       title: l10n.professorProfileTitle,
       description: l10n.professorProfileBody,
-      currentStep: 2,
-      leading: const AuthStageIcon(shadcn.LucideIcons.graduationCap),
+      maxWidth: AuthFormScaffold.registrationWidth,
       child: Form(
         key: _formKey,
         autovalidateMode: AutovalidateMode.onUserInteractionIfError,
@@ -85,7 +83,6 @@ class _ProfessorProfileScreenState
           spacing: 28,
           children: [
             AuthSection(
-              icon: shadcn.LucideIcons.idCard,
               title: l10n.authPersonalDetails,
               child: AuthFieldPair(
                 first: AuthTextField(
@@ -103,7 +100,6 @@ class _ProfessorProfileScreenState
               ),
             ),
             AuthSection(
-              icon: shadcn.LucideIcons.graduationCap,
               title: l10n.authAcademicDetails,
               child: AuthFieldPair(
                 first: AuthTextField(
@@ -121,11 +117,7 @@ class _ProfessorProfileScreenState
                 ),
               ),
             ),
-            AuthPrimaryButton(
-              label: l10n.continueLabel,
-              icon: Icons.arrow_forward_rounded,
-              onPressed: _review,
-            ),
+            AuthPrimaryButton(label: l10n.continueLabel, onPressed: _review),
           ],
         ),
       ),

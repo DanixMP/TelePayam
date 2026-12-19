@@ -8,6 +8,7 @@ String callErrorLabel(AppLocalizations l10n, String? code) => switch (code) {
   'call_not_found' => l10n.callCallUnavailable,
   'call_not_ringing' => l10n.callIncomingCallEnded,
   'call_not_active' || 'active_call_required' => l10n.callActiveCallRequired,
+  'call_end_failed' => l10n.callEndFailed,
   'media_connection_failed' => l10n.callMediaConnectionError,
   'media_device_error' => l10n.callMediaDeviceError,
   _ => localizedApiError(l10n, code),

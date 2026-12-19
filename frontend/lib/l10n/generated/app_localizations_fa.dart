@@ -30,14 +30,58 @@ class AppLocalizationsFa extends AppLocalizations {
       'با هویت تأییدشده دانشگاهی به همکلاسی‌ها و استادان پیام بدهید.';
 
   @override
+  String get introductionMessagingTitle => 'بعد از کلاس هم در ارتباط بمانید';
+
+  @override
+  String get introductionMessagingBody =>
+      'برای پروژه‌های گروهی گفت‌وگو کنید یا مستقیم به همکلاسی‌ها و استادان پیام بدهید.';
+
+  @override
+  String get introductionVerificationTitle => 'هویت دانشگاهی تأییدشده';
+
+  @override
+  String get introductionVerificationBody =>
+      'دانشجویان اطلاعات دانشگاهی خود را برای بررسی می‌فرستند. استادان دعوت‌شده پروفایل خود را تأیید می‌کنند.';
+
+  @override
+  String get introductionChannelsTitle => 'کانال‌های استادان را دنبال کنید';
+
+  @override
+  String get introductionChannelsBody =>
+      'اطلاعیه‌ها و خبرهای کلاس را از استادان خود دریافت کنید.';
+
+  @override
+  String get introductionReadyTitle => 'با تله‌پیام شروع کنید';
+
+  @override
+  String get introductionSkip => 'رد کردن معرفی';
+
+  @override
+  String get introductionNext => 'بعدی';
+
+  @override
+  String get introductionContinueWithPhone => 'ادامه با شماره همراه';
+
+  @override
+  String introductionProgress(int current, int total) {
+    final intl.NumberFormat currentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String currentString = currentNumberFormat.format(current);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'مرحلهٔ $currentString از $totalString';
+  }
+
+  @override
   String get authBrandName => 'تله‌پیام';
 
   @override
   String get authWelcomeTitle => 'ورود به تله‌پیام';
 
   @override
-  String get authWelcomeBody =>
-      'برای ورود یا ثبت‌نام، با تأیید شماره همراه خود شروع کنید.';
+  String get authWelcomeBody => 'با شماره همراهتان وارد شوید یا ثبت‌نام کنید.';
 
   @override
   String get authRestoringTitle => 'در حال بررسی نشست';
@@ -63,6 +107,12 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get phoneBody => 'برای شروع، شماره تلفن همراه خود را وارد کنید.';
+
+  @override
+  String get phoneCountryLabel => 'کشور';
+
+  @override
+  String get phoneCountryIran => 'ایران';
 
   @override
   String get phoneLabel => 'شماره همراه';
@@ -677,6 +727,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get bannerPaper => 'کاغذ دفتر';
 
   @override
+  String get nextBirthday => 'تولد بعدی';
+
+  @override
   String get profileBirthday => 'تاریخ تولد';
 
   @override
@@ -729,6 +782,21 @@ class AppLocalizationsFa extends AppLocalizations {
   String get noIdMatches => 'کاربر، گروه یا کانالی پیدا نشد.';
 
   @override
+  String get findByPhone => 'جست‌وجو با شماره';
+
+  @override
+  String get directoryIdLabel => 'نام کاربری یا شناسه پیام‌رسان';
+
+  @override
+  String get searchPhoneHint => 'شماره همراه ایرانی را کامل وارد کنید.';
+
+  @override
+  String get noPhoneMatches => 'کاربری با این شماره پیدا نشد.';
+
+  @override
+  String get directorySearch => 'جست‌وجو';
+
+  @override
   String get directorySearchRateLimited =>
       'تعداد جست‌وجوها بیش از حد مجاز است. کمی صبر کنید و دوباره تلاش کنید.';
 
@@ -745,10 +813,135 @@ class AppLocalizationsFa extends AppLocalizations {
   String get appearance => 'ظاهر';
 
   @override
+  String get textSize => 'اندازهٔ متن';
+
+  @override
+  String get appFont => 'فونت برنامه';
+
+  @override
+  String get fontVazirmatn => 'وزیرمتن';
+
+  @override
+  String get fontPeyda => 'پیدا';
+
+  @override
+  String get fontSample => 'سلام ۱۲۳';
+
+  @override
+  String get experiments => 'آزمایش‌ها';
+
+  @override
+  String get experimentsDescription =>
+      'ویژگی‌های آزمایشی که هنوز در حال توسعه هستند. ممکن است تغییر کنند یا حذف شوند.';
+
+  @override
+  String get curvedNavigationBar => 'نوار ناوبری منحنی';
+
+  @override
+  String get curvedNavigationBarDescription =>
+      'نوار ناوبری پیش‌فرض را با یک نوار منحنی در پایین صفحه جایگزین می‌کند.';
+
+  @override
+  String get sendMessageAnimation => 'انیمیشن ارسال پیام';
+
+  @override
+  String get sendMessageAnimationDescription =>
+      'هنگام ارسال پیام، حبابی از کادر نوشتن به محل ارسال پیام حرکت می‌کند.';
+
+  @override
+  String get sendAnimationOff => 'خاموش';
+
+  @override
+  String get sendAnimationFromButton => 'سبک ۱ · از دکمه ارسال';
+
+  @override
+  String get sendAnimationFromBar => 'سبک ۲ · از نوار چت با تغییر رنگ';
+
+  @override
+  String get sendAnimationFromSide => 'سبک ۳ · ورود کشویی از کناره';
+
+  @override
+  String get animationSpeed => 'سرعت انیمیشن';
+
+  @override
+  String get uiColorAdjustment => 'رنگ‌های تم سفارشی';
+
+  @override
+  String get uiColorAdjustmentDescription =>
+      'هر رنگ را برای ساخت تم خودتان تنظیم کنید. اولین تغییر، تم سفارشی را می‌سازد و فعال می‌کند.';
+
+  @override
+  String get themeCustom => 'سفارشی';
+
+  @override
+  String get customThemeModeDescription =>
+      'تم سفارشی حالت روشن یا تیره را از رنگ پس‌زمینهٔ خودش انتخاب می‌کند.';
+
+  @override
+  String get colorPrimary => 'رنگ اصلی';
+
+  @override
+  String get colorOnPrimary => 'متن روی رنگ اصلی';
+
+  @override
+  String get colorAccent => 'رنگ تأکیدی';
+
+  @override
+  String get colorOnAccent => 'متن روی رنگ تأکیدی';
+
+  @override
+  String get colorBackground => 'پس‌زمینه';
+
+  @override
+  String get colorSurface => 'کارت‌ها و سطوح';
+
+  @override
+  String get colorSecondarySurface => 'سطح فرعی';
+
+  @override
+  String get colorForeground => 'متن';
+
+  @override
+  String get colorMutedForeground => 'متن فرعی';
+
+  @override
+  String get colorBorder => 'حاشیه‌ها';
+
+  @override
+  String get colorDestructive => 'خطا';
+
+  @override
+  String get colorOnDestructive => 'متن روی خطا';
+
+  @override
+  String get resetCustomTheme => 'بازنشانی تم سفارشی';
+
+  @override
+  String get primaryColor => 'رنگ اصلی';
+
+  @override
+  String get accentColor => 'رنگ تأکیدی';
+
+  @override
+  String get reset => 'بازنشانی';
+
+  @override
+  String get exportColors => 'خروجی رنگ‌ها';
+
+  @override
+  String get colorsCopied => 'رنگ‌ها در کلیپ‌بورد کپی شدند.';
+
+  @override
   String get colorThemes => 'تم‌های رنگی';
 
   @override
   String get themeClassic => 'کلاسیک';
+
+  @override
+  String get themeTelegramLight => 'تلگرام روشن';
+
+  @override
+  String get themeTelegramDark => 'تلگرام تیره';
 
   @override
   String get themeOledDark => 'تیرهٔ OLED';
@@ -778,6 +971,14 @@ class AppLocalizationsFa extends AppLocalizations {
   @override
   String get oledLightModeDescription =>
       'تم روشن OLED همیشه در حالت روشن نمایش داده می‌شود.';
+
+  @override
+  String get telegramLightModeDescription =>
+      'تم تلگرام روشن همیشه در حالت روشن نمایش داده می‌شود.';
+
+  @override
+  String get telegramDarkModeDescription =>
+      'تم تلگرام تیره همیشه در حالت تیره نمایش داده می‌شود.';
 
   @override
   String get displayMode => 'حالت نمایش';
@@ -834,6 +1035,9 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get close => 'بستن';
+
+  @override
+  String get confirm => 'تأیید';
 
   @override
   String get dismiss => 'بستن پیام';
@@ -949,13 +1153,42 @@ class AppLocalizationsFa extends AppLocalizations {
   String get callEndCall => 'پایان تماس';
 
   @override
+  String get callEnding => 'در حال پایان تماس…';
+
+  @override
+  String get callLeft => 'از تماس خارج شدید';
+
+  @override
+  String get callEndFailed =>
+      'پایان تماس تأیید نشد. برای تلاش دوباره، «پایان تماس» را بزنید.';
+
+  @override
+  String get callMute => 'بی‌صدا';
+
+  @override
+  String get callUnmute => 'وصل صدا';
+
+  @override
+  String get callSpeaker => 'بلندگو';
+
+  @override
+  String get callVideo => 'تصویر';
+
+  @override
+  String get callFlipCamera => 'تعویض';
+
+  @override
+  String get callSpeakerUnavailable =>
+      'تغییر خروجی بلندگو در این دستگاه امکان‌پذیر نیست';
+
+  @override
   String get callMicrophoneOn => 'قطع صدای میکروفون';
 
   @override
   String get callMicrophoneOff => 'وصل کردن صدای میکروفون';
 
   @override
-  String get callSpeakerOn => 'پخش از بلندگوی گوشی';
+  String get callSpeakerOn => 'پخش از گوشی تماس';
 
   @override
   String get callSpeakerOff => 'پخش از بلندگوی اصلی';
@@ -1308,6 +1541,106 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get chatPinnedMessages => 'پیام‌های سنجاق‌شده';
+
+  @override
+  String get chatArchived => 'بایگانی‌شده';
+
+  @override
+  String get chatArchive => 'بایگانی گفت‌وگو';
+
+  @override
+  String get chatUnarchive => 'بازگرداندن گفت‌وگو';
+
+  @override
+  String get chatClearHistory => 'پاک کردن تاریخچه';
+
+  @override
+  String get chatDeleteChat => 'حذف گفت‌وگو';
+
+  @override
+  String get chatLeaveChat => 'ترک گفت‌وگو';
+
+  @override
+  String get chatArchiveConfirm =>
+      'این گفت‌وگو بایگانی شود؟ به گفت‌وگوهای بایگانی‌شده منتقل می‌شود.';
+
+  @override
+  String get chatUnarchiveConfirm =>
+      'این گفت‌وگو از بایگانی خارج شود؟ به لیست گفت‌وگوهای شما بازمی‌گردد.';
+
+  @override
+  String get chatClearHistoryConfirm =>
+      'تمام پیام‌های این گفت‌وگو پاک شود؟ این کار قابل بازگشت نیست.';
+
+  @override
+  String get chatDeleteChatConfirm =>
+      'این گفت‌وگو حذف شود؟ این کار قابل بازگشت نیست.';
+
+  @override
+  String get chatLeaveChatConfirm =>
+      'از این گفت‌وگو خارج شوید؟ دیگر پیام دریافت نخواهید کرد.';
+
+  @override
+  String get chatPin => 'سنجاق کردن گفت‌وگو';
+
+  @override
+  String get chatUnpin => 'برداشتن سنجاق گفت‌وگو';
+
+  @override
+  String get chatPinned => 'سنجاق‌شده';
+
+  @override
+  String get chatArchivedChats => 'گفت‌وگوهای بایگانی‌شده';
+
+  @override
+  String get chatArchivedEmptyTitle => 'گفت‌وگوی بایگانی‌شده‌ای وجود ندارد';
+
+  @override
+  String get chatArchivedEmptyBody =>
+      'گفت‌وگوهایی که بایگانی کنید اینجا نگه‌داری می‌شوند و حذف نمی‌شوند.';
+
+  @override
+  String get chatArchiveDone => 'به بایگانی منتقل شد';
+
+  @override
+  String get chatUnarchiveDone => 'به گفت‌وگوهای شما بازگردانده شد';
+
+  @override
+  String chatPinLimit(String count) {
+    return 'حداکثر $count گفت‌وگو را می‌توانید سنجاق کنید.';
+  }
+
+  @override
+  String get chatActionFailed =>
+      'تغییر ذخیره نشد. اتصال خود را بررسی کنید و دوباره تلاش کنید.';
+
+  @override
+  String chatsSelected(String count) {
+    return '$count مورد انتخاب شد';
+  }
+
+  @override
+  String get chatMoreActions => 'گزینه‌های بیشتر';
+
+  @override
+  String get chatDeleteDmConfirm =>
+      'این گفت‌وگو حذف شود؟ همه پیام‌ها برای شما و طرف مقابل برای همیشه پاک می‌شوند. این کار قابل بازگشت نیست.';
+
+  @override
+  String get chatDeleteCommunityConfirm =>
+      'این گفت‌وگو برای همه اعضا حذف شود؟ همه پیام‌ها برای همیشه پاک می‌شوند. این کار قابل بازگشت نیست.';
+
+  @override
+  String chatDeleteManyTitle(String count) {
+    return '$count گفت‌وگو حذف شود؟';
+  }
+
+  @override
+  String get chatDeleteManyConfirm =>
+      'گفت‌وگوهای انتخاب‌شده و همه پیام‌های آن‌ها برای تمام شرکت‌کنندگان برای همیشه پاک می‌شوند. این کار قابل بازگشت نیست.';
+
+  @override
+  String get undo => 'واگرد';
 
   @override
   String get chatForwardedMessage => 'پیام بازفرستاده‌شده';

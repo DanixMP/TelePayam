@@ -12,6 +12,8 @@ import 'package:university_messenger/features/reports/domain/report_models.dart'
 import 'package:university_messenger/features/reports/presentation/report_ui.dart';
 import 'package:university_messenger/features/reports/report_strings.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class ModeratorReportScreen extends ConsumerStatefulWidget {
   const ModeratorReportScreen({required this.initialReport, super.key});
@@ -189,7 +191,7 @@ class _ModeratorReportScreenState extends ConsumerState<ModeratorReportScreen> {
                                   strokeWidth: 2,
                                 ),
                               )
-                            : const Icon(Icons.task_alt_rounded),
+                            : const AppIcon(Icons.task_alt_rounded),
                         child: Text(
                           _resolving
                               ? l10n.reportResolvingReport
@@ -382,7 +384,7 @@ class _ClaimPanel extends StatelessWidget {
                     dimension: 20,
                     child: shadcn.CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const Icon(Icons.assignment_ind_outlined),
+                : const AppIcon(Icons.assignment_ind_outlined),
             child: Text(
               loading ? l10n.reportClaimingReport : l10n.reportClaimReport,
             ),
@@ -402,15 +404,15 @@ class _EvidenceHeader extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: scheme.tertiaryContainer,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.control),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.policy_outlined, color: scheme.onTertiaryContainer),
+          AppIcon(Icons.policy_outlined, color: scheme.onTertiaryContainer),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -458,10 +460,10 @@ class _EvidenceMessageTile extends StatelessWidget {
         : l10n.messageDeleted;
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpacing.lg),
       decoration: BoxDecoration(
         color: reported ? scheme.primaryContainer : scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.control),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -517,7 +519,7 @@ class _ResolvedPanel extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: scheme.secondaryContainer,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(AppRadius.control),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -640,7 +642,7 @@ class _ResolveSheetState extends State<_ResolveSheet> {
                 selected: _outcome == option.$1,
                 onPressed: () => setState(() => _outcome = option.$1),
                 showCheck: false,
-                leading: Icon(
+                leading: AppIcon(
                   _outcome == option.$1
                       ? Icons.radio_button_checked_rounded
                       : Icons.radio_button_unchecked_rounded,

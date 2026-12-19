@@ -9,7 +9,9 @@ import 'package:university_messenger/features/calls/domain/call_models.dart';
 import 'package:university_messenger/features/calls/presentation/call_controller.dart';
 import 'package:university_messenger/features/calls/presentation/call_providers.dart';
 import 'package:university_messenger/features/calls/presentation/call_widgets.dart';
+import 'package:university_messenger/l10n/jalali_dates.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class CallHistoryScreen extends ConsumerWidget {
   const CallHistoryScreen({this.onBack, this.onCallSelected, super.key});
@@ -89,7 +91,7 @@ class _EmptyCallHistory extends StatelessWidget {
       padding: const EdgeInsets.all(32),
       children: [
         SizedBox(height: MediaQuery.sizeOf(context).height * 0.16),
-        Icon(
+        AppIcon(
           Icons.call_outlined,
           size: 64,
           color: Theme.of(context).colorScheme.primary,
@@ -146,11 +148,11 @@ class _CallHistoryTile extends StatelessWidget {
       foregroundColor: missed
           ? scheme.onErrorContainer
           : scheme.onPrimaryContainer,
-      child: Icon(video ? Icons.videocam_rounded : Icons.call_rounded),
+      child: AppIcon(video ? Icons.videocam_rounded : Icons.call_rounded),
     );
     final subtitle = Row(
       children: [
-        Icon(
+        AppIcon(
           direction,
           size: 16,
           color: missed ? scheme.error : scheme.onSurfaceVariant,
@@ -161,7 +163,7 @@ class _CallHistoryTile extends StatelessWidget {
         ),
       ],
     );
-    final trailing = Icon(
+    final trailing = AppIcon(
       video ? Icons.videocam_outlined : Icons.call_outlined,
     );
     const padding = EdgeInsetsDirectional.fromSTEB(16, 12, 12, 12);
@@ -188,8 +190,7 @@ class _CallHistoryTile extends StatelessWidget {
 
 String _historyDetail(BuildContext context, CallSession call, bool missed) {
   final l10n = context.l10n;
-  final date = MaterialLocalizations.of(context)
-      .formatShortDate(call.createdAt.toLocal());
+  final date = l10n.jalaliDate(call.createdAt.toLocal());
   final time = MaterialLocalizations.of(context).formatTimeOfDay(
     TimeOfDay.fromDateTime(call.createdAt.toLocal()),
     alwaysUse24HourFormat: MediaQuery.alwaysUse24HourFormatOf(context),

@@ -30,14 +30,58 @@ class AppLocalizationsEn extends AppLocalizations {
       'Message classmates and professors with a university-verified identity.';
 
   @override
+  String get introductionMessagingTitle => 'Stay in touch after class';
+
+  @override
+  String get introductionMessagingBody =>
+      'Plan a group project together or message a classmate or professor directly.';
+
+  @override
+  String get introductionVerificationTitle => 'A verified university identity';
+
+  @override
+  String get introductionVerificationBody =>
+      'Students submit their university details for review. Invited professors confirm their profile.';
+
+  @override
+  String get introductionChannelsTitle => 'Follow professor channels';
+
+  @override
+  String get introductionChannelsBody =>
+      'Get class announcements and updates from the professors you follow.';
+
+  @override
+  String get introductionReadyTitle => 'Get started with TelePayam';
+
+  @override
+  String get introductionSkip => 'Skip tour';
+
+  @override
+  String get introductionNext => 'Next';
+
+  @override
+  String get introductionContinueWithPhone => 'Continue with phone';
+
+  @override
+  String introductionProgress(int current, int total) {
+    final intl.NumberFormat currentNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String currentString = currentNumberFormat.format(current);
+    final intl.NumberFormat totalNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String totalString = totalNumberFormat.format(total);
+
+    return 'Step $currentString of $totalString';
+  }
+
+  @override
   String get authBrandName => 'TelePayam';
 
   @override
   String get authWelcomeTitle => 'Sign in to TelePayam';
 
   @override
-  String get authWelcomeBody =>
-      'Verify your mobile number to sign in or create your university account.';
+  String get authWelcomeBody => 'Sign in or register with your mobile number.';
 
   @override
   String get authRestoringTitle => 'Checking your session';
@@ -63,6 +107,12 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get phoneBody => 'Enter your mobile number to get started.';
+
+  @override
+  String get phoneCountryLabel => 'Country';
+
+  @override
+  String get phoneCountryIran => 'Iran';
 
   @override
   String get phoneLabel => 'Mobile number';
@@ -720,6 +770,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bannerPaper => 'Notebook Paper';
 
   @override
+  String get nextBirthday => 'Next birthday';
+
+  @override
   String get profileBirthday => 'Birthday';
 
   @override
@@ -772,6 +825,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get noIdMatches => 'No matching people or communities.';
 
   @override
+  String get findByPhone => 'Find by phone';
+
+  @override
+  String get directoryIdLabel => 'Username or Messenger ID';
+
+  @override
+  String get searchPhoneHint => 'Enter the full Iranian mobile number.';
+
+  @override
+  String get noPhoneMatches => 'No user found for this number.';
+
+  @override
+  String get directorySearch => 'Search';
+
+  @override
   String get directorySearchRateLimited =>
       'Too many searches. Wait a moment and try again.';
 
@@ -788,10 +856,136 @@ class AppLocalizationsEn extends AppLocalizations {
   String get appearance => 'Appearance';
 
   @override
+  String get textSize => 'Text size';
+
+  @override
+  String get appFont => 'App font';
+
+  @override
+  String get fontVazirmatn => 'Vazirmatn';
+
+  @override
+  String get fontPeyda => 'Peyda';
+
+  @override
+  String get fontSample => 'Hello 123';
+
+  @override
+  String get experiments => 'Experiments';
+
+  @override
+  String get experimentsDescription =>
+      'Experimental features that are still in development. They may change or be removed at any time.';
+
+  @override
+  String get curvedNavigationBar => 'Curved navigation bar';
+
+  @override
+  String get curvedNavigationBarDescription =>
+      'Replaces the default navigation island with a curved bottom bar.';
+
+  @override
+  String get sendMessageAnimation => 'Message send animation';
+
+  @override
+  String get sendMessageAnimationDescription =>
+      'A bubble flies from the composer to the sent message area when you send a message.';
+
+  @override
+  String get sendAnimationOff => 'Off';
+
+  @override
+  String get sendAnimationFromButton => 'Style 1 · from the send button';
+
+  @override
+  String get sendAnimationFromBar =>
+      'Style 2 · from the chat bar, changing color';
+
+  @override
+  String get sendAnimationFromSide => 'Style 3 · swipe in from the side';
+
+  @override
+  String get animationSpeed => 'Animation speed';
+
+  @override
+  String get uiColorAdjustment => 'Custom theme colors';
+
+  @override
+  String get uiColorAdjustmentDescription =>
+      'Tune any color to build your own theme. Your first change creates and activates it automatically.';
+
+  @override
+  String get themeCustom => 'Custom';
+
+  @override
+  String get customThemeModeDescription =>
+      'The custom theme chooses light or dark from its own background color.';
+
+  @override
+  String get colorPrimary => 'Primary';
+
+  @override
+  String get colorOnPrimary => 'Text on primary';
+
+  @override
+  String get colorAccent => 'Accent';
+
+  @override
+  String get colorOnAccent => 'Text on accent';
+
+  @override
+  String get colorBackground => 'Background';
+
+  @override
+  String get colorSurface => 'Cards and surfaces';
+
+  @override
+  String get colorSecondarySurface => 'Secondary surface';
+
+  @override
+  String get colorForeground => 'Text';
+
+  @override
+  String get colorMutedForeground => 'Secondary text';
+
+  @override
+  String get colorBorder => 'Borders';
+
+  @override
+  String get colorDestructive => 'Error';
+
+  @override
+  String get colorOnDestructive => 'Text on error';
+
+  @override
+  String get resetCustomTheme => 'Reset custom theme';
+
+  @override
+  String get primaryColor => 'Primary color';
+
+  @override
+  String get accentColor => 'Accent color';
+
+  @override
+  String get reset => 'Reset';
+
+  @override
+  String get exportColors => 'Export colors';
+
+  @override
+  String get colorsCopied => 'Colors copied to the clipboard.';
+
+  @override
   String get colorThemes => 'Color themes';
 
   @override
   String get themeClassic => 'Classic';
+
+  @override
+  String get themeTelegramLight => 'Telegram Light';
+
+  @override
+  String get themeTelegramDark => 'Telegram Dark';
 
   @override
   String get themeOledDark => 'OLED Dark';
@@ -819,6 +1013,14 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get oledLightModeDescription => 'OLED Light always uses light mode.';
+
+  @override
+  String get telegramLightModeDescription =>
+      'Telegram Light always uses light mode.';
+
+  @override
+  String get telegramDarkModeDescription =>
+      'Telegram Dark always uses dark mode.';
 
   @override
   String get displayMode => 'Display mode';
@@ -875,6 +1077,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get close => 'Close';
+
+  @override
+  String get confirm => 'Confirm';
 
   @override
   String get dismiss => 'Dismiss';
@@ -988,6 +1193,35 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get callEndCall => 'End call';
+
+  @override
+  String get callEnding => 'Ending call…';
+
+  @override
+  String get callLeft => 'You left the call';
+
+  @override
+  String get callEndFailed =>
+      'The server couldn’t confirm the call ended. Tap End call again to retry.';
+
+  @override
+  String get callMute => 'Mute';
+
+  @override
+  String get callUnmute => 'Unmute';
+
+  @override
+  String get callSpeaker => 'Speaker';
+
+  @override
+  String get callVideo => 'Video';
+
+  @override
+  String get callFlipCamera => 'Flip';
+
+  @override
+  String get callSpeakerUnavailable =>
+      'Speaker switching isn’t available on this device';
 
   @override
   String get callMicrophoneOn => 'Mute microphone';
@@ -1356,6 +1590,106 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatPinnedMessages => 'Pinned messages';
+
+  @override
+  String get chatArchived => 'Archived';
+
+  @override
+  String get chatArchive => 'Archive chat';
+
+  @override
+  String get chatUnarchive => 'Unarchive chat';
+
+  @override
+  String get chatClearHistory => 'Clear history';
+
+  @override
+  String get chatDeleteChat => 'Delete chat';
+
+  @override
+  String get chatLeaveChat => 'Leave chat';
+
+  @override
+  String get chatArchiveConfirm =>
+      'Archive this chat? It will be moved to archived chats.';
+
+  @override
+  String get chatUnarchiveConfirm =>
+      'Unarchive this chat? It will be moved back to your chats.';
+
+  @override
+  String get chatClearHistoryConfirm =>
+      'Clear all messages in this chat? This cannot be undone.';
+
+  @override
+  String get chatDeleteChatConfirm =>
+      'Delete this chat? This cannot be undone.';
+
+  @override
+  String get chatLeaveChatConfirm =>
+      'Leave this chat? You will no longer receive messages.';
+
+  @override
+  String get chatPin => 'Pin chat';
+
+  @override
+  String get chatUnpin => 'Unpin chat';
+
+  @override
+  String get chatPinned => 'Pinned';
+
+  @override
+  String get chatArchivedChats => 'Archived chats';
+
+  @override
+  String get chatArchivedEmptyTitle => 'No archived chats';
+
+  @override
+  String get chatArchivedEmptyBody =>
+      'Chats you archive are kept here and are never deleted.';
+
+  @override
+  String get chatArchiveDone => 'Moved to archive';
+
+  @override
+  String get chatUnarchiveDone => 'Moved back to your chats';
+
+  @override
+  String chatPinLimit(String count) {
+    return 'You can pin up to $count chats.';
+  }
+
+  @override
+  String get chatActionFailed =>
+      'The change could not be saved. Check your connection and try again.';
+
+  @override
+  String chatsSelected(String count) {
+    return '$count selected';
+  }
+
+  @override
+  String get chatMoreActions => 'More actions';
+
+  @override
+  String get chatDeleteDmConfirm =>
+      'Delete this conversation? All messages will be permanently removed for you and the other person. This cannot be undone.';
+
+  @override
+  String get chatDeleteCommunityConfirm =>
+      'Delete this chat for all members? All messages will be permanently removed. This cannot be undone.';
+
+  @override
+  String chatDeleteManyTitle(String count) {
+    return 'Delete $count chats?';
+  }
+
+  @override
+  String get chatDeleteManyConfirm =>
+      'The selected chats and all their messages will be permanently removed for every participant. This cannot be undone.';
+
+  @override
+  String get undo => 'Undo';
 
   @override
   String get chatForwardedMessage => 'Forwarded message';

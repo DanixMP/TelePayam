@@ -5,10 +5,8 @@ import 'package:university_messenger/app/app_locale.dart'
     if (dart.library.js_interop) 'package:university_messenger/app/app_locale_web.dart';
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/app/router.dart';
+import 'package:university_messenger/app/theme/app_text_scaler.dart';
 import 'package:university_messenger/app/theme/app_theme.dart';
-import 'package:university_messenger/core/widgets/app_action_row.dart';
-import 'package:university_messenger/features/auth/domain/account.dart';
-import 'package:university_messenger/features/calls/calls_feature.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
@@ -20,10 +18,23 @@ class UniversityMessengerApp extends ConsumerWidget {
     final settings = ref.watch(settingsControllerProvider);
     final preset = settings.themePreset;
     final themeMode = settings.effectiveThemeMode;
+    final customTheme = settings.customTheme;
     final router = ref.watch(routerProvider);
-    final active =
-        ref.watch(authControllerProvider).state.account?.status ==
-        AccountStatus.active;
+
+    ThemeData materialTheme(Brightness brightness) => AppTheme.material(
+      preset,
+      brightness,
+      custom: customTheme,
+      font: settings.font,
+    );
+
+    shadcn.ThemeData designTheme(Brightness brightness) => AppTheme.design(
+      preset,
+      brightness,
+      custom: customTheme,
+      font: settings.font,
+    );
+
     return MaterialApp.router(
       debugShowCheckedModeBanner: false,
       onGenerateTitle: (context) => context.l10n.appTitle,
@@ -34,12 +45,12 @@ class UniversityMessengerApp extends ConsumerWidget {
         ...AppLocalizations.localizationsDelegates,
         shadcn.ShadcnLocalizations.delegate,
       ],
-      theme: AppTheme.material(preset, Brightness.light),
-      darkTheme: AppTheme.material(preset, Brightness.dark),
+      theme: materialTheme(Brightness.light),
+      darkTheme: materialTheme(Brightness.dark),
       themeMode: themeMode,
       builder: (context, child) => shadcn.ShadcnLayer(
-        theme: AppTheme.design(preset, Brightness.light),
-        darkTheme: AppTheme.design(preset, Brightness.dark),
+        theme: designTheme(Brightness.light),
+        darkTheme: designTheme(Brightness.dark),
         scaling: const shadcn.AdaptiveScaling(),
         themeMode: switch (themeMode) {
           ThemeMode.system => shadcn.ThemeMode.system,
@@ -48,65 +59,16 @@ class UniversityMessengerApp extends ConsumerWidget {
         },
         child: child,
         builder: (context, child) {
-          final l10n = context.l10n;
-          updateAppLocale(l10n, Directionality.of(context));
-          if (!active || child == null) return child ?? const SizedBox.shrink();
-          final calls = ref.watch(callControllerProvider).state;
-          final call = calls.currentCall ?? calls.incomingCall;
-          if (call == null ||
-              (call.status != CallStatus.ringing &&
-                  call.status != CallStatus.active)) {
-            return child;
-          }
-          final incoming =
-              calls.incomingCall?.id == call.id &&
-              calls.currentCall?.id != call.id;
-          return Stack(
-            children: [
-              Positioned.fill(child: child),
-              Align(
-                alignment: Alignment.bottomCenter,
-                child: SafeArea(
-                  minimum: const EdgeInsets.all(12),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxWidth: 560),
-                    child: shadcn.Card(
-                      padding: const EdgeInsets.all(12),
-                      child: AppItemRow(
-                        leading: Icon(
-                          call.kind == CallKind.video
-                              ? Icons.videocam_rounded
-                              : Icons.call_rounded,
-                        ),
-                        title: Text(
-                          incoming ? l10n.callIncoming : l10n.callActive,
-                        ),
-                        subtitle: Text(
-                          call.status == CallStatus.active
-                              ? l10n.callConnected
-                              : l10n.callRinging,
-                        ),
-                        trailing: ConstrainedBox(
-                          constraints: const BoxConstraints(minHeight: 48),
-                          child: shadcn.SecondaryButton(
-                            onPressed: () => incoming
-                                ? router.push(
-                                    CallRoutes.incomingLocation(
-                                      callId: call.id,
-                                    ),
-                                  )
-                                : router.push(CallRoutes.active),
-                            child: Text(
-                              incoming ? l10n.callAnswer : l10n.callReturn,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
+          updateAppLocale(context.l10n, Directionality.of(context));
+          final media = MediaQuery.of(context);
+          return MediaQuery(
+            data: media.copyWith(
+              textScaler: AppTextScaler(
+                media.textScaler,
+                settings.textSizePercent / 100,
               ),
-            ],
+            ),
+            child: child ?? const SizedBox.shrink(),
           );
         },
       ),

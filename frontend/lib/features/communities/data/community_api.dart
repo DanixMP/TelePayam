@@ -111,6 +111,8 @@ class CommunityApi {
     bool updateDescription = true,
     required CommunityVisibility visibility,
     required String? handle,
+    bool updateAvatar = false,
+    String? avatarId,
   }) => _guard(() async {
     final response = await _client.dio.patch<Map<String, dynamic>>(
       '/conversations/$conversationId',
@@ -119,6 +121,7 @@ class CommunityApi {
         if (updateDescription) 'description': _nullableText(description),
         'visibility': visibility.name,
         'handle': _nullableText(handle),
+        if (updateAvatar) 'avatar_id': avatarId,
       },
     );
     return CommunityConversation.fromJson(response.data!);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class AppActionRow extends StatelessWidget {
   const AppActionRow({
@@ -44,7 +45,7 @@ class AppActionRow extends StatelessWidget {
             trailing:
                 trailing ??
                 (showCheck && selected == true
-                    ? Icon(
+                    ? AppIcon(
                         shadcn.LucideIcons.check,
                         color: Theme.of(context).colorScheme.primary,
                       )

@@ -134,6 +134,72 @@ abstract class AppLocalizations {
   /// **'Message classmates and professors with a university-verified identity.'**
   String get welcomeBody;
 
+  /// No description provided for @introductionMessagingTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Stay in touch after class'**
+  String get introductionMessagingTitle;
+
+  /// No description provided for @introductionMessagingBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Plan a group project together or message a classmate or professor directly.'**
+  String get introductionMessagingBody;
+
+  /// No description provided for @introductionVerificationTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'A verified university identity'**
+  String get introductionVerificationTitle;
+
+  /// No description provided for @introductionVerificationBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Students submit their university details for review. Invited professors confirm their profile.'**
+  String get introductionVerificationBody;
+
+  /// No description provided for @introductionChannelsTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Follow professor channels'**
+  String get introductionChannelsTitle;
+
+  /// No description provided for @introductionChannelsBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Get class announcements and updates from the professors you follow.'**
+  String get introductionChannelsBody;
+
+  /// No description provided for @introductionReadyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Get started with TelePayam'**
+  String get introductionReadyTitle;
+
+  /// No description provided for @introductionSkip.
+  ///
+  /// In en, this message translates to:
+  /// **'Skip tour'**
+  String get introductionSkip;
+
+  /// No description provided for @introductionNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next'**
+  String get introductionNext;
+
+  /// No description provided for @introductionContinueWithPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Continue with phone'**
+  String get introductionContinueWithPhone;
+
+  /// No description provided for @introductionProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Step {current} of {total}'**
+  String introductionProgress(int current, int total);
+
   /// No description provided for @authBrandName.
   ///
   /// In en, this message translates to:
@@ -149,7 +215,7 @@ abstract class AppLocalizations {
   /// No description provided for @authWelcomeBody.
   ///
   /// In en, this message translates to:
-  /// **'Verify your mobile number to sign in or create your university account.'**
+  /// **'Sign in or register with your mobile number.'**
   String get authWelcomeBody;
 
   /// No description provided for @authRestoringTitle.
@@ -199,6 +265,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Enter your mobile number to get started.'**
   String get phoneBody;
+
+  /// No description provided for @phoneCountryLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Country'**
+  String get phoneCountryLabel;
+
+  /// No description provided for @phoneCountryIran.
+  ///
+  /// In en, this message translates to:
+  /// **'Iran'**
+  String get phoneCountryIran;
 
   /// No description provided for @phoneLabel.
   ///
@@ -1226,6 +1304,12 @@ abstract class AppLocalizations {
   /// **'Notebook Paper'**
   String get bannerPaper;
 
+  /// No description provided for @nextBirthday.
+  ///
+  /// In en, this message translates to:
+  /// **'Next birthday'**
+  String get nextBirthday;
+
   /// No description provided for @profileBirthday.
   ///
   /// In en, this message translates to:
@@ -1322,6 +1406,36 @@ abstract class AppLocalizations {
   /// **'No matching people or communities.'**
   String get noIdMatches;
 
+  /// No description provided for @findByPhone.
+  ///
+  /// In en, this message translates to:
+  /// **'Find by phone'**
+  String get findByPhone;
+
+  /// No description provided for @directoryIdLabel.
+  ///
+  /// In en, this message translates to:
+  /// **'Username or Messenger ID'**
+  String get directoryIdLabel;
+
+  /// No description provided for @searchPhoneHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter the full Iranian mobile number.'**
+  String get searchPhoneHint;
+
+  /// No description provided for @noPhoneMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'No user found for this number.'**
+  String get noPhoneMatches;
+
+  /// No description provided for @directorySearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search'**
+  String get directorySearch;
+
   /// No description provided for @directorySearchRateLimited.
   ///
   /// In en, this message translates to:
@@ -1352,6 +1466,234 @@ abstract class AppLocalizations {
   /// **'Appearance'**
   String get appearance;
 
+  /// No description provided for @textSize.
+  ///
+  /// In en, this message translates to:
+  /// **'Text size'**
+  String get textSize;
+
+  /// No description provided for @appFont.
+  ///
+  /// In en, this message translates to:
+  /// **'App font'**
+  String get appFont;
+
+  /// No description provided for @fontVazirmatn.
+  ///
+  /// In en, this message translates to:
+  /// **'Vazirmatn'**
+  String get fontVazirmatn;
+
+  /// No description provided for @fontPeyda.
+  ///
+  /// In en, this message translates to:
+  /// **'Peyda'**
+  String get fontPeyda;
+
+  /// No description provided for @fontSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Hello 123'**
+  String get fontSample;
+
+  /// No description provided for @experiments.
+  ///
+  /// In en, this message translates to:
+  /// **'Experiments'**
+  String get experiments;
+
+  /// No description provided for @experimentsDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Experimental features that are still in development. They may change or be removed at any time.'**
+  String get experimentsDescription;
+
+  /// No description provided for @curvedNavigationBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Curved navigation bar'**
+  String get curvedNavigationBar;
+
+  /// No description provided for @curvedNavigationBarDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Replaces the default navigation island with a curved bottom bar.'**
+  String get curvedNavigationBarDescription;
+
+  /// No description provided for @sendMessageAnimation.
+  ///
+  /// In en, this message translates to:
+  /// **'Message send animation'**
+  String get sendMessageAnimation;
+
+  /// No description provided for @sendMessageAnimationDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'A bubble flies from the composer to the sent message area when you send a message.'**
+  String get sendMessageAnimationDescription;
+
+  /// No description provided for @sendAnimationOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Off'**
+  String get sendAnimationOff;
+
+  /// No description provided for @sendAnimationFromButton.
+  ///
+  /// In en, this message translates to:
+  /// **'Style 1 · from the send button'**
+  String get sendAnimationFromButton;
+
+  /// No description provided for @sendAnimationFromBar.
+  ///
+  /// In en, this message translates to:
+  /// **'Style 2 · from the chat bar, changing color'**
+  String get sendAnimationFromBar;
+
+  /// No description provided for @sendAnimationFromSide.
+  ///
+  /// In en, this message translates to:
+  /// **'Style 3 · swipe in from the side'**
+  String get sendAnimationFromSide;
+
+  /// No description provided for @animationSpeed.
+  ///
+  /// In en, this message translates to:
+  /// **'Animation speed'**
+  String get animationSpeed;
+
+  /// No description provided for @uiColorAdjustment.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom theme colors'**
+  String get uiColorAdjustment;
+
+  /// No description provided for @uiColorAdjustmentDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Tune any color to build your own theme. Your first change creates and activates it automatically.'**
+  String get uiColorAdjustmentDescription;
+
+  /// No description provided for @themeCustom.
+  ///
+  /// In en, this message translates to:
+  /// **'Custom'**
+  String get themeCustom;
+
+  /// No description provided for @customThemeModeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The custom theme chooses light or dark from its own background color.'**
+  String get customThemeModeDescription;
+
+  /// No description provided for @colorPrimary.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary'**
+  String get colorPrimary;
+
+  /// No description provided for @colorOnPrimary.
+  ///
+  /// In en, this message translates to:
+  /// **'Text on primary'**
+  String get colorOnPrimary;
+
+  /// No description provided for @colorAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent'**
+  String get colorAccent;
+
+  /// No description provided for @colorOnAccent.
+  ///
+  /// In en, this message translates to:
+  /// **'Text on accent'**
+  String get colorOnAccent;
+
+  /// No description provided for @colorBackground.
+  ///
+  /// In en, this message translates to:
+  /// **'Background'**
+  String get colorBackground;
+
+  /// No description provided for @colorSurface.
+  ///
+  /// In en, this message translates to:
+  /// **'Cards and surfaces'**
+  String get colorSurface;
+
+  /// No description provided for @colorSecondarySurface.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondary surface'**
+  String get colorSecondarySurface;
+
+  /// No description provided for @colorForeground.
+  ///
+  /// In en, this message translates to:
+  /// **'Text'**
+  String get colorForeground;
+
+  /// No description provided for @colorMutedForeground.
+  ///
+  /// In en, this message translates to:
+  /// **'Secondary text'**
+  String get colorMutedForeground;
+
+  /// No description provided for @colorBorder.
+  ///
+  /// In en, this message translates to:
+  /// **'Borders'**
+  String get colorBorder;
+
+  /// No description provided for @colorDestructive.
+  ///
+  /// In en, this message translates to:
+  /// **'Error'**
+  String get colorDestructive;
+
+  /// No description provided for @colorOnDestructive.
+  ///
+  /// In en, this message translates to:
+  /// **'Text on error'**
+  String get colorOnDestructive;
+
+  /// No description provided for @resetCustomTheme.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset custom theme'**
+  String get resetCustomTheme;
+
+  /// No description provided for @primaryColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Primary color'**
+  String get primaryColor;
+
+  /// No description provided for @accentColor.
+  ///
+  /// In en, this message translates to:
+  /// **'Accent color'**
+  String get accentColor;
+
+  /// No description provided for @reset.
+  ///
+  /// In en, this message translates to:
+  /// **'Reset'**
+  String get reset;
+
+  /// No description provided for @exportColors.
+  ///
+  /// In en, this message translates to:
+  /// **'Export colors'**
+  String get exportColors;
+
+  /// No description provided for @colorsCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Colors copied to the clipboard.'**
+  String get colorsCopied;
+
   /// No description provided for @colorThemes.
   ///
   /// In en, this message translates to:
@@ -1363,6 +1705,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Classic'**
   String get themeClassic;
+
+  /// No description provided for @themeTelegramLight.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram Light'**
+  String get themeTelegramLight;
+
+  /// No description provided for @themeTelegramDark.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram Dark'**
+  String get themeTelegramDark;
 
   /// No description provided for @themeOledDark.
   ///
@@ -1417,6 +1771,18 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'OLED Light always uses light mode.'**
   String get oledLightModeDescription;
+
+  /// No description provided for @telegramLightModeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram Light always uses light mode.'**
+  String get telegramLightModeDescription;
+
+  /// No description provided for @telegramDarkModeDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'Telegram Dark always uses dark mode.'**
+  String get telegramDarkModeDescription;
 
   /// No description provided for @displayMode.
   ///
@@ -1525,6 +1891,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Close'**
   String get close;
+
+  /// No description provided for @confirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Confirm'**
+  String get confirm;
 
   /// No description provided for @dismiss.
   ///
@@ -1747,6 +2119,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'End call'**
   String get callEndCall;
+
+  /// No description provided for @callEnding.
+  ///
+  /// In en, this message translates to:
+  /// **'Ending call…'**
+  String get callEnding;
+
+  /// No description provided for @callLeft.
+  ///
+  /// In en, this message translates to:
+  /// **'You left the call'**
+  String get callLeft;
+
+  /// No description provided for @callEndFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The server couldn’t confirm the call ended. Tap End call again to retry.'**
+  String get callEndFailed;
+
+  /// No description provided for @callMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get callMute;
+
+  /// No description provided for @callUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get callUnmute;
+
+  /// No description provided for @callSpeaker.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaker'**
+  String get callSpeaker;
+
+  /// No description provided for @callVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get callVideo;
+
+  /// No description provided for @callFlipCamera.
+  ///
+  /// In en, this message translates to:
+  /// **'Flip'**
+  String get callFlipCamera;
+
+  /// No description provided for @callSpeakerUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Speaker switching isn’t available on this device'**
+  String get callSpeakerUnavailable;
 
   /// No description provided for @callMicrophoneOn.
   ///
@@ -2377,6 +2803,174 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pinned messages'**
   String get chatPinnedMessages;
+
+  /// No description provided for @chatArchived.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived'**
+  String get chatArchived;
+
+  /// No description provided for @chatArchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive chat'**
+  String get chatArchive;
+
+  /// No description provided for @chatUnarchive.
+  ///
+  /// In en, this message translates to:
+  /// **'Unarchive chat'**
+  String get chatUnarchive;
+
+  /// No description provided for @chatClearHistory.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear history'**
+  String get chatClearHistory;
+
+  /// No description provided for @chatDeleteChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete chat'**
+  String get chatDeleteChat;
+
+  /// No description provided for @chatLeaveChat.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave chat'**
+  String get chatLeaveChat;
+
+  /// No description provided for @chatArchiveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Archive this chat? It will be moved to archived chats.'**
+  String get chatArchiveConfirm;
+
+  /// No description provided for @chatUnarchiveConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Unarchive this chat? It will be moved back to your chats.'**
+  String get chatUnarchiveConfirm;
+
+  /// No description provided for @chatClearHistoryConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear all messages in this chat? This cannot be undone.'**
+  String get chatClearHistoryConfirm;
+
+  /// No description provided for @chatDeleteChatConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this chat? This cannot be undone.'**
+  String get chatDeleteChatConfirm;
+
+  /// No description provided for @chatLeaveChatConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Leave this chat? You will no longer receive messages.'**
+  String get chatLeaveChatConfirm;
+
+  /// No description provided for @chatPin.
+  ///
+  /// In en, this message translates to:
+  /// **'Pin chat'**
+  String get chatPin;
+
+  /// No description provided for @chatUnpin.
+  ///
+  /// In en, this message translates to:
+  /// **'Unpin chat'**
+  String get chatUnpin;
+
+  /// No description provided for @chatPinned.
+  ///
+  /// In en, this message translates to:
+  /// **'Pinned'**
+  String get chatPinned;
+
+  /// No description provided for @chatArchivedChats.
+  ///
+  /// In en, this message translates to:
+  /// **'Archived chats'**
+  String get chatArchivedChats;
+
+  /// No description provided for @chatArchivedEmptyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'No archived chats'**
+  String get chatArchivedEmptyTitle;
+
+  /// No description provided for @chatArchivedEmptyBody.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats you archive are kept here and are never deleted.'**
+  String get chatArchivedEmptyBody;
+
+  /// No description provided for @chatArchiveDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved to archive'**
+  String get chatArchiveDone;
+
+  /// No description provided for @chatUnarchiveDone.
+  ///
+  /// In en, this message translates to:
+  /// **'Moved back to your chats'**
+  String get chatUnarchiveDone;
+
+  /// No description provided for @chatPinLimit.
+  ///
+  /// In en, this message translates to:
+  /// **'You can pin up to {count} chats.'**
+  String chatPinLimit(String count);
+
+  /// No description provided for @chatActionFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'The change could not be saved. Check your connection and try again.'**
+  String get chatActionFailed;
+
+  /// No description provided for @chatsSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} selected'**
+  String chatsSelected(String count);
+
+  /// No description provided for @chatMoreActions.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions'**
+  String get chatMoreActions;
+
+  /// No description provided for @chatDeleteDmConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this conversation? All messages will be permanently removed for you and the other person. This cannot be undone.'**
+  String get chatDeleteDmConfirm;
+
+  /// No description provided for @chatDeleteCommunityConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete this chat for all members? All messages will be permanently removed. This cannot be undone.'**
+  String get chatDeleteCommunityConfirm;
+
+  /// No description provided for @chatDeleteManyTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete {count} chats?'**
+  String chatDeleteManyTitle(String count);
+
+  /// No description provided for @chatDeleteManyConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected chats and all their messages will be permanently removed for every participant. This cannot be undone.'**
+  String get chatDeleteManyConfirm;
+
+  /// No description provided for @undo.
+  ///
+  /// In en, this message translates to:
+  /// **'Undo'**
+  String get undo;
 
   /// No description provided for @chatForwardedMessage.
   ///

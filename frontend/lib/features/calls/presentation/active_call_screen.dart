@@ -18,11 +18,7 @@ class ActiveCallScreen extends ConsumerWidget {
         peerName: peerName,
         onClose: () {
           controller.dismissFinishedCall();
-          if (onClosed != null) {
-            onClosed!();
-          } else {
-            Navigator.maybePop(context);
-          }
+          closeCallScreen(context, onClosed);
         },
       ),
     );

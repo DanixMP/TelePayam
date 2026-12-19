@@ -8,6 +8,8 @@ import 'package:university_messenger/core/media/media_client.dart';
 import 'package:university_messenger/core/media/media_viewer.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class AuthenticatedMediaTile extends ConsumerStatefulWidget {
   const AuthenticatedMediaTile({
@@ -59,7 +61,7 @@ class _AuthenticatedMediaTileState
       }
       if (snapshot.hasError) {
         return shadcn.GhostButton(
-          leading: const Icon(Icons.refresh),
+          leading: const AppIcon(Icons.refresh),
           child: Text(l10n.retryAttachment),
           onPressed: () => setState(() => _media = null),
         );
@@ -84,7 +86,7 @@ class _AuthenticatedMediaTileState
         final image = Image.memory(
           bytes,
           fit: widget.compact ? BoxFit.contain : BoxFit.cover,
-          errorBuilder: (_, _, _) => const Icon(Icons.broken_image_outlined),
+          errorBuilder: (_, _, _) => const AppIcon(Icons.broken_image_outlined),
         );
         return Semantics(
           label: widget.label ?? resource.originalName ?? l10n.imageAttachment,
@@ -94,7 +96,7 @@ class _AuthenticatedMediaTileState
             ),
             onPressed: open,
             child: ClipRRect(
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(AppRadius.control),
               child: SizedBox(
                 height: widget.compact ? 92 : 180,
                 width: double.infinity,
@@ -110,7 +112,9 @@ class _AuthenticatedMediaTileState
             child: AppActionRow(
               onPressed: open,
               padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 4),
-              leading: CircleAvatar(child: Icon(mediaKindIcon(resource.kind))),
+              leading: CircleAvatar(
+                child: AppIcon(mediaKindIcon(resource.kind)),
+              ),
               title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
               subtitle: Text(formatMediaSize(l10n, resource.size)),
             ),

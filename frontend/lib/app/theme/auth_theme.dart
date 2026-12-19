@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 
-/// Palette and theme overrides shared by every authentication route.
+/// Palette and theme overrides for session restoration and account status.
 ///
 /// The brand panel is always dark navy; the form side follows the app's
 /// light/dark mode.

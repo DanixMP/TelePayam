@@ -4,6 +4,7 @@ import 'package:university_messenger/app/theme/app_tokens.dart';
 import 'package:university_messenger/app/theme/auth_theme.dart';
 import 'package:university_messenger/core/widgets/auth_steps.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 /// Registration progress.
 ///
@@ -228,7 +229,7 @@ class _Marker extends StatelessWidget {
             : null,
       ),
       child: complete
-          ? Icon(Icons.check_rounded, size: 18, color: success)
+          ? AppIcon(Icons.check_rounded, size: 18, color: success)
           : Text(
               number,
               style: theme.textTheme.labelMedium?.copyWith(

@@ -13,7 +13,10 @@ import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/services/domain/service_models.dart';
 import 'package:university_messenger/features/services/presentation/service_widgets.dart';
 import 'package:university_messenger/features/services/services_providers.dart';
+import 'package:university_messenger/l10n/jalali_dates.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class TicketChatScreen extends ConsumerStatefulWidget {
   const TicketChatScreen({required this.requestId, super.key});
@@ -110,7 +113,7 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
             onPressed: () =>
                 ref.invalidate(ticketMessagesProvider(widget.requestId)),
             tooltip: l10n.refresh,
-            icon: const Icon(Icons.refresh_rounded),
+            icon: const AppIcon(Icons.refresh_rounded),
           ),
         ],
       ),
@@ -191,7 +194,7 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                     vertical: 4,
                   ),
                   child: AppItemRow(
-                    leading: const Icon(Icons.attach_file_rounded),
+                    leading: const AppIcon(Icons.attach_file_rounded),
                     title: Text(l10n.attachment),
                     subtitle: Text(
                       _attachmentId!,
@@ -200,7 +203,7 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
                     trailing: AppIconButton(
                       onPressed: () => setState(() => _attachmentId = null),
                       tooltip: l10n.serviceRemoveAttachment,
-                      icon: const Icon(Icons.close_rounded),
+                      icon: const AppIcon(Icons.close_rounded),
                     ),
                   ),
                 ),
@@ -227,7 +230,7 @@ class _DateLabel extends StatelessWidget {
   Widget build(BuildContext context) => Padding(
     padding: const EdgeInsets.symmetric(vertical: 12),
     child: Text(
-      MaterialLocalizations.of(context).formatMediumDate(date),
+      context.l10n.jalaliDate(date),
       style: Theme.of(context).textTheme.labelMedium
           ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
     ),
@@ -254,10 +257,14 @@ class _TicketBubble extends StatelessWidget {
         decoration: BoxDecoration(
           color: ChatBackdrop.bubbleColor(context, mine: mine),
           borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(mine ? 16 : 4),
-            bottomRight: Radius.circular(mine ? 4 : 16),
+            topLeft: const Radius.circular(AppRadius.bubble),
+            topRight: const Radius.circular(AppRadius.bubble),
+            bottomLeft: Radius.circular(
+              mine ? AppRadius.bubble : AppRadius.bubbleTail,
+            ),
+            bottomRight: Radius.circular(
+              mine ? AppRadius.bubbleTail : AppRadius.bubble,
+            ),
           ),
         ),
         child: Column(
@@ -265,7 +272,12 @@ class _TicketBubble extends StatelessWidget {
           children: [
             Directionality(
               textDirection: _textDirection(message.body),
-              child: Text(message.body),
+              child: Text(
+                message.body,
+                style: TextStyle(
+                  color: ChatBackdrop.bubbleForeground(context, mine: mine),
+                ),
+              ),
             ),
             if (message.attachmentId != null) ...[
               const SizedBox(height: 8),
@@ -319,7 +331,7 @@ class _TicketComposer extends StatelessWidget {
             AppIconButton(
               onPressed: sending ? null : onAttach,
               tooltip: context.l10n.serviceAddAttachment,
-              icon: const Icon(Icons.attach_file_rounded),
+              icon: const AppIcon(Icons.attach_file_rounded),
             ),
             Expanded(
               child: Semantics(
@@ -360,7 +372,7 @@ class _TicketComposer extends StatelessWidget {
                     )
                   : Transform.flip(
                       flipX: Directionality.of(context) == TextDirection.rtl,
-                      child: const Icon(
+                      child: const AppIcon(
                         shadcn.LucideIcons.sendHorizontal,
                         size: 22,
                       ),

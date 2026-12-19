@@ -8,6 +8,64 @@ from app.modules.stickers.builtin import ASSET_DIR
 API = "/api/v1"
 
 
+async def test_phone_directory_only_returns_an_exact_chat_contact(client, db):
+    viewer = User(phone="+989120000001", role="student", status="active")
+    contact = User(
+        phone="+989121234567",
+        role="professor",
+        status="active",
+        first_name="Mina",
+        hide_presence=True,
+    )
+    pending = User(phone="+989120000002", role="student", status="pending_approval")
+    staff = User(phone="+989120000003", role="staff", status="active")
+    db.add_all([viewer, contact, pending, staff])
+    await db.commit()
+
+    token = create_access_token(viewer.id, viewer.role, get_settings())
+    by_id = await client.get(
+        API + "/search",
+        params={"q": str(contact.id)},
+        headers={"Authorization": f"Bearer {token}"},
+    )
+    assert by_id.status_code == 200
+
+    async def lookup(phone, user=viewer):
+        token = create_access_token(user.id, user.role, get_settings())
+        return await client.post(
+            API + "/search/phone",
+            json={"phone": phone},
+            headers={"Authorization": f"Bearer {token}"},
+        )
+
+    for number in ("0912 123 4567", "0098 912 123 4567", "+۹۸ ۹۱۲ ۱۲۳ ۴۵۶۷", "٠٩١٢١٢٣٤٥٦٧"):
+        response = await lookup(number)
+        assert response.status_code == 200
+        assert response.json() == {
+            "kind": "user",
+            "id": str(contact.id),
+            "handle": None,
+            "title": "Mina",
+            "avatar_id": None,
+            "is_online": False,
+            "last_seen": None,
+        }
+        assert by_id.json() == [response.json()]
+    assert (await lookup("0912123")).status_code == 422
+    for number in (pending.phone, staff.phone, "+989129999999"):
+        response = await lookup(number)
+        assert response.status_code == 200
+        assert response.json() is None
+    assert (await lookup(contact.phone, staff)).status_code == 403
+    assert (await lookup(contact.phone, pending)).status_code == 403
+    unauthorized = await client.post(API + "/search/phone", json={"phone": contact.phone})
+    assert unauthorized.status_code == 401
+
+    for _ in range(3):
+        assert (await lookup(contact.phone)).status_code == 200
+    assert (await lookup(contact.phone)).status_code == 429
+
+
 async def test_profile_directory_and_rich_messages_between_accounts(
     client, db, tmp_path, monkeypatch
 ):

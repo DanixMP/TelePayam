@@ -13,6 +13,7 @@ import 'package:university_messenger/features/services/presentation/service_widg
 import 'package:university_messenger/features/services/services_providers.dart';
 import 'package:university_messenger/features/services/services_routes.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class ServicesHomeScreen extends ConsumerStatefulWidget {
   const ServicesHomeScreen({super.key});
@@ -72,7 +73,7 @@ class _ServicesHomeScreenState extends ConsumerState<ServicesHomeScreen> {
                     shadcn.NavigationItem(
                       key: ValueKey(i),
                       label: Text(labels[i]),
-                      child: Icon(destinations[i]),
+                      child: AppIcon(destinations[i]),
                     ),
                 ],
               ),
@@ -185,9 +186,9 @@ class _ServiceCatalogItem extends StatelessWidget {
         children: [
           Row(
             children: [
-              Icon(Icons.description_outlined, color: scheme.primary),
+              AppIcon(Icons.description_outlined, color: scheme.primary),
               const Spacer(),
-              Icon(
+              AppIcon(
                 Icons.arrow_forward_rounded,
                 color: scheme.onSurfaceVariant,
                 textDirection: Directionality.of(context),
@@ -249,7 +250,7 @@ class StudentRequestListScreen extends ConsumerWidget {
             action: shadcn.PrimaryButton(
               onPressed:
                   onBrowseCatalog ?? () => context.push(ServiceRoutes.root),
-              leading: const Icon(Icons.add_rounded),
+              leading: const AppIcon(Icons.add_rounded),
               child: Text(l10n.serviceNewRequest),
             ),
           );
@@ -440,7 +441,7 @@ class _RequestList extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
             leading: CircleAvatar(
               backgroundColor: Theme.of(context).colorScheme.primaryContainer,
-              child: const Icon(Icons.description_outlined),
+              child: const AppIcon(Icons.description_outlined),
             ),
             title: Text(
               names[request.serviceTypeId] ??
@@ -458,7 +459,7 @@ class _RequestList extends StatelessWidget {
               ],
             ),
             trailing: endAction == null
-                ? const Icon(Icons.arrow_forward_rounded)
+                ? const AppIcon(Icons.arrow_forward_rounded)
                 : null,
             onPressed: () => onTap(request),
           );

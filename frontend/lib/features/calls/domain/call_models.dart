@@ -1,3 +1,11 @@
+DateTime? _parseCallTime(Object? value) {
+  final text = value?.toString();
+  if (text == null) return null;
+  final date = DateTime.tryParse(text);
+  // SQLite can return UTC timestamps without a time-zone suffix.
+  return date == null || date.isUtc ? date : DateTime.tryParse('${text}Z');
+}
+
 enum CallKind {
   audio,
   video;
@@ -44,7 +52,7 @@ class CallParticipant {
       CallParticipant(
         userId: json['user_id'].toString(),
         status: CallParticipantStatus.fromJson(json['status']),
-        respondedAt: DateTime.tryParse(json['responded_at']?.toString() ?? ''),
+        respondedAt: _parseCallTime(json['responded_at']),
       );
 
   final String userId;
@@ -74,11 +82,11 @@ class CallSession {
     clientCallId: json['client_call_id'].toString(),
     kind: CallKind.fromJson(json['kind']),
     status: CallStatus.fromJson(json['status']),
-    startedAt: DateTime.tryParse(json['started_at']?.toString() ?? ''),
-    endedAt: DateTime.tryParse(json['ended_at']?.toString() ?? ''),
+    startedAt: _parseCallTime(json['started_at']),
+    endedAt: _parseCallTime(json['ended_at']),
     endedBy: json['ended_by']?.toString(),
     createdAt:
-        DateTime.tryParse(json['created_at']?.toString() ?? '') ??
+        _parseCallTime(json['created_at']) ??
         DateTime.fromMillisecondsSinceEpoch(0),
     participants: (json['participants'] as List<dynamic>? ?? const [])
         .whereType<Map<String, dynamic>>()
@@ -97,6 +105,9 @@ class CallSession {
   final String? endedBy;
   final DateTime createdAt;
   final List<CallParticipant> participants;
+
+  bool get isOngoing =>
+      status == CallStatus.ringing || status == CallStatus.active;
 
   bool isIncomingFor(String? accountId) =>
       accountId != null && callerId != accountId;

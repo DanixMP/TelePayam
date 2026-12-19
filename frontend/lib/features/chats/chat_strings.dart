@@ -1,6 +1,7 @@
 import 'package:intl/intl.dart';
 import 'package:university_messenger/features/chats/domain/chat_models.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
+import 'package:university_messenger/l10n/jalali_dates.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
 String chatTitle(AppLocalizations l10n, ChatConversation chat) {
@@ -29,7 +30,10 @@ String chatPresenceLabel(
   if (isOnline) return l10n.online;
   if (lastSeen == null) return l10n.lastSeenUnknown;
   return l10n.lastSeenAt(
-    DateFormat.yMd(l10n.localeName).add_Hm().format(lastSeen.toLocal()),
+    l10n.dateAndTime(
+      l10n.jalaliDate(lastSeen.toLocal()),
+      DateFormat.Hm(l10n.localeName).format(lastSeen.toLocal()),
+    ),
   );
 }
 
@@ -75,3 +79,9 @@ String? _demoBody(AppLocalizations l10n, String id) => switch (id) {
   'sara-preview' => l10n.chatDemoSaraPreview,
   _ => null,
 };
+
+/// Shown in place of the composer for people who cannot post in a channel.
+String channelReadOnlyNotice(AppLocalizations l10n) =>
+    l10n.localeName.startsWith('fa')
+    ? 'شما اجازه ارسال پیام در این کانال را ندارید.'
+    : 'You do not have permission to send messages in this channel.';

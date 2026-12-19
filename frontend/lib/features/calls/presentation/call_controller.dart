@@ -93,6 +93,9 @@ class CallController extends ChangeNotifier {
   Timer? _ringingPollTimer;
   String? _joiningCallId;
   String? _joinedCallId;
+  String? _leftCallId;
+  bool _mediaActionInFlight = false;
+  bool _historyRefreshInFlight = false;
   bool _ringingPollInFlight = false;
   bool _initialized = false;
   bool _disposed = false;
@@ -100,6 +103,14 @@ class CallController extends ChangeNotifier {
 
   CallControllerState get state => _state;
   CallMediaAdapter get media => _media;
+  bool get hasLeftCurrentCall =>
+      _leftCallId != null && _state.currentCall?.id == _leftCallId;
+  bool get canControlMedia =>
+      !_mediaActionInFlight &&
+      !hasLeftCurrentCall &&
+      _state.currentCall?.status == CallStatus.active &&
+      _joinedCallId == _state.currentCall?.id &&
+      _media.connection == CallMediaConnection.connected;
 
   Future<void> initialize({
     bool loadHistory = true,
@@ -113,16 +124,37 @@ class CallController extends ChangeNotifier {
   }
 
   Future<void> refreshHistory() async {
+    if (_disposed || _historyRefreshInFlight || _state.isBusy) return;
+    _historyRefreshInFlight = true;
+    final historyAtStart = _state.history.toSet();
     _setState(
       _state.copyWith(
         operation: CallOperation.loadingHistory,
-        clearFailure: true,
+        clearFailure: !hasLeftCurrentCall,
       ),
     );
     try {
-      final calls = await _api.history();
+      final snapshots = {
+        for (final call in await _api.history()) call.id: call,
+      };
+      if (_disposed || _state.operation != CallOperation.loadingHistory) return;
+      for (final known in _state.history) {
+        final snapshot = snapshots[known.id];
+        if (_isStaleCallUpdate(known, snapshot) ||
+            (snapshot == null && !historyAtStart.contains(known))) {
+          snapshots[known.id] = known;
+        }
+      }
+      // Reconcile calls already on screen if an event was missed while offline.
+      for (final call in [_state.currentCall, _state.incomingCall]) {
+        final latest = snapshots[call?.id];
+        if (latest != null && latest.status != call?.status) {
+          _applyCall(latest);
+        }
+      }
+      final calls = snapshots.values.toList();
       calls.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-      CallSession? incoming;
+      CallSession? incoming = _state.incomingCall;
       CallSession? current = _state.currentCall;
       for (final call in calls) {
         if (call.status == CallStatus.ringing) {
@@ -144,7 +176,6 @@ class CallController extends ChangeNotifier {
           clearCurrentCall: current == null,
           incomingCall: incoming,
           clearIncomingCall: incoming == null,
-          clearFailure: true,
         ),
       );
       if (current?.status == CallStatus.active) {
@@ -153,7 +184,15 @@ class CallController extends ChangeNotifier {
         _startRingingPoll(current!);
       }
     } catch (error) {
-      _recordFailure(error, operation: CallOperation.idle);
+      if (_state.operation == CallOperation.loadingHistory) {
+        if (hasLeftCurrentCall) {
+          _setState(_state.copyWith(operation: CallOperation.idle));
+        } else {
+          _recordFailure(error, operation: CallOperation.idle);
+        }
+      }
+    } finally {
+      _historyRefreshInFlight = false;
     }
   }
 
@@ -163,9 +202,7 @@ class CallController extends ChangeNotifier {
   }) async {
     if (_state.isBusy) return false;
     final current = _state.currentCall;
-    if (current != null &&
-        (current.status == CallStatus.ringing ||
-            current.status == CallStatus.active)) {
+    if (current?.isOngoing == true) {
       _setState(
         _state.copyWith(
           failure: const CallFailure(
@@ -185,10 +222,12 @@ class CallController extends ChangeNotifier {
         clientCallId: _newClientCallId(),
         kind: kind,
       );
-      _applyCall(call, clearOperation: true);
+      _applyCall(call, completedOperation: CallOperation.starting);
       return true;
     } catch (error) {
-      _recordFailure(error, operation: CallOperation.idle);
+      if (_state.operation == CallOperation.starting) {
+        _recordFailure(error, operation: CallOperation.idle);
+      }
       return false;
     }
   }
@@ -201,11 +240,13 @@ class CallController extends ChangeNotifier {
     );
     try {
       final accepted = await _api.accept(call.id);
-      _applyCall(accepted, clearOperation: true);
+      _applyCall(accepted, completedOperation: CallOperation.accepting);
       await _join(accepted);
       return true;
     } catch (error) {
-      _recordFailure(error, operation: CallOperation.idle);
+      if (_state.operation == CallOperation.accepting) {
+        _recordFailure(error, operation: CallOperation.idle);
+      }
       return false;
     }
   }
@@ -218,27 +259,45 @@ class CallController extends ChangeNotifier {
     );
     try {
       final declined = await _api.decline(call.id);
-      _applyCall(declined, clearOperation: true);
+      _applyCall(declined, completedOperation: CallOperation.declining);
       return true;
     } catch (error) {
-      _recordFailure(error, operation: CallOperation.idle);
+      if (_state.operation == CallOperation.declining) {
+        _recordFailure(error, operation: CallOperation.idle);
+      }
       return false;
     }
   }
 
   Future<bool> endCurrent() async {
     final call = _state.currentCall;
-    if (call == null || _state.isBusy) return false;
+    if (call == null ||
+        !call.isOngoing ||
+        _state.operation == CallOperation.ending) {
+      return false;
+    }
+    _leftCallId = call.id;
+    _stopDuration();
     _setState(
       _state.copyWith(operation: CallOperation.ending, clearFailure: true),
     );
+    _disconnectCallMedia(call.id);
     try {
       final ended = await _api.end(call.id);
-      _applyCall(ended, clearOperation: true);
+      _applyCall(ended, completedOperation: CallOperation.ending);
       return true;
     } catch (error) {
-      _recordFailure(error, operation: CallOperation.idle);
-      return false;
+      final ended = _findCall(call.id)?.isOngoing == false;
+      _setState(
+        _state.copyWith(
+          operation: CallOperation.idle,
+          clearFailure: ended,
+          failure: ended
+              ? null
+              : CallFailure('call_end_failed', error.toString()),
+        ),
+      );
+      return ended;
     }
   }
 
@@ -255,10 +314,8 @@ class CallController extends ChangeNotifier {
 
   Future<void> retryMediaConnection() async {
     final call = _state.currentCall;
-    if (call == null || call.status != CallStatus.active) return;
+    if (call == null || !_canJoin(call) || _joiningCallId != null) return;
     _joinedCallId = null;
-    _joiningCallId = null;
-    await _media.disconnect();
     clearFailure();
     await _join(call);
   }
@@ -267,9 +324,7 @@ class CallController extends ChangeNotifier {
 
   void dismissFinishedCall() {
     final call = _state.currentCall;
-    if (call == null ||
-        call.status == CallStatus.ringing ||
-        call.status == CallStatus.active) {
+    if (call == null || call.isOngoing) {
       return;
     }
     _setState(
@@ -299,45 +354,50 @@ class CallController extends ChangeNotifier {
     if (data is! Map) return;
     try {
       final call = CallSession.fromJson(Map<String, dynamic>.from(data));
-      _applyCall(call, clearOperation: false);
+      _applyCall(call);
       if (call.status == CallStatus.active) unawaited(_join(call));
     } catch (_) {
       // Malformed call events are ignored; REST history repairs state on reconnect.
     }
   }
 
-  void _applyCall(CallSession call, {required bool clearOperation}) {
+  void _applyCall(CallSession call, {CallOperation? completedOperation}) {
+    if (_disposed) return;
+    final clearOperation = _state.operation == completedOperation;
+    if (_isStaleCallUpdate(_findCall(call.id), call)) {
+      if (clearOperation) {
+        _setState(_state.copyWith(operation: CallOperation.idle));
+      }
+      return;
+    }
     final history = [..._state.history];
     history.removeWhere((item) => item.id == call.id);
     history.add(call);
     history.sort((a, b) => b.createdAt.compareTo(a.createdAt));
 
-    CallSession? current = _state.currentCall;
+    final previous = _state.currentCall;
+    var current = previous;
     CallSession? incoming = _state.incomingCall;
     if (call.status == CallStatus.ringing) {
       if (_isIncomingInvitation(call)) {
         incoming = call;
-      } else if (call.callerId == _accountId()) {
+      } else if (call.callerId == _accountId() &&
+          (previous?.isOngoing != true || previous?.id == call.id)) {
         current = call;
-        _startRingingPoll(call);
       }
     } else if (call.status == CallStatus.active) {
-      _stopRingingPoll();
+      if (previous != null && previous.id != call.id) {
+        _disconnectCallMedia(previous.id);
+      }
       current = call;
       if (incoming?.id == call.id) incoming = null;
-      _startDuration(call);
     } else {
-      _stopRingingPoll();
-      if (current?.id == call.id || call.callerId == _accountId()) {
+      if (current?.id == call.id ||
+          (current == null && completedOperation == CallOperation.starting)) {
         current = call;
       }
       if (incoming?.id == call.id) incoming = null;
-      _stopDuration();
-      if (_joinedCallId == call.id || _joiningCallId == call.id) {
-        _joinedCallId = null;
-        _joiningCallId = null;
-        unawaited(_media.disconnect());
-      }
+      if (_leftCallId == call.id) _leftCallId = null;
     }
     _setState(
       _state.copyWith(
@@ -348,13 +408,42 @@ class CallController extends ChangeNotifier {
         clearCurrentCall: current == null,
         incomingCall: incoming,
         clearIncomingCall: incoming == null,
-        clearFailure: clearOperation,
+        clearFailure:
+            clearOperation || (!call.isOngoing && current?.id == call.id),
       ),
     );
+    if (current?.id != call.id) return;
+    if (call.status == CallStatus.ringing) {
+      _startRingingPoll(call);
+    } else {
+      _stopRingingPoll();
+      if (call.status == CallStatus.active) {
+        if (!hasLeftCurrentCall &&
+            (previous?.id != call.id || previous?.status != call.status)) {
+          _startDuration(call);
+        }
+      } else {
+        _stopDuration();
+        _disconnectCallMedia(call.id);
+      }
+    }
   }
 
+  bool _isStaleCallUpdate(CallSession? known, CallSession? update) {
+    if (known == null || update == null || !update.isOngoing) return false;
+    return !known.isOngoing ||
+        (known.status == CallStatus.active &&
+            update.status == CallStatus.ringing);
+  }
+
+  bool _canJoin(CallSession call) =>
+      !_disposed &&
+      _leftCallId != call.id &&
+      _state.currentCall?.id == call.id &&
+      _state.currentCall?.status == CallStatus.active;
+
   Future<void> _join(CallSession call) async {
-    if (call.status != CallStatus.active ||
+    if (!_canJoin(call) ||
         _joinedCallId == call.id ||
         _joiningCallId == call.id) {
       return;
@@ -362,43 +451,54 @@ class CallController extends ChangeNotifier {
     _joiningCallId = call.id;
     try {
       final token = await _api.tokenFor(call.id);
-      if (_state.currentCall?.id != call.id ||
-          _state.currentCall?.status != CallStatus.active) {
-        return;
-      }
+      if (!_canJoin(call)) return;
       await _media.connect(
         url: token.url,
         token: token.token,
         video: call.kind == CallKind.video,
       );
-      if (_state.currentCall?.id != call.id ||
-          _state.currentCall?.status != CallStatus.active) {
-        await _media.disconnect();
-        return;
-      }
+      if (!_canJoin(call)) return;
       _joinedCallId = call.id;
       _startDuration(call);
     } catch (error) {
-      _recordFailure(
-        error,
-        operation: CallOperation.idle,
-        fallbackCode: 'media_connection_failed',
-      );
+      if (_canJoin(call)) {
+        _recordFailure(error, fallbackCode: 'media_connection_failed');
+      }
     } finally {
-      _joiningCallId = null;
+      if (_joiningCallId == call.id) _joiningCallId = null;
+    }
+  }
+
+  void _disconnectCallMedia(String callId) {
+    if (_joinedCallId != callId && _joiningCallId != callId) return;
+    _joinedCallId = null;
+    _joiningCallId = null;
+    unawaited(_disconnectMedia());
+  }
+
+  Future<void> _disconnectMedia() async {
+    try {
+      await _media.disconnect();
+    } catch (error) {
+      debugPrint('Call media cleanup failed: $error');
     }
   }
 
   Future<void> _runMediaAction(Future<void> Function() action) async {
+    if (!canControlMedia) return;
+    final call = _state.currentCall!;
+    _mediaActionInFlight = true;
+    notifyListeners();
     try {
       await action();
-      clearFailure();
+      if (_canJoin(call)) clearFailure();
     } catch (error) {
-      _recordFailure(
-        error,
-        operation: CallOperation.idle,
-        fallbackCode: 'media_device_error',
-      );
+      if (_canJoin(call)) {
+        _recordFailure(error, fallbackCode: 'media_device_error');
+      }
+    } finally {
+      _mediaActionInFlight = false;
+      if (!_disposed) notifyListeners();
     }
   }
 
@@ -450,13 +550,15 @@ class CallController extends ChangeNotifier {
   }
 
   void _startRingingPoll(CallSession call) {
+    if (_disposed) return;
     if (_ringingPollTimer?.isActive == true) return;
     _ringingPollTimer = Timer.periodic(const Duration(seconds: 4), (_) async {
       if (_ringingPollInFlight || _state.currentCall?.id != call.id) return;
       _ringingPollInFlight = true;
       try {
         final latest = await _api.getCall(call.id);
-        _applyCall(latest, clearOperation: false);
+        if (_state.currentCall?.id != call.id) return;
+        _applyCall(latest);
         if (latest.status == CallStatus.active) unawaited(_join(latest));
       } catch (_) {
         // Websocket reconnect and the next poll remain available for recovery.
@@ -494,7 +596,7 @@ class CallController extends ChangeNotifier {
 
   void _recordFailure(
     Object error, {
-    required CallOperation operation,
+    CallOperation? operation,
     String fallbackCode = 'request_failed',
   }) {
     final failure = error is ApiException
@@ -516,7 +618,7 @@ class CallController extends ChangeNotifier {
     _stopRingingPoll();
     _media.removeListener(_handleMediaChanged);
     unawaited(_realtimeSubscription?.cancel());
-    unawaited(_media.disconnect());
+    unawaited(_disconnectMedia());
     super.dispose();
   }
 }

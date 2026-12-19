@@ -5,6 +5,7 @@ from app.core.enums import AccountStatus, MemberRole
 from app.core.errors import AppError
 from app.core.policy import require_conversation
 from app.db.models import (
+    Conversation,
     ConversationMember,
     Media,
     Message,
@@ -45,6 +46,18 @@ async def can_download(db: AsyncSession, user: User, media: Media) -> bool:
                 owner.banner_media_id == media.id or str(media.id) in owner.additional_photo_ids
             ):
                 return True
+    # A group or channel photo is conversation metadata: anyone who may see the
+    # conversation's metadata (members, or anyone for public ones) may load it.
+    if media.kind == "image":
+        avatar_chats = await db.scalars(
+            select(Conversation.id).where(Conversation.avatar_id == media.id)
+        )
+        for chat in avatar_chats:
+            try:
+                await require_conversation(db, user, chat, "view_metadata")
+                return True
+            except AppError:
+                continue
     # A forward can reference the same file in several chats. Check this viewer's memberships.
     chats = await db.scalars(
         select(Message.conversation_id)

@@ -6,8 +6,8 @@ import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/utils/validators.dart';
 import 'package:university_messenger/core/widgets/auth_form_widgets.dart';
-import 'package:university_messenger/core/widgets/auth_scaffold.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
+import 'package:university_messenger/features/auth/presentation/auth_form_scaffold.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
 class StudentProfileScreen extends ConsumerStatefulWidget {
@@ -83,11 +83,10 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
     final state = ref.watch(authControllerProvider).state;
     final note = state.account?.correctionNote?.trim();
     final correcting = note != null && note.isNotEmpty;
-    return AuthScaffold(
+    return AuthFormScaffold(
       title: correcting ? l10n.correctionTitle : l10n.studentProfileTitle,
       description: correcting ? l10n.correctionBody : l10n.studentProfileBody,
-      currentStep: 2,
-      leading: const AuthStageIcon(shadcn.LucideIcons.graduationCap),
+      maxWidth: AuthFormScaffold.registrationWidth,
       child: Form(
         key: _formKey,
         autovalidateMode: AutovalidateMode.onUserInteractionIfError,
@@ -103,11 +102,10 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                 tone: AuthTone.warning,
               ),
             AuthSection(
-              icon: shadcn.LucideIcons.idCard,
               title: l10n.authPersonalDetails,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 12,
+                spacing: 16,
                 children: [
                   AuthFieldPair(
                     first: AuthTextField(
@@ -144,11 +142,10 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
               ),
             ),
             AuthSection(
-              icon: shadcn.LucideIcons.graduationCap,
               title: l10n.authAcademicDetails,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
-                spacing: 12,
+                spacing: 16,
                 children: [
                   AuthFieldPair(
                     first: AuthSelectField<String>(
@@ -177,11 +174,7 @@ class _StudentProfileScreenState extends ConsumerState<StudentProfileScreen> {
                 ],
               ),
             ),
-            AuthPrimaryButton(
-              label: l10n.continueLabel,
-              icon: Icons.arrow_forward_rounded,
-              onPressed: _review,
-            ),
+            AuthPrimaryButton(label: l10n.continueLabel, onPressed: _review),
           ],
         ),
       ),

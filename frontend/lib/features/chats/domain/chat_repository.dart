@@ -51,5 +51,13 @@ abstract interface class ChatRepository {
   Future<void> retryMessage(String clientMessageId);
   Future<void> markRead(String conversationId, int sequence);
   void setTyping(String conversationId, bool typing);
+
+  // Chat management
+  Future<void> archiveConversation(String conversationId, bool archive);
+  Future<void> pinConversation(String conversationId, bool pin);
+  Future<void> clearHistory(String conversationId);
+  Future<void> deleteConversation(String conversationId);
+  Future<void> leaveConversation(String conversationId);
+
   Future<void> dispose();
 }

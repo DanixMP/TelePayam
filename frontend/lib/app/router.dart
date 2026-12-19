@@ -9,6 +9,7 @@ import 'package:university_messenger/features/admin/admin_screen.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/auth/presentation/auth_controller.dart';
 import 'package:university_messenger/features/calls/calls_feature.dart';
+import 'package:university_messenger/features/chats/presentation/archived_chats_screen.dart';
 import 'package:university_messenger/features/chats/presentation/chat_list_pane.dart';
 import 'package:university_messenger/features/chats/presentation/chat_search_screen.dart';
 import 'package:university_messenger/features/chats/presentation/home_screen.dart';
@@ -16,7 +17,6 @@ import 'package:university_messenger/features/communities/communities.dart';
 import 'package:university_messenger/features/onboarding/presentation/otp_screen.dart';
 import 'package:university_messenger/features/onboarding/presentation/phone_screen.dart';
 import 'package:university_messenger/features/onboarding/presentation/splash_screen.dart';
-import 'package:university_messenger/features/onboarding/presentation/welcome_screen.dart';
 import 'package:university_messenger/features/people/directory_screen.dart';
 import 'package:university_messenger/features/people/profile_screen.dart';
 import 'package:university_messenger/features/people/shared_media_api.dart';
@@ -30,21 +30,24 @@ import 'package:university_messenger/features/registration/presentation/student_
 import 'package:university_messenger/features/reports/reports.dart';
 import 'package:university_messenger/features/services/services.dart';
 import 'package:university_messenger/features/settings/appearance_screen.dart';
+import 'package:university_messenger/features/settings/experiments_screen.dart';
 import 'package:university_messenger/features/settings/privacy_screen.dart';
 import 'package:university_messenger/features/settings/settings_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
 final routerProvider = Provider<GoRouter>((ref) {
   final auth = ref.read(authControllerProvider);
+  final settings = ref.read(settingsControllerProvider);
   final router = GoRouter(
     initialLocation: '/splash',
     refreshListenable: auth,
-    redirect: (context, state) => _redirect(auth.state, state.uri.path),
+    redirect: (context, state) =>
+        _redirect(auth.state, state.uri.path, settings.introductionSeen),
     errorBuilder: (context, _) => Scaffold(
       appBar: IslandAppBar(title: Text(context.l10n.pageNotFound)),
       body: Center(
         child: shadcn.GhostButton(
-          onPressed: () => context.go('/welcome'),
+          onPressed: () => context.go('/phone'),
           child: Text(context.l10n.continueLabel),
         ),
       ),
@@ -53,7 +56,7 @@ final routerProvider = Provider<GoRouter>((ref) {
       // Authentication and account-state screens are full-screen flows
       // without the messenger bottom navigation.
       GoRoute(path: '/splash', builder: (_, _) => const SplashScreen()),
-      GoRoute(path: '/welcome', builder: (_, _) => const WelcomeScreen()),
+      GoRoute(path: '/welcome', redirect: (_, _) => '/phone'),
       GoRoute(path: '/phone', builder: (_, _) => const PhoneScreen()),
       GoRoute(path: '/otp', builder: (_, _) => const OtpScreen()),
       GoRoute(path: AdminScreen.path, builder: (_, _) => const AdminScreen()),
@@ -89,6 +92,12 @@ final routerProvider = Provider<GoRouter>((ref) {
             navigationPath: topMatch is ImperativeRouteMatch
                 ? null
                 : state.uri.path,
+            isCallScreen: switch (topMatch.matchedLocation) {
+              CallRoutes.active ||
+              CallRoutes.incoming ||
+              CallRoutes.outgoing => true,
+              _ => false,
+            },
             child: child,
           );
         },
@@ -139,6 +148,10 @@ final routerProvider = Provider<GoRouter>((ref) {
                 builder: (_, _) => const AppearanceScreen(),
               ),
               GoRoute(
+                path: ExperimentsScreen.segment,
+                builder: (_, _) => const ExperimentsScreen(),
+              ),
+              GoRoute(
                 path: PrivacyScreen.segment,
                 builder: (_, _) => const PrivacyScreen(),
               ),
@@ -151,6 +164,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/home/search',
             builder: (_, _) => const ChatSearchScreen(),
+          ),
+          GoRoute(
+            path: ArchivedChatsScreen.path,
+            builder: (_, _) => const ArchivedChatsScreen(),
           ),
           GoRoute(
             path: '/home/find',
@@ -221,18 +238,40 @@ final routerProvider = Provider<GoRouter>((ref) {
       ),
     ],
   );
+  ref.listen(
+    settingsControllerProvider.select(
+      (settings) => settings.introductionSeen != null,
+    ),
+    (_, _) => router.refresh(),
+  );
+  ref.listen(authControllerProvider.select((auth) => auth.state.stage), (
+    _,
+    stage,
+  ) {
+    // Sessions from before the tour was added still belong to returning users.
+    if (stage == AuthFlowStage.authenticated ||
+        stage == AuthFlowStage.codeRequested ||
+        (stage == AuthFlowStage.signedOut &&
+            auth.state.errorCode == 'session_expired')) {
+      settings.markIntroductionSeen();
+    }
+  });
   ref.onDispose(router.dispose);
   return router;
 });
 
-String? _redirect(AuthState auth, String path) {
-  if (path == SettingsScreen.path || path == AppearanceScreen.path) return null;
+String? _redirect(AuthState auth, String path, bool? introductionSeen) {
+  if (path == SettingsScreen.path ||
+      path == AppearanceScreen.path ||
+      path == ExperimentsScreen.path) {
+    return null;
+  }
   switch (auth.stage) {
     case AuthFlowStage.booting:
       return path == '/splash' ? null : '/splash';
     case AuthFlowStage.signedOut:
-      if (path == '/welcome' || path == '/phone') return null;
-      return '/welcome';
+      final destination = introductionSeen == null ? '/splash' : '/phone';
+      return path == destination ? null : destination;
     case AuthFlowStage.codeRequested:
       return path == '/otp' ? null : '/otp';
     case AuthFlowStage.authenticated:

@@ -1,4 +1,4 @@
-import 'dart:math' as math;
+import 'dart:async';
 
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
@@ -8,12 +8,13 @@ import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/media/media_thumbnail.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
-import 'package:university_messenger/core/widgets/app_tabs.dart';
 import 'package:university_messenger/core/widgets/inline_error.dart';
 import 'package:university_messenger/features/chats/chat_strings.dart';
 import 'package:university_messenger/features/chats/domain/chat_models.dart';
 import 'package:university_messenger/features/chats/domain/chat_repository.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 sealed class ChatPick {
   const ChatPick();
@@ -43,6 +44,8 @@ class PickedPoll extends ChatPick {
   const PickedPoll();
 }
 
+/// The attachment menu opened by the paperclip in the composer: a row of
+/// round shortcuts (media, file, poll) with the staged files below.
 Future<ChatPick?> showChatMediaPicker(BuildContext context) =>
     showModalBottomSheet<ChatPick>(
       context: context,
@@ -54,62 +57,25 @@ Future<ChatPick?> showChatMediaPicker(BuildContext context) =>
           ? AnimationStyle.noAnimation
           : null,
       constraints: const BoxConstraints(maxWidth: 560),
-      builder: (context) {
-        final l10n = context.l10n;
-        return SafeArea(
-          top: false,
-          child: LayoutBuilder(
-            builder: (context, constraints) => SizedBox(
-              height: math.min(480.0, constraints.maxHeight * .74),
-              child: DefaultTabController(
-                length: 4,
-                animationDuration: MediaQuery.disableAnimationsOf(context)
-                    ? Duration.zero
-                    : const Duration(milliseconds: 220),
-                child: Column(
-                  children: [
-                    AppSwipeTabs(
-                      tabs: [
-                        Text(l10n.chatAttachments),
-                        Text(l10n.chatGifs),
-                        Text(l10n.chatStickers),
-                        Text(l10n.chatEmoji),
-                      ],
-                    ),
-                    const Expanded(
-                      child: TabBarView(
-                        children: [
-                          _AttachmentsTab(),
-                          _GifsTab(),
-                          _StickersTab(),
-                          _EmojiTab(),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        );
-      },
+      builder: (context) =>
+          const SafeArea(top: false, child: _AttachmentsSheet()),
     );
 
-class _AttachmentsTab extends StatefulWidget {
-  const _AttachmentsTab();
+class _AttachmentsSheet extends StatefulWidget {
+  const _AttachmentsSheet();
 
   @override
-  State<_AttachmentsTab> createState() => _AttachmentsTabState();
+  State<_AttachmentsSheet> createState() => _AttachmentsSheetState();
 }
 
-class _AttachmentsTabState extends State<_AttachmentsTab>
-    with AutomaticKeepAliveClientMixin {
+class _AttachmentsSheetState extends State<_AttachmentsSheet> {
+  static const _mediaColor = Color(0xFF9B59E8);
+  static const _fileColor = Color(0xFF3D9BE9);
+  static const _pollColor = Color(0xFFF39C34);
+
   final _files = <XFile>[];
   bool _browsing = false;
   String? _error;
-
-  @override
-  bool get wantKeepAlive => true;
 
   Future<void> _browse({required bool mediaOnly}) async {
     if (_browsing) return;
@@ -161,61 +127,85 @@ class _AttachmentsTabState extends State<_AttachmentsTab>
 
   @override
   Widget build(BuildContext context) {
-    super.build(context);
     final l10n = context.l10n;
     return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Expanded(
-          child: ListView(
-            padding: const EdgeInsets.all(12),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 12),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AppActionRow(
-                leading: const Icon(Icons.photo_library_outlined),
-                title: Text(l10n.chatBrowseMedia),
-                onPressed: _browsing ? null : () => _browse(mediaOnly: true),
+              Flexible(
+                child: _AttachTile(
+                  icon: Icons.photo_library_rounded,
+                  color: _mediaColor,
+                  label: l10n.chatBrowseMedia,
+                  onPressed: _browsing ? null : () => _browse(mediaOnly: true),
+                ),
               ),
-              AppActionRow(
-                leading: const Icon(Icons.folder_open_outlined),
-                title: Text(l10n.chatBrowseFiles),
-                onPressed: _browsing ? null : () => _browse(mediaOnly: false),
+              Flexible(
+                child: _AttachTile(
+                  icon: Icons.insert_drive_file_rounded,
+                  color: _fileColor,
+                  label: l10n.chatBrowseFiles,
+                  onPressed: _browsing ? null : () => _browse(mediaOnly: false),
+                ),
               ),
               if (_files.isEmpty)
-                AppActionRow(
-                  leading: const Icon(Icons.poll_outlined),
-                  title: Text(l10n.chatCreatePoll),
-                  onPressed: _browsing
-                      ? null
-                      : () => Navigator.pop(context, const PickedPoll()),
-                ),
-              if (_error case final error?) InlineError(message: error),
-              if (_files.isNotEmpty) const shadcn.Divider(height: 16),
-              for (final file in _files)
-                AppItemRow(
-                  leading: const Icon(Icons.insert_drive_file_outlined),
-                  title: Text(
-                    file.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  trailing: AppIconButton(
-                    icon: const Icon(Icons.close),
-                    tooltip: l10n.chatRemoveAttachment(
-                      '\u2068${file.name}\u2069',
-                    ),
+                Flexible(
+                  child: _AttachTile(
+                    icon: Icons.poll_rounded,
+                    color: _pollColor,
+                    label: l10n.chatCreatePoll,
                     onPressed: _browsing
                         ? null
-                        : () => setState(() {
-                            _files.remove(file);
-                            _error = null;
-                          }),
+                        : () => Navigator.pop(context, const PickedPoll()),
                   ),
                 ),
             ],
           ),
         ),
-        if (_files.isNotEmpty)
+        if (_error case final error?)
           Padding(
-            padding: const EdgeInsetsDirectional.fromSTEB(16, 0, 16, 12),
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: InlineError(message: error),
+          ),
+        if (_files.isNotEmpty) ...[
+          const shadcn.Divider(height: 8),
+          Flexible(
+            child: ListView(
+              shrinkWrap: true,
+              padding: const EdgeInsets.fromLTRB(12, 4, 12, 4),
+              children: [
+                for (final file in _files)
+                  AppItemRow(
+                    leading: const AppIcon(Icons.insert_drive_file_outlined),
+                    title: Text(
+                      file.name,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    trailing: AppIconButton(
+                      icon: const AppIcon(Icons.close),
+                      tooltip: l10n.chatRemoveAttachment(
+                        '\u2068${file.name}\u2069',
+                      ),
+                      onPressed: _browsing
+                          ? null
+                          : () => setState(() {
+                              _files.remove(file);
+                              _error = null;
+                            }),
+                    ),
+                  ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 12),
             child: Align(
               alignment: AlignmentDirectional.centerEnd,
               child: shadcn.PrimaryButton(
@@ -223,14 +213,305 @@ class _AttachmentsTabState extends State<_AttachmentsTab>
                     ? null
                     : () =>
                           Navigator.pop(context, PickedFiles(List.of(_files))),
-                leading: const Icon(Icons.send_outlined, size: 18),
+                leading: const AppIcon(Icons.send_rounded, size: 18),
                 child: Text(l10n.send),
               ),
             ),
           ),
+        ] else
+          const SizedBox(height: 8),
       ],
     );
   }
+}
+
+class _AttachTile extends StatelessWidget {
+  const _AttachTile({
+    required this.icon,
+    required this.color,
+    required this.label,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final Color color;
+  final String label;
+  final VoidCallback? onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final enabled = onPressed != null;
+    return SizedBox(
+      width: 104,
+      child: Semantics(
+        button: true,
+        enabled: enabled,
+        label: label,
+        excludeSemantics: true,
+        onTap: onPressed,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(AppRadius.control),
+          onTap: onPressed,
+          child: Opacity(
+            opacity: enabled ? 1 : .5,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 58,
+                    height: 58,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color.lerp(color, Colors.white, .18)!, color],
+                      ),
+                    ),
+                    child: AppIcon(icon, color: Colors.white, size: 28),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    label,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: Theme.of(context).textTheme.labelMedium,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The inline panel that replaces the keyboard when the smiley button in the
+/// composer is toggled: emoji, GIFs and stickers behind a bottom tab strip.
+///
+/// Picks are reported through [onPick] and the panel stays open so several
+/// emoji or stickers can be sent in a row.
+class ChatMediaPanel extends StatefulWidget {
+  const ChatMediaPanel({
+    required this.onPick,
+    required this.onBackspace,
+    this.emojiOnly = false,
+    this.initialIndex = 0,
+    this.onTabChanged,
+    super.key,
+  });
+
+  final ValueChanged<ChatPick> onPick;
+  final VoidCallback onBackspace;
+
+  /// Only the emoji tab, used while a message is being edited.
+  final bool emojiOnly;
+  final int initialIndex;
+  final ValueChanged<int>? onTabChanged;
+
+  @override
+  State<ChatMediaPanel> createState() => _ChatMediaPanelState();
+}
+
+class _ChatMediaPanelState extends State<ChatMediaPanel>
+    with SingleTickerProviderStateMixin {
+  late final TabController _tabs = TabController(
+    length: widget.emojiOnly ? 1 : 3,
+    initialIndex: widget.emojiOnly
+        ? 0
+        : widget.initialIndex.clamp(0, 2).toInt(),
+    vsync: this,
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _tabs.addListener(() {
+      if (!_tabs.indexIsChanging) widget.onTabChanged?.call(_tabs.index);
+    });
+  }
+
+  @override
+  void dispose() {
+    _tabs.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final tabs = [
+      (Icons.emoji_emotions_outlined, l10n.chatEmoji),
+      if (!widget.emojiOnly) (Icons.gif_box_outlined, l10n.chatGifs),
+      if (!widget.emojiOnly) (Icons.sticky_note_2_outlined, l10n.chatStickers),
+    ];
+    return Column(
+      children: [
+        Expanded(
+          child: TabBarView(
+            controller: _tabs,
+            children: [
+              _EmojiTab(onPick: widget.onPick),
+              if (!widget.emojiOnly) ...[
+                _GifsTab(onPick: widget.onPick),
+                _StickersTab(onPick: widget.onPick),
+              ],
+            ],
+          ),
+        ),
+        DecoratedBox(
+          decoration: BoxDecoration(
+            border: Border(
+              top: BorderSide(color: scheme.outlineVariant, width: .5),
+            ),
+          ),
+          child: ListenableBuilder(
+            listenable: _tabs,
+            builder: (context, _) => Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(8, 2, 8, 2),
+              child: Row(
+                children: [
+                  for (var i = 0; i < tabs.length; i++)
+                    _PanelTabButton(
+                      icon: tabs[i].$1,
+                      tooltip: tabs[i].$2,
+                      selected: _tabs.index == i,
+                      onPressed: () => _tabs.animateTo(i),
+                    ),
+                  const Spacer(),
+                  if (_tabs.index == 0)
+                    _BackspaceButton(
+                      tooltip: l10n.delete,
+                      onPressed: widget.onBackspace,
+                    ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+}
+
+class _PanelTabButton extends StatelessWidget {
+  const _PanelTabButton({
+    required this.icon,
+    required this.tooltip,
+    required this.selected,
+    required this.onPressed,
+  });
+
+  final IconData icon;
+  final String tooltip;
+  final bool selected;
+  final VoidCallback onPressed;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: tooltip,
+      child: Semantics(
+        button: true,
+        selected: selected,
+        label: tooltip,
+        excludeSemantics: true,
+        onTap: onPressed,
+        child: InkResponse(
+          onTap: onPressed,
+          radius: 24,
+          child: Container(
+            width: 56,
+            height: 40,
+            margin: const EdgeInsets.symmetric(horizontal: 2, vertical: 4),
+            decoration: BoxDecoration(
+              color: selected
+                  ? scheme.primary.withValues(alpha: .14)
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(AppRadius.surface),
+            ),
+            child: AppIcon(
+              icon,
+              size: 24,
+              color: selected ? scheme.primary : scheme.onSurfaceVariant,
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Backspace that keeps deleting while it is held down.
+class _BackspaceButton extends StatefulWidget {
+  const _BackspaceButton({required this.tooltip, required this.onPressed});
+
+  final String tooltip;
+  final VoidCallback onPressed;
+
+  @override
+  State<_BackspaceButton> createState() => _BackspaceButtonState();
+}
+
+class _BackspaceButtonState extends State<_BackspaceButton> {
+  Timer? _delay;
+  Timer? _repeat;
+
+  void _start() {
+    _stop();
+    widget.onPressed();
+    _delay = Timer(const Duration(milliseconds: 380), () {
+      _repeat = Timer.periodic(
+        const Duration(milliseconds: 55),
+        (_) => widget.onPressed(),
+      );
+    });
+  }
+
+  void _stop() {
+    _delay?.cancel();
+    _repeat?.cancel();
+    _delay = null;
+    _repeat = null;
+  }
+
+  @override
+  void dispose() {
+    _stop();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Tooltip(
+    message: widget.tooltip,
+    child: Semantics(
+      button: true,
+      label: widget.tooltip,
+      excludeSemantics: true,
+      onTap: widget.onPressed,
+      child: Listener(
+        behavior: HitTestBehavior.opaque,
+        onPointerDown: (_) => _start(),
+        onPointerUp: (_) => _stop(),
+        onPointerCancel: (_) => _stop(),
+        child: SizedBox(
+          width: 56,
+          height: 48,
+          child: AppIcon(
+            Icons.backspace_outlined,
+            size: 24,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    ),
+  );
 }
 
 final _gifsProvider = FutureProvider.autoDispose<GifLibrary>(
@@ -238,7 +519,9 @@ final _gifsProvider = FutureProvider.autoDispose<GifLibrary>(
 );
 
 class _GifsTab extends ConsumerStatefulWidget {
-  const _GifsTab();
+  const _GifsTab({required this.onPick});
+
+  final ValueChanged<ChatPick> onPick;
 
   @override
   ConsumerState<_GifsTab> createState() => _GifsTabState();
@@ -284,7 +567,7 @@ class _GifsTabState extends ConsumerState<_GifsTab>
     final busy = _saving || library.isLoading;
     return _LibraryPage(
       action: AppActionRow(
-        leading: const Icon(Icons.add_circle_outline),
+        leading: const AppIcon(Icons.add_circle_outline),
         title: Text(l10n.chatAddGif),
         onPressed: _saving
             ? null
@@ -331,7 +614,7 @@ class _GifsTabState extends ConsumerState<_GifsTab>
                     sliver: SliverGrid.builder(
                       gridDelegate:
                           const SliverGridDelegateWithMaxCrossAxisExtent(
-                            maxCrossAxisExtent: 210,
+                            maxCrossAxisExtent: 150,
                             childAspectRatio: 1.55,
                             mainAxisSpacing: 8,
                             crossAxisSpacing: 8,
@@ -344,8 +627,7 @@ class _GifsTabState extends ConsumerState<_GifsTab>
                           saved: saved,
                           onSend: busy
                               ? null
-                              : () =>
-                                    Navigator.pop(context, PickedMedia.gif(id)),
+                              : () => widget.onPick(PickedMedia.gif(id)),
                           onSave: busy
                               ? null
                               : () => _update(
@@ -401,7 +683,7 @@ class _GifTile extends StatelessWidget {
             shape: const CircleBorder(),
             color: colors.surface,
             child: AppIconButton(
-              icon: Icon(
+              icon: AppIcon(
                 saved ? Icons.bookmark : Icons.bookmark_border,
                 size: 20,
               ),
@@ -434,7 +716,9 @@ final _stickersProvider = FutureProvider.autoDispose<_StickerLibrary>((
 });
 
 class _StickersTab extends ConsumerStatefulWidget {
-  const _StickersTab();
+  const _StickersTab({required this.onPick});
+
+  final ValueChanged<ChatPick> onPick;
 
   @override
   ConsumerState<_StickersTab> createState() => _StickersTabState();
@@ -494,7 +778,7 @@ class _StickersTabState extends ConsumerState<_StickersTab>
     final l10n = context.l10n;
     return _LibraryPage(
       action: AppActionRow(
-        leading: const Icon(Icons.add_photo_alternate_outlined),
+        leading: const AppIcon(Icons.add_photo_alternate_outlined),
         title: Text(l10n.chatAddSticker),
         onPressed: _uploading ? null : _upload,
       ),
@@ -528,7 +812,7 @@ class _StickersTabState extends ConsumerState<_StickersTab>
                     sliver: SliverGrid.builder(
                       gridDelegate:
                           const SliverGridDelegateWithMaxCrossAxisExtent(
-                            maxCrossAxisExtent: 104,
+                            maxCrossAxisExtent: 84,
                             mainAxisSpacing: 8,
                             crossAxisSpacing: 8,
                           ),
@@ -540,10 +824,8 @@ class _StickersTabState extends ConsumerState<_StickersTab>
                           label: l10n.chatSendSticker,
                           onSend: _uploading
                               ? null
-                              : () => Navigator.pop(
-                                  context,
-                                  PickedMedia.sticker(sticker),
-                                ),
+                              : () =>
+                                    widget.onPick(PickedMedia.sticker(sticker)),
                         );
                       },
                     ),
@@ -583,7 +865,7 @@ class _MediaTile extends StatelessWidget {
       ),
       onPressed: onSend,
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(13),
+        borderRadius: BorderRadius.circular(AppRadius.control),
         child: SizedBox.expand(
           child: MediaThumbnail(mediaId, fit: fit, decodeErrorIcon: errorIcon),
         ),
@@ -669,37 +951,84 @@ class _LibraryError extends StatelessWidget {
   );
 }
 
-class _EmojiTab extends StatelessWidget {
-  const _EmojiTab();
+/// Most recently used emoji, newest first. Lives for the app session.
+final List<String> _recentEmoji = [];
 
-  static const _emoji = [
-    '😀',
-    '😂',
-    '🥰',
-    '😎',
-    '🤔',
-    '👏',
-    '👍',
-    '❤️',
-    '🎉',
-    '📚',
-    '✅',
-    '🙏',
-  ];
+const _emojiGroups = <String>[
+  '😀 😃 😄 😁 😆 😅 😂 🤣 🥲 ☺️ 😊 😇 🙂 🙃 😉 😌 😍 🥰 😘 😗 😙 😚 😋 😛 😝 😜 🤪 🤨 🧐 🤓 😎 🥸 🤩 🥳 😏 😒 😞 😔 😟 😕 🙁 ☹️ 😣 😖 😫 😩 🥺 😢 😭 😤 😠 😡 🤬 🤯 😳 🥵 🥶 😱 😨 😰 😥 😓 🤗 🤔 🫡 🤭 🤫 🤥 😶 😐 😑 😬 🙄 😯 😦 😧 😮 😲 🥱 😴 🤤 😪 😵 🤐 🥴 🤢 🤮 🤧 😷 🤒 🤕',
+  '👍 👎 👌 🤌 🤏 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 👇 ☝️ ✋ 🤚 🖐️ 🖖 👋 🤝 👏 🙌 👐 🤲 🙏 ✍️ 💪 🫶 🫰',
+  '❤️ 🧡 💛 💚 💙 💜 🖤 🤍 🤎 💔 ❣️ 💕 💞 💓 💗 💖 💘 💝 💯 ✨ ⭐ 🌟 🔥 💥 💫 🎉 🎊 🎈 🎁 🏆 🥇',
+  '🐶 🐱 🐭 🐹 🐰 🦊 🐻 🐼 🐨 🐯 🦁 🐮 🐷 🐸 🐵 🙈 🙉 🙊 🐔 🐧 🐦 🦆 🦉 🐴 🦄 🐝 🦋 🐢 🐙 🐬 🐳 🌸 🌹 🌻 🌼 🌲 🍀 🌈 ☀️ 🌙 ⛅ ☁️ ⚡ ❄️ 🌊',
+  '🍎 🍊 🍋 🍌 🍉 🍇 🍓 🍒 🍑 🥭 🍍 🥝 🍅 🥑 🌽 🥕 🍞 🧀 🍕 🍔 🍟 🌭 🥪 🌮 🍜 🍣 🍰 🎂 🍫 🍿 ☕ 🍵 🥤 🍺',
+  '📚 📖 📝 ✏️ 📌 📎 📅 💡 💻 📱 🎧 🎮 📷 🎬 🎵 🎶 🔔 🔒 🔑 ⏰ ⌛ 📦 🚀 ✈️ 🚗 🏠 🎓 🏫',
+  '✅ ❌ ❗ ❓ ⚠️ ✔️ ➕ ➖ ➡️ ⬅️ ⬆️ ⬇️ 🔄 💬 💭 👀 🆗 🆕 🔝 ❇️ ♻️ ☑️',
+];
+
+class _EmojiTab extends StatefulWidget {
+  const _EmojiTab({required this.onPick});
+
+  final ValueChanged<ChatPick> onPick;
 
   @override
-  Widget build(BuildContext context) => GridView.builder(
-    padding: const EdgeInsets.all(16),
-    gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-      maxCrossAxisExtent: 64,
-      mainAxisSpacing: 8,
-      crossAxisSpacing: 8,
-    ),
-    itemCount: _emoji.length,
-    itemBuilder: (_, index) => shadcn.GhostButton(
-      density: shadcn.ButtonDensity.compact,
-      onPressed: () => Navigator.pop(context, PickedEmoji(_emoji[index])),
-      child: Text(_emoji[index], style: const TextStyle(fontSize: 26)),
+  State<_EmojiTab> createState() => _EmojiTabState();
+}
+
+class _EmojiTabState extends State<_EmojiTab>
+    with AutomaticKeepAliveClientMixin {
+  @override
+  bool get wantKeepAlive => true;
+
+  void _pick(String emoji) {
+    setState(() {
+      _recentEmoji
+        ..remove(emoji)
+        ..insert(0, emoji);
+      if (_recentEmoji.length > 16)
+        _recentEmoji.removeRange(16, _recentEmoji.length);
+    });
+    widget.onPick(PickedEmoji(emoji));
+  }
+
+  Widget _grid(List<String> items) => SliverPadding(
+    padding: const EdgeInsets.symmetric(horizontal: 8),
+    sliver: SliverGrid.builder(
+      gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+        maxCrossAxisExtent: 46,
+        mainAxisExtent: 46,
+      ),
+      itemCount: items.length,
+      itemBuilder: (context, index) {
+        final emoji = items[index];
+        return Semantics(
+          button: true,
+          label: emoji,
+          excludeSemantics: true,
+          onTap: () => _pick(emoji),
+          child: InkResponse(
+            onTap: () => _pick(emoji),
+            radius: 22,
+            child: Center(
+              child: Text(emoji, style: const TextStyle(fontSize: 26)),
+            ),
+          ),
+        );
+      },
     ),
   );
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    return CustomScrollView(
+      slivers: [
+        const SliverPadding(padding: EdgeInsets.only(top: 6)),
+        if (_recentEmoji.isNotEmpty) ...[
+          _grid(List.of(_recentEmoji)),
+          const SliverToBoxAdapter(child: Divider(height: 16)),
+        ],
+        for (final group in _emojiGroups) _grid(group.split(' ')),
+        const SliverPadding(padding: EdgeInsets.only(bottom: 8)),
+      ],
+    );
+  }
 }

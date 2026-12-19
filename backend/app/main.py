@@ -13,6 +13,7 @@ from app.core.logging import configure_logging
 from app.core.store import get_store
 from app.db.base import Base
 from app.db.session import SessionLocal, engine
+from app.modules.admin_portal.router import router as admin_portal_router
 from app.modules.approvals.router import router as approvals_router
 from app.modules.auth.router import router as auth_router
 from app.modules.calls.router import router as calls_router
@@ -65,6 +66,7 @@ for router in (
     auth_router,
     users_router,
     approvals_router,
+    admin_portal_router,
     conversations_router,
     messages_router,
     search_router,

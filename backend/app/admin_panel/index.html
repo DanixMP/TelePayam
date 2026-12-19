@@ -29,10 +29,17 @@
         <button type="button" id="sign-out" class="bar-action" data-i18n="signOut" hidden>Sign out</button>
       </div>
     </div>
+    <div class="frame tabs-frame">
+      <nav id="panel-nav" class="tabs" aria-label="Admin sections" data-i18n-label="adminSections" hidden>
+        <button type="button" data-view="approvals" aria-current="page" data-i18n="tabApprovals">Pending approvals</button>
+        <button type="button" data-view="users" data-i18n="tabUsers">Users</button>
+        <button type="button" data-view="reports" data-i18n="tabReports">Reports</button>
+      </nav>
+    </div>
   </header>
 
   <main class="frame">
-    <noscript><p>Enable JavaScript to sign in and review student requests.</p></noscript>
+    <noscript><p>Enable JavaScript to sign in and manage University Messenger accounts.</p></noscript>
     <section id="sign-in" class="auth-layout" aria-labelledby="sign-in-title">
       <div class="auth-intro">
         <h1 id="sign-in-title" data-i18n="adminSignIn">Admin sign-in</h1>
@@ -67,41 +74,252 @@
       <p id="error" class="notice error" role="alert"></p>
     </div>
 
-    <section id="queue" aria-labelledby="queue-title" hidden>
-      <div class="page-heading">
-        <div>
-          <h1 id="queue-title" tabindex="-1" data-i18n="studentRequests">Student requests</h1>
-          <p data-i18n="queueIntro">Review each registration. Approving it activates the student’s account.</p>
+    <div id="panel" hidden>
+      <section id="view-approvals" class="view" data-view="approvals" aria-labelledby="queue-title">
+        <div class="page-heading">
+          <div>
+            <h1 id="queue-title" tabindex="-1" data-i18n="studentRequests">Student requests</h1>
+            <p data-i18n="queueIntro">Review each registration. Approving it activates the student’s account.</p>
+          </div>
+          <button type="button" id="refresh" class="secondary" data-i18n="refresh">Refresh list</button>
         </div>
-        <button type="button" id="refresh" class="secondary" data-i18n="refresh">Refresh list</button>
-      </div>
-      <details id="manage-admins" hidden>
-        <summary data-i18n="addAdmin">Add admin</summary>
-        <form id="add-admin-form" method="post">
-          <label for="new-admin-phone" data-i18n="newAdminPhone">New admin’s mobile number</label>
-          <input id="new-admin-phone" type="tel" dir="ltr" autocomplete="off" maxlength="32" required aria-describedby="new-admin-hint">
-          <p id="new-admin-hint" class="hint" data-i18n="newAdminHint">Use an unregistered number. This admin can review students but cannot add other admins.</p>
-          <button type="submit" class="primary" data-i18n="createAdmin">Create admin</button>
+        <details id="manage-admins" hidden>
+          <summary data-i18n="addAdmin">Add admin</summary>
+          <form id="add-admin-form" method="post">
+            <label for="new-admin-phone" data-i18n="newAdminPhone">New admin’s mobile number</label>
+            <input id="new-admin-phone" type="tel" dir="ltr" autocomplete="off" maxlength="32" required aria-describedby="new-admin-hint">
+            <p id="new-admin-hint" class="hint" data-i18n="newAdminHint">Use an unregistered number. This admin can review students but cannot add other admins.</p>
+            <button type="submit" class="primary" data-i18n="createAdmin">Create admin</button>
+          </form>
+        </details>
+        <div class="surface">
+          <h2><span data-i18n="awaitingReview">Awaiting review</span> <span id="count" class="count" hidden></span></h2>
+          <p id="queue-state" class="queue-state" role="status">Loading registrations…</p>
+          <table id="requests" hidden>
+            <caption class="visually-hidden" data-i18n="tableCaption">Student registrations awaiting approval, oldest first</caption>
+            <thead>
+              <tr>
+                <th scope="col" data-i18n="student">Student</th>
+                <th scope="col" data-i18n="program">Program</th>
+                <th scope="col" data-i18n="nationalId">National ID</th>
+                <th scope="col"><span class="visually-hidden" data-i18n="action">Action</span></th>
+              </tr>
+            </thead>
+            <tbody id="rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="view-users" class="view" data-view="users" aria-labelledby="users-title" hidden>
+        <div class="page-heading">
+          <div>
+            <h1 id="users-title" tabindex="-1" data-i18n="usersTitle">Users</h1>
+            <p data-i18n="usersIntro">Search every account and review identity, contact, and access details.</p>
+          </div>
+          <button type="button" id="users-refresh" class="secondary" data-i18n="refresh">Refresh list</button>
+        </div>
+        <ul id="user-stats" class="stats" aria-label="Account summary" data-i18n-label="accountSummary"></ul>
+        <form id="users-filters" class="filters" role="search">
+          <label class="field" for="user-search">
+            <span data-i18n="searchUsers">Search accounts</span>
+            <input id="user-search" type="search" maxlength="120" autocomplete="off" data-i18n-placeholder="searchUsersHint">
+          </label>
+          <label class="field" for="user-role">
+            <span data-i18n="role">Role</span>
+            <select id="user-role">
+              <option value="" data-i18n="allRoles">All roles</option>
+              <option value="student" data-i18n="roleStudent">Student</option>
+              <option value="professor" data-i18n="roleProfessor">Professor</option>
+              <option value="staff" data-i18n="roleStaff">Staff</option>
+              <option value="moderator" data-i18n="roleModerator">Moderator</option>
+              <option value="admin" data-i18n="roleAdmin">Administrator</option>
+              <option value="super_admin" data-i18n="roleSuperAdmin">Super admin</option>
+            </select>
+          </label>
+          <label class="field" for="user-status">
+            <span data-i18n="status">Status</span>
+            <select id="user-status">
+              <option value="" data-i18n="allStatuses">All statuses</option>
+              <option value="active" data-i18n="statusActive">Active</option>
+              <option value="pending_profile" data-i18n="statusPendingProfile">Profile incomplete</option>
+              <option value="pending_approval" data-i18n="statusPendingApproval">Awaiting approval</option>
+              <option value="suspended" data-i18n="statusSuspended">Suspended</option>
+              <option value="banned" data-i18n="statusBanned">Banned</option>
+              <option value="rejected" data-i18n="statusRejected">Rejected</option>
+            </select>
+          </label>
+          <div class="filter-actions">
+            <button type="submit" class="primary" data-i18n="applyFilters">Apply filters</button>
+            <button type="button" id="users-clear" class="text-action" data-i18n="clearFilters">Clear</button>
+          </div>
         </form>
-      </details>
-      <div class="queue-surface">
-        <h2><span data-i18n="awaitingReview">Awaiting review</span> <span id="count" class="count" hidden></span></h2>
-        <p id="queue-state" class="queue-state">Loading registrations…</p>
-        <table id="requests" hidden>
-          <caption class="visually-hidden" data-i18n="tableCaption">Student registrations awaiting approval, oldest first</caption>
-          <thead>
-            <tr>
-              <th scope="col" data-i18n="student">Student</th>
-              <th scope="col" data-i18n="program">Program</th>
-              <th scope="col" data-i18n="nationalId">National ID</th>
-              <th scope="col"><span class="visually-hidden" data-i18n="action">Action</span></th>
-            </tr>
-          </thead>
-          <tbody id="rows"></tbody>
-        </table>
-      </div>
-    </section>
+        <div class="surface">
+          <h2><span data-i18n="accounts">Accounts</span> <span id="users-count" class="count" hidden></span></h2>
+          <p id="users-state" class="queue-state" role="status">Loading accounts…</p>
+          <div class="table-wrap">
+            <table id="users-table" class="responsive-table" hidden>
+              <caption class="visually-hidden" data-i18n="usersCaption">Registered accounts, newest first</caption>
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="account">Account</th>
+                  <th scope="col" data-i18n="phone">Phone</th>
+                  <th scope="col" data-i18n="role">Role</th>
+                  <th scope="col" data-i18n="status">Status</th>
+                  <th scope="col" data-i18n="joined">Joined</th>
+                  <th scope="col"><span class="visually-hidden" data-i18n="action">Action</span></th>
+                </tr>
+              </thead>
+              <tbody id="user-rows"></tbody>
+            </table>
+          </div>
+          <div id="users-pagination" class="pagination" hidden>
+            <button type="button" id="users-prev" class="secondary" data-i18n="previous">Previous</button>
+            <p id="users-range" class="page-info" aria-live="polite"></p>
+            <button type="button" id="users-next" class="secondary" data-i18n="next">Next</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-reports" class="view" data-view="reports" aria-labelledby="reports-title" hidden>
+        <div class="page-heading">
+          <div>
+            <h1 id="reports-title" tabindex="-1" data-i18n="reportsTitle">Reports</h1>
+            <p data-i18n="reportsIntro">Review reports filed by the community and record an outcome.</p>
+          </div>
+          <button type="button" id="reports-refresh" class="secondary" data-i18n="refresh">Refresh list</button>
+        </div>
+        <ul id="report-stats" class="stats" aria-label="Report summary" data-i18n-label="reportSummary"></ul>
+        <form id="reports-filters" class="filters" role="search">
+          <label class="field" for="report-search">
+            <span data-i18n="searchReports">Search reports</span>
+            <input id="report-search" type="search" maxlength="120" autocomplete="off" data-i18n-placeholder="searchReportsHint">
+          </label>
+          <label class="field" for="report-status">
+            <span data-i18n="filterStatus">Report status</span>
+            <select id="report-status">
+              <option value="" data-i18n="allStatuses">All statuses</option>
+              <option value="open" data-i18n="reportStatusOpen">Open</option>
+              <option value="assigned" data-i18n="reportStatusAssigned">Under review</option>
+              <option value="resolved" data-i18n="reportStatusResolved">Resolved</option>
+              <option value="dismissed" data-i18n="reportStatusDismissed">Dismissed</option>
+            </select>
+          </label>
+          <label class="field" for="report-type">
+            <span data-i18n="filterType">Reported item</span>
+            <select id="report-type">
+              <option value="" data-i18n="allTypes">All targets</option>
+              <option value="message" data-i18n="typeMessage">Message</option>
+              <option value="user" data-i18n="typeUser">User</option>
+              <option value="group" data-i18n="typeGroup">Group</option>
+              <option value="channel" data-i18n="typeChannel">Channel</option>
+            </select>
+          </label>
+          <div class="filter-actions">
+            <button type="submit" class="primary" data-i18n="applyFilters">Apply filters</button>
+            <button type="button" id="reports-clear" class="text-action" data-i18n="clearFilters">Clear</button>
+          </div>
+        </form>
+        <div class="surface">
+          <h2><span data-i18n="filedReports">Filed reports</span> <span id="reports-count" class="count" hidden></span></h2>
+          <p id="reports-state" class="queue-state" role="status">Loading reports…</p>
+          <div class="table-wrap">
+            <table id="reports-table" class="responsive-table" hidden>
+              <caption class="visually-hidden" data-i18n="reportsCaption">Reports filed by the community, newest first</caption>
+              <thead>
+                <tr>
+                  <th scope="col" data-i18n="reportedItem">Report</th>
+                  <th scope="col" data-i18n="reporter">Reporter</th>
+                  <th scope="col" data-i18n="status">Status</th>
+                  <th scope="col" data-i18n="filed">Filed</th>
+                  <th scope="col"><span class="visually-hidden" data-i18n="action">Action</span></th>
+                </tr>
+              </thead>
+              <tbody id="report-rows"></tbody>
+            </table>
+          </div>
+          <div id="reports-pagination" class="pagination" hidden>
+            <button type="button" id="reports-prev" class="secondary" data-i18n="previous">Previous</button>
+            <p id="reports-range" class="page-info" aria-live="polite"></p>
+            <button type="button" id="reports-next" class="secondary" data-i18n="next">Next</button>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
+
+  <dialog id="user-dialog" class="dialog" aria-labelledby="user-title">
+    <header class="dialog-head">
+      <div>
+        <h2 id="user-title"></h2>
+        <p id="user-subtitle" class="detail"></p>
+      </div>
+      <button type="button" class="secondary dialog-close" data-close data-i18n="close">Close</button>
+    </header>
+    <div class="dialog-body">
+      <p id="user-dialog-state" class="notice" role="status" aria-live="polite"></p>
+      <dl id="user-facts" class="facts"></dl>
+      <section id="user-access" class="dialog-section" hidden aria-labelledby="user-status-title">
+        <h3 id="user-status-title" data-i18n="accountAccess">Account access</h3>
+        <form id="user-status-form">
+          <label for="status-select" data-i18n="accountStatus">Status</label>
+          <select id="status-select">
+            <option value="active" data-i18n="statusActive">Active</option>
+            <option value="suspended" data-i18n="statusSuspended">Suspended</option>
+            <option value="banned" data-i18n="statusBanned">Banned</option>
+          </select>
+          <label for="status-reason" data-i18n="statusReason">Reason</label>
+          <input id="status-reason" type="text" maxlength="500" autocomplete="off" aria-describedby="status-reason-hint">
+          <p id="status-reason-hint" class="hint" data-i18n="statusReasonHint">Required when suspending or banning this account.</p>
+          <button type="submit" class="primary" data-i18n="saveStatus">Save status</button>
+        </form>
+        <p id="user-status-note" class="hint" hidden></p>
+      </section>
+    </div>
+  </dialog>
+
+  <dialog id="report-dialog" class="dialog" aria-labelledby="report-title">
+    <header class="dialog-head">
+      <div>
+        <h2 id="report-title"></h2>
+        <p id="report-subtitle" class="detail"></p>
+      </div>
+      <button type="button" class="secondary dialog-close" data-close data-i18n="close">Close</button>
+    </header>
+    <div class="dialog-body">
+      <p id="report-dialog-state" class="notice" role="status" aria-live="polite"></p>
+      <dl id="report-facts" class="facts"></dl>
+      <section id="report-note-section" class="dialog-section" hidden aria-labelledby="report-note-title">
+        <h3 id="report-note-title" data-i18n="reporterNote">Reporter’s note</h3>
+        <p id="report-note" class="note-text"></p>
+      </section>
+      <section class="dialog-section" aria-labelledby="evidence-title">
+        <h3 id="evidence-title" data-i18n="reportEvidenceTitle">Report evidence</h3>
+        <p class="hint" data-i18n="evidenceHint">Opening evidence is recorded in the audit log. The snapshot contains only the conversation window captured when the report was filed.</p>
+        <button type="button" id="load-evidence" class="secondary" data-i18n="viewEvidence">View captured evidence</button>
+        <div id="evidence-panel" hidden>
+          <p id="evidence-meta" class="hint" aria-live="polite"></p>
+          <ol id="evidence-list" class="evidence"></ol>
+        </div>
+      </section>
+      <section id="report-resolve" class="dialog-section" hidden aria-labelledby="report-resolve-title">
+        <h3 id="report-resolve-title" data-i18n="resolveReport">Resolve report</h3>
+        <form id="report-resolve-form">
+          <label for="outcome" data-i18n="outcome">Outcome</label>
+          <select id="outcome">
+            <option value="dismiss" data-i18n="outcomeDismiss">Dismiss</option>
+            <option value="warn" data-i18n="outcomeWarn">Record a warning</option>
+            <option value="mute" data-i18n="outcomeMute">Record a mute</option>
+            <option value="remove_content" data-i18n="outcomeRemoveContent">Remove reported content</option>
+            <option value="ban" data-i18n="outcomeBan">Ban the eligible account</option>
+          </select>
+          <label for="resolution-note" data-i18n="resolutionNote">Resolution note</label>
+          <input id="resolution-note" type="text" maxlength="500" autocomplete="off" aria-describedby="resolution-note-hint">
+          <p id="resolution-note-hint" class="hint" data-i18n="resolutionNoteHint">The note is stored with the report and shown to the reporter.</p>
+          <button type="submit" class="primary" data-i18n="resolve">Resolve</button>
+        </form>
+      </section>
+    </div>
+  </dialog>
 
   <template id="request-row">
     <tr>
@@ -109,6 +327,27 @@
       <td><bdi class="department"></bdi><span class="detail"><bdi class="degree"></bdi></span></td>
       <td><span class="mobile-label" data-i18n="nationalIdLabel">National ID:</span> <bdi class="national-id" dir="ltr"></bdi></td>
       <td class="row-action"><button type="button" class="primary approve" data-i18n="approve">Approve</button></td>
+    </tr>
+  </template>
+
+  <template id="user-row">
+    <tr>
+      <th scope="row" tabindex="-1"><bdi class="user-name"></bdi><span class="detail user-account-detail"></span></th>
+      <td><bdi class="user-phone" dir="ltr"></bdi></td>
+      <td><span class="badge user-role"></span></td>
+      <td><span class="badge user-status"></span></td>
+      <td><time class="user-joined" dir="ltr"></time></td>
+      <td class="row-action"><button type="button" class="secondary view-user" data-i18n="view">View</button></td>
+    </tr>
+  </template>
+
+  <template id="report-row">
+    <tr>
+      <th scope="row" tabindex="-1"><bdi class="report-reason"></bdi><span class="detail report-target"></span></th>
+      <td><bdi class="report-reporter"></bdi><span class="detail report-reporter-phone" dir="ltr"></span></td>
+      <td><span class="badge report-status"></span></td>
+      <td><time class="report-filed" dir="ltr"></time></td>
+      <td class="row-action"><button type="button" class="secondary review-report" data-i18n="review">Review</button></td>
     </tr>
   </template>
 </body>

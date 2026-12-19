@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class IslandAppBar extends StatelessWidget implements PreferredSizeWidget {
   const IslandAppBar({
@@ -15,7 +16,7 @@ class IslandAppBar extends StatelessWidget implements PreferredSizeWidget {
     super.key,
   });
 
-  static const double height = 72;
+  static const double height = 56;
 
   final Widget title;
   final Widget? leading;
@@ -39,7 +40,7 @@ class IslandAppBar extends StatelessWidget implements PreferredSizeWidget {
                   ? AppIconButton(
                       onPressed: () => Navigator.of(context).maybePop(),
                       tooltip: context.l10n.close,
-                      icon: const Icon(Icons.close),
+                      icon: const AppIcon(Icons.close),
                     )
                   : const AppBackButton()
             : null);
@@ -144,17 +145,12 @@ class ToolbarIsland extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     final shape = StadiumBorder(
-      side: BorderSide(
-        color: MediaQuery.highContrastOf(context)
-            ? colors.outline
-            : colors.outlineVariant,
-      ),
+      side: MediaQuery.highContrastOf(context)
+          ? BorderSide(color: colors.outline)
+          : BorderSide.none,
     );
     return Container(
-      decoration: ShapeDecoration(
-        color: colors.surfaceContainerLow,
-        shape: shape,
-      ),
+      decoration: ShapeDecoration(color: Colors.transparent, shape: shape),
       clipBehavior: Clip.antiAlias,
       child: onTap == null
           ? child

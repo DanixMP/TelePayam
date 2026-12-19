@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 /// Shadcn inputs that participate in the surrounding Flutter Form.
 class AppTextFormField extends StatelessWidget {
@@ -94,7 +95,7 @@ class AppTextFormField extends StatelessWidget {
           if (leading != null) shadcn.InputLeadingFeature(leading!),
           if (trailing != null) shadcn.InputTrailingFeature(trailing!),
         ],
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
+        padding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg, vertical: AppSpacing.md),
       );
       return _FieldLayout(
         label: label,
@@ -141,7 +142,7 @@ class AppSelect<T extends Object> extends StatelessWidget {
       error: field.errorText,
       child: shadcn.Select<T>(
         value: value,
-        constraints: const BoxConstraints(minHeight: 48),
+        constraints: const BoxConstraints(minHeight: AppSizes.button),
         placeholder: ExcludeSemantics(child: Text(placeholder ?? label)),
         onChanged: onChanged == null
             ? null

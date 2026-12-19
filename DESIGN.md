@@ -29,17 +29,19 @@ The shadcn theme sets Vazirmatn as the UI font and defines the display and body 
 - Page padding: 24dp; dense list padding: 12–14dp.
 - Controls: 14dp radius and at least 48dp touch height.
 - Cards and transient surfaces: 14–16dp radius.
-- Authentication mobile surface: 28dp top corners over a solid hero field.
 - Message bubbles: 16dp corners with a 4dp directional tail corner.
 - Dividers use `outlineVariant`; do not combine borders and broad shadows.
 
 ## Layout
 
-Compact widths show one task at a time. Chat list opens a full conversation route with system Back recovery. At 900dp and above, the list holds a 390dp pane and the selected conversation fills the remaining width. Authentication switches at 840dp from a stacked mobile composition to a 40/60 identity-and-form split.
+Compact widths show one task at a time. Chat list opens a full conversation route with system Back recovery. At 900dp and above, the list holds a 390dp pane and the selected conversation fills the remaining width. `AuthScaffold` switches at 840dp from a stacked mobile composition to a 40/60 identity-and-form split.
+
+The main app opens the introduction on `/phone` for new users. **Continue with phone** reveals the form in place; returning users start at the form. The introduction, phone sign-in, verification, and registration flow use the active app palette and keep Settings at the top trailing edge. The forms share a single scrollable column centered horizontally, with the existing app mark (`frontend/assets/Logo.png`), heading, and guidance above the fields. Registration has room for paired fields on desktop and stacks them on smaller screens or at large type sizes.
 
 ## Components
 
-- `AuthScaffold`: adaptive identity flow shell.
+- `AuthFormScaffold`: flat, centered layout for phone sign-in, OTP, registration, review, and pending approval.
+- `AuthScaffold`: adaptive shell for session restoration and rejected or blocked accounts.
 - `VerificationThread`: current/completed account stages; honors reduced motion.
 - `MessengerMark`: temporary geometric product mark, not a university logo.
 - `ChatListPane`: local-stream inbox, unread counts, search, and refresh.
@@ -48,7 +50,11 @@ Compact widths show one task at a time. Chat list opens a full conversation rout
 - Message action menu: a card beside the tapped bubble (kept inside the viewport) with a quick-reaction row, a \"Seen\"/\"Reactions\" summary header, the action rows, and a panel listing who read or reacted and when. Read lists stay private to the author; people who reacted count as having seen the message.
 - Tab strips: icon and label over a flat bar, with a straight primary underline for the active tab and a full-width divider below — no pill backgrounds.
 - `AsyncPrimaryButton` and `InlineError`: shared loading and recoverable error behavior using shadcn's primary button and destructive alert.
-- Phone, OTP, chat search, and composer: shadcn text fields with app-localized labels and input behavior.
+- Phone entry: unfilled, outlined Material controls with localized floating labels for the read-only Iran display and the mobile number. The `+98` prefix stays to the left of the LTR number in Persian and English.
+- OTP uses six unfilled outlined slots with LTR code entry and a localized label. Resend and change-number actions sit below the primary verification button.
+- Registration text and picker fields use unfilled outlines and floating labels. The review groups read-only values with dividers and masks the national ID.
+- Pending approval groups status in outlined rows and shows the automatic-check hint above the filled status action. Sign-out is a secondary text action.
+- Chat search and composer use shadcn text fields with app-localized labels and input behavior.
 
 ## Motion And State
 

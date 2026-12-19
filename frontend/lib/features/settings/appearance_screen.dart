@@ -1,11 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:intl/intl.dart' show NumberFormat;
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/app/settings_controller.dart';
+import 'package:university_messenger/app/theme/app_font.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/app/theme/app_text_scaler.dart';
 import 'package:university_messenger/app/theme/app_theme.dart';
 import 'package:university_messenger/app/theme/chat_background.dart';
+import 'package:university_messenger/app/theme/custom_theme.dart';
 import 'package:university_messenger/app/theme/theme_preset.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 import 'package:university_messenger/core/widgets/chat_backdrop.dart';
 import 'package:university_messenger/core/widgets/inline_error.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
@@ -23,6 +30,7 @@ class AppearanceScreen extends ConsumerStatefulWidget {
 }
 
 class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
+  int? _sizeDraft;
   bool _saving = false;
   bool _saveFailed = false;
 
@@ -51,10 +59,91 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
       ThemeMode.light => Brightness.light,
       ThemeMode.dark => Brightness.dark,
     };
-    final fixedBrightness = settings.themePreset.fixedBrightness;
+    final fixedBrightness = settings.effectiveFixedBrightness;
+    final percent = _sizeDraft ?? settings.textSizePercent;
+    final format = NumberFormat.percentPattern(l10n.localeName);
     final preview = _AppearanceSection(
       title: l10n.chatPreview,
-      child: const _ChatPreview(),
+      child: MediaQuery(
+        data: MediaQuery.of(context).copyWith(
+          textScaler: AppTextScaler(
+            MediaQuery.textScalerOf(context),
+            percent / settings.textSizePercent,
+          ),
+        ),
+        child: const _ChatPreview(),
+      ),
+    );
+    final textSize = _AppearanceSection(
+      title: l10n.textSize,
+      child: shadcn.Card(
+        theme: const shadcn.CardTheme(padding: EdgeInsets.all(8)),
+        child: Column(
+          children: [
+            Row(
+              children: [
+                const SizedBox(width: 8),
+                Expanded(child: Text(format.format(percent / 100))),
+                TextButton(
+                  onPressed:
+                      _saving || percent == SettingsController.defaultTextSize
+                      ? null
+                      : () => _save(
+                          () => settings.setTextSizePercent(
+                            SettingsController.defaultTextSize,
+                          ),
+                        ),
+                  child: Text(l10n.reset),
+                ),
+              ],
+            ),
+            Semantics(
+              label: l10n.textSize,
+              child: Slider(
+                min: SettingsController.minTextSize.toDouble(),
+                max: SettingsController.maxTextSize.toDouble(),
+                divisions:
+                    (SettingsController.maxTextSize -
+                        SettingsController.minTextSize) ~/
+                    5,
+                value: percent.toDouble(),
+                semanticFormatterCallback: (v) => format.format(v / 100),
+                onChanged: _saving
+                    ? null
+                    : (v) => setState(() => _sizeDraft = v.round()),
+                onChangeEnd: (v) async {
+                  await _save(() => settings.setTextSizePercent(v.round()));
+                  if (mounted) setState(() => _sizeDraft = null);
+                },
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+    final fonts = _AppearanceSection(
+      title: l10n.appFont,
+      child: _ChoiceGrid(
+        minWidth: 124,
+        children: [
+          for (final font in AppFont.values)
+            _AppearanceChoice(
+              label: switch (font) {
+                AppFont.vazirmatn => l10n.fontVazirmatn,
+                AppFont.peyda => l10n.fontPeyda,
+              },
+              selected: settings.font == font,
+              onPressed: () => _save(() => settings.setFont(font)),
+              sample: Text(
+                l10n.fontSample,
+                textAlign: TextAlign.center,
+                style: theme.textTheme.titleMedium?.copyWith(
+                  fontFamily: font.family,
+                ),
+              ),
+            ),
+        ],
+      ),
     );
     final palettes = _AppearanceSection(
       title: l10n.colorThemes,
@@ -65,9 +154,28 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
             _AppearanceChoice(
               selected: preset == settings.themePreset,
               label: themePresetLabel(l10n, preset),
-              onPressed: () => _save(() => settings.setThemePreset(preset)),
+              onPressed: () => _save(() {
+                if (preset == ThemePreset.custom &&
+                    settings.customTheme == null) {
+                  // Picking Custom before tuning any color starts from the
+                  // currently active theme so the switch is never a no-op.
+                  final current = AppTheme.design(
+                    settings.themePreset,
+                    brightness,
+                    custom: settings.customTheme,
+                  ).colorScheme;
+                  return settings.setCustomThemePalette(
+                    CustomThemePalette.fromScheme(current),
+                  );
+                }
+                return settings.setThemePreset(preset);
+              }),
               sample: _PaletteSwatch(
-                colors: AppTheme.design(preset, brightness).colorScheme,
+                colors: AppTheme.design(
+                  preset,
+                  brightness,
+                  custom: settings.customTheme,
+                ).colorScheme,
               ),
             ),
         ],
@@ -112,7 +220,7 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
               (ThemeMode.dark, shadcn.LucideIcons.moon, l10n.darkTheme),
             ])
               AppActionRow(
-                leading: Icon(icon, size: 18),
+                leading: AppIcon(icon, size: 18),
                 title: Text(label),
                 selected: mode == settings.effectiveThemeMode,
                 onPressed: fixedBrightness != null
@@ -122,10 +230,14 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
             Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 12, 10),
               child: Text(
-                switch (fixedBrightness) {
-                  Brightness.dark => l10n.oledModeDescription,
-                  Brightness.light => l10n.oledLightModeDescription,
-                  null => l10n.systemThemeDescription,
+                switch (settings.themePreset) {
+                  ThemePreset.telegramLight =>
+                    l10n.telegramLightModeDescription,
+                  ThemePreset.telegramDark => l10n.telegramDarkModeDescription,
+                  ThemePreset.oledDark => l10n.oledModeDescription,
+                  ThemePreset.oledLight => l10n.oledLightModeDescription,
+                  ThemePreset.custom => l10n.customThemeModeDescription,
+                  _ => l10n.systemThemeDescription,
                 },
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
@@ -167,7 +279,7 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
                           Expanded(
                             child: Column(
                               spacing: 24,
-                              children: [preview, backgrounds],
+                              children: [preview, textSize, fonts, backgrounds],
                             ),
                           ),
                           Expanded(
@@ -182,7 +294,14 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
                     else
                       Column(
                         spacing: 24,
-                        children: [preview, palettes, backgrounds, displayMode],
+                        children: [
+                          preview,
+                          textSize,
+                          fonts,
+                          palettes,
+                          backgrounds,
+                          displayMode,
+                        ],
                       ),
                   ],
                 );
@@ -198,6 +317,8 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
 String themePresetLabel(AppLocalizations l10n, ThemePreset preset) =>
     switch (preset) {
       ThemePreset.classic => l10n.themeClassic,
+      ThemePreset.telegramLight => l10n.themeTelegramLight,
+      ThemePreset.telegramDark => l10n.themeTelegramDark,
       ThemePreset.oledDark => l10n.themeOledDark,
       ThemePreset.oledLight => l10n.themeOledLight,
       ThemePreset.grayTones => l10n.themeGrayTones,
@@ -205,6 +326,7 @@ String themePresetLabel(AppLocalizations l10n, ThemePreset preset) =>
       ThemePreset.autumn => l10n.themeAutumn,
       ThemePreset.spring => l10n.themeSpring,
       ThemePreset.summer => l10n.themeSummer,
+      ThemePreset.custom => l10n.themeCustom,
     };
 
 class _AppearanceSection extends StatelessWidget {
@@ -286,7 +408,7 @@ class _AppearanceChoice extends StatelessWidget {
               spacing: 4,
               children: [
                 Expanded(child: Text(label)),
-                Icon(
+                AppIcon(
                   selected
                       ? shadcn.LucideIcons.circleCheck
                       : shadcn.LucideIcons.circle,
@@ -349,7 +471,6 @@ class _ChatPreview extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final colors = Theme.of(context).colorScheme;
     Widget bubble(String message, {required bool mine}) => Align(
       alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
       child: Container(
@@ -357,16 +478,20 @@ class _ChatPreview extends StatelessWidget {
         decoration: BoxDecoration(
           color: ChatBackdrop.bubbleColor(context, mine: mine),
           borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(16),
-            topRight: const Radius.circular(16),
-            bottomLeft: Radius.circular(mine ? 16 : 4),
-            bottomRight: Radius.circular(mine ? 4 : 16),
+            topLeft: const Radius.circular(AppRadius.bubble),
+            topRight: const Radius.circular(AppRadius.bubble),
+            bottomLeft: Radius.circular(
+              mine ? AppRadius.bubble : AppRadius.bubbleTail,
+            ),
+            bottomRight: Radius.circular(
+              mine ? AppRadius.bubbleTail : AppRadius.bubble,
+            ),
           ),
         ),
         child: Text(
           message,
           style: TextStyle(
-            color: mine ? colors.onPrimaryContainer : colors.onSurface,
+            color: ChatBackdrop.bubbleForeground(context, mine: mine),
           ),
         ),
       ),

@@ -16,11 +16,19 @@ import 'package:university_messenger/features/communities/domain/community_model
 import 'package:university_messenger/features/communities/presentation/community_widgets.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class CommunityMembersScreen extends ConsumerStatefulWidget {
-  const CommunityMembersScreen({required this.conversation, super.key});
+  const CommunityMembersScreen({
+    required this.conversation,
+    this.promptToAdd = false,
+    super.key,
+  });
 
   final CommunityConversation conversation;
+
+  /// Opens the add-member dialog as soon as the list has loaded.
+  final bool promptToAdd;
 
   @override
   ConsumerState<CommunityMembersScreen> createState() =>
@@ -40,6 +48,11 @@ class _CommunityMembersScreenState
   void initState() {
     super.initState();
     unawaited(_load());
+    if (widget.promptToAdd && widget.conversation.canManage) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) unawaited(_addMember());
+      });
+    }
   }
 
   Future<void> _load() async {
@@ -200,12 +213,12 @@ class _CommunityMembersScreenState
           AppIconButton(
             tooltip: context.l10n.communityAddMember,
             onPressed: _loading ? null : _addMember,
-            icon: const Icon(Icons.person_add_alt_1_rounded),
+            icon: const AppIcon(Icons.person_add_alt_1_rounded),
           ),
         AppIconButton(
           tooltip: context.l10n.refresh,
           onPressed: _loading ? null : _load,
-          icon: const Icon(Icons.refresh_rounded),
+          icon: const AppIcon(Icons.refresh_rounded),
         ),
       ],
     ),
@@ -276,7 +289,7 @@ class _CommunityMembersScreenState
                   ? null
                   : AppMenuButton<_MemberAction>(
                       tooltip: l10n.communityManageMember,
-                      icon: const Icon(Icons.more_vert_rounded),
+                      icon: const AppIcon(Icons.more_vert_rounded),
                       onSelected: (action) => _perform(member, action),
                       items: [
                         for (final action in actions)

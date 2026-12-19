@@ -44,6 +44,8 @@ class Conversations extends Table {
   BoolColumn get isProfessorChannel =>
       boolean().withDefault(const Constant(false))();
   BoolColumn get underReview => boolean().withDefault(const Constant(false))();
+  IntColumn get archivedAt => integer().nullable()();
+  IntColumn get pinnedAt => integer().nullable()();
   IntColumn get updatedAt => integer()();
 
   @override
@@ -207,7 +209,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openAppDatabase());
 
   @override
-  int get schemaVersion => 8;
+  int get schemaVersion => 10;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -336,6 +338,14 @@ class AppDatabase extends _$AppDatabase {
           await migrator.addColumn(messages, messages.myReaction);
           await migrator.addColumn(messages, messages.reactionVersion);
         });
+      }
+      // Databases older than v2 had their chat tables recreated above with the
+      // current columns, so only v2+ databases still need these additions.
+      if (from >= 2 && from < 9) {
+        await migrator.addColumn(conversations, conversations.archivedAt);
+      }
+      if (from >= 2 && from < 10) {
+        await migrator.addColumn(conversations, conversations.pinnedAt);
       }
     },
   );

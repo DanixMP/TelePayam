@@ -13,7 +13,7 @@ flutter pub get
 flutter run -d windows --dart-define=DEMO_MODE=true
 ```
 
-From the project root, `Rub.bat` resolves Flutter dependencies, migrates and starts the FastAPI backend on port 8000, and launches the Flutter web client in Chrome on port 3000.
+From the project root, `Run.bat` resolves Flutter dependencies, migrates and starts the FastAPI backend on port 8001, and launches the Flutter web client in Chrome on port 3000.
 
 With the backend connected, sign in as an administrator using the SMS code to open the **Admin panel**. It is also available from the chat navigation menu. Both admin roles can approve student registrations. Only **09981080891**, the super admin, has **Add admin** for provisioning an unregistered mobile number.
 
