@@ -15,6 +15,8 @@ import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
+import 'package:university_messenger/app/theme/app_metrics.dart';
+
 class DirectoryScreen extends ConsumerStatefulWidget {
   const DirectoryScreen({this.initialQuery = '', super.key});
   final String initialQuery;
@@ -185,7 +187,10 @@ class _DirectoryState extends ConsumerState<DirectoryScreen> {
                   child: ConstrainedBox(
                     constraints: const BoxConstraints(minHeight: 48),
                     child: shadcn.PrimaryButton(
-                      leading: const AppIcon(Icons.search_rounded),
+                      leading: const AppIcon(
+                        Icons.search_rounded,
+                        size: AppIconSize.md,
+                      ),
                       onPressed: busy ? null : search,
                       child: Text(l.directorySearch),
                     ),

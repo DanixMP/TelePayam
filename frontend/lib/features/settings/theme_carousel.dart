@@ -7,6 +7,8 @@ import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/chat_backdrop.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
+import 'package:university_messenger/app/theme/app_metrics.dart';
+
 class ThemeCarousel extends StatefulWidget {
   const ThemeCarousel({
     required this.selected,
@@ -261,7 +263,7 @@ class _ThemeCard extends StatelessWidget {
                         selected
                             ? Icons.check_circle_rounded
                             : Icons.radio_button_unchecked,
-                        size: 18,
+                        size: AppIconSize.md,
                         color: selected ? colors.primary : colors.outline,
                       ),
                     ],

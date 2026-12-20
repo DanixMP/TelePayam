@@ -7,6 +7,8 @@ import 'package:university_messenger/features/communities/domain/community_model
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
+import 'package:university_messenger/app/theme/app_metrics.dart';
+
 class CommunityContent extends StatelessWidget {
   const CommunityContent({required this.child, super.key});
 
@@ -49,7 +51,7 @@ class CommunityStateMessage extends StatelessWidget {
           children: [
             AppIcon(
               icon,
-              size: 58,
+              size: AppIconSize.display,
               color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(height: 16),
@@ -70,7 +72,10 @@ class CommunityStateMessage extends StatelessWidget {
               const SizedBox(height: 20),
               shadcn.SecondaryButton(
                 onPressed: onAction,
-                leading: const AppIcon(Icons.refresh_rounded),
+                leading: const AppIcon(
+                  Icons.refresh_rounded,
+                  size: AppIconSize.md,
+                ),
                 child: Text(actionLabel!),
               ),
             ],
@@ -114,6 +119,7 @@ class CommunityAvatar extends StatelessWidget {
               : conversation.type == CommunityType.group
               ? Icons.groups_rounded
               : Icons.campaign_rounded,
+          size: AppIconSize.lg,
         ),
       ),
     );

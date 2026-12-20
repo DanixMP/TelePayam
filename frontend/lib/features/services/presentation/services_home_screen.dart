@@ -15,6 +15,8 @@ import 'package:university_messenger/features/services/services_routes.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
+import 'package:university_messenger/app/theme/app_metrics.dart';
+
 class ServicesHomeScreen extends ConsumerStatefulWidget {
   const ServicesHomeScreen({super.key});
 
@@ -250,7 +252,7 @@ class StudentRequestListScreen extends ConsumerWidget {
             action: shadcn.PrimaryButton(
               onPressed:
                   onBrowseCatalog ?? () => context.push(ServiceRoutes.root),
-              leading: const AppIcon(Icons.add_rounded),
+              leading: const AppIcon(Icons.add_rounded, size: AppIconSize.md),
               child: Text(l10n.serviceNewRequest),
             ),
           );

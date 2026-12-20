@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 
 /// Style variants bundled from the SWM icon pack.
 enum SwmIconStyle {
@@ -18,7 +19,7 @@ enum SwmIconStyle {
 class SwmIcon extends StatelessWidget {
   const SwmIcon(
     this.name, {
-    this.size = 24,
+    this.size = AppIconSize.lg,
     this.color,
     this.style = SwmIconStyle.broken,
     super.key,

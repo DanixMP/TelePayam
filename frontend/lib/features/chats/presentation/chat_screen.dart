@@ -1430,7 +1430,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
         if (_historyError)
           shadcn.Alert(
             title: Text(context.l10n.genericError),
-            leading: const AppIcon(Icons.cloud_off_rounded),
+            leading: const AppIcon(
+              Icons.cloud_off_rounded,
+              size: AppIconSize.md,
+            ),
             content: shadcn.GhostButton(
               onPressed: _loadRecent,
               child: Text(context.l10n.retry),
@@ -1731,6 +1734,7 @@ class _ChatHeader extends ConsumerWidget {
               backgroundColor: Theme.of(context).colorScheme.primary,
               child: AppIcon(
                 Icons.person_rounded,
+                size: AppIconSize.md,
                 color: Theme.of(context).colorScheme.onPrimary,
               ),
             ),
@@ -1741,11 +1745,15 @@ class _ChatHeader extends ConsumerWidget {
             fallback: CircleAvatar(
               radius: 18,
               backgroundColor: Theme.of(context).colorScheme.primary,
-              child: AppIcon(switch (chat?.type) {
-                ConversationType.group => Icons.group_rounded,
-                ConversationType.channel => Icons.campaign_rounded,
-                _ => Icons.person_rounded,
-              }, color: Theme.of(context).colorScheme.onPrimary),
+              child: AppIcon(
+                switch (chat?.type) {
+                  ConversationType.group => Icons.group_rounded,
+                  ConversationType.channel => Icons.campaign_rounded,
+                  _ => Icons.person_rounded,
+                },
+                size: AppIconSize.md,
+                color: Theme.of(context).colorScheme.onPrimary,
+              ),
             ),
           );
     // Direct chats open the peer profile; groups and channels open their info
@@ -1875,7 +1883,7 @@ class _PinnedMessageBar extends StatelessWidget {
                 onPressed: onTap,
                 leading: AppIcon(
                   Icons.push_pin_rounded,
-                  size: 18,
+                  size: AppIconSize.md,
                   color: scheme.primary,
                 ),
                 title: Text(
@@ -2453,7 +2461,7 @@ class _MessageBubbleSurface extends StatelessWidget {
                         message.sequence! <= peerReadSequence
                   ? l10n.chatMessageSent
                   : l10n.chatMessageSent,
-              size: 15,
+              size: AppIconSize.xs,
               color:
                   message.sequence != null &&
                       message.sequence! <= peerReadSequence
@@ -3003,7 +3011,7 @@ class _ReadOnlyComposer extends StatelessWidget {
             children: [
               AppIcon(
                 Icons.lock_outline_rounded,
-                size: 18,
+                size: AppIconSize.sm,
                 color: scheme.onSurfaceVariant,
               ),
               Flexible(
@@ -3122,7 +3130,7 @@ class _ComposerState extends State<_Composer> {
               children: [
                 AppIcon(
                   widget.editing ? Icons.edit_rounded : Icons.reply_rounded,
-                  size: 24,
+                  size: AppIconSize.lg,
                   color: scheme.primary,
                 ),
                 const SizedBox(width: 12),
@@ -3168,6 +3176,7 @@ class _ComposerState extends State<_Composer> {
                   tooltip: l10n.cancel,
                   icon: AppIcon(
                     Icons.close_rounded,
+                    size: AppIconSize.md,
                     color: scheme.onSurfaceVariant,
                   ),
                 ),
@@ -3201,7 +3210,7 @@ class _ComposerState extends State<_Composer> {
                           onPressed: widget.onToggleEmoji,
                           icon: SwmIcon(
                             widget.emojiOpen ? 'cross' : 'emote-smile',
-                            size: 26,
+                            size: AppIconSize.lg,
                             color: scheme.onSurfaceVariant,
                           ),
                         ),
@@ -3252,7 +3261,7 @@ class _ComposerState extends State<_Composer> {
                               : widget.onAttach,
                           icon: SwmIcon(
                             'attachment',
-                            size: 26,
+                            size: AppIconSize.lg,
                             color: scheme.onSurfaceVariant,
                           ),
                         ),
@@ -3361,7 +3370,7 @@ class _SendButton extends StatelessWidget {
                         child: SwmIcon(
                           editing ? 'check' : 'send-1',
                           key: ValueKey(editing),
-                          size: 26,
+                          size: AppIconSize.lg,
                           color: scheme.onPrimary,
                         ),
                       ),
@@ -3456,7 +3465,7 @@ class _ScrollToBottomButton extends StatelessWidget {
                         height: 44,
                         child: AppIcon(
                           Icons.keyboard_arrow_down_rounded,
-                          size: 28,
+                          size: AppIconSize.lg,
                           color: scheme.onSurface,
                         ),
                       ),

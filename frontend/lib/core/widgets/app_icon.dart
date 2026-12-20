@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/core/widgets/swm_icon.dart';
 
 /// Resolves app icons to the broken-line SVG set, preserving external glyphs.
+///
+/// When [size] is omitted the ambient icon size is used, falling back to
+/// [AppIconSize.lg]. Prefer the [AppIconSize] tokens over literal sizes.
 class AppIcon extends StatelessWidget {
   const AppIcon(
     this.icon, {
@@ -33,11 +37,13 @@ class AppIcon extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final iconTheme = IconTheme.of(context);
+    final resolvedSize = size ?? iconTheme.size ?? AppIconSize.lg;
     final name = icon == null ? null : swmIconNames[icon];
     if (name == null) {
       return Icon(
         icon,
-        size: size,
+        size: resolvedSize,
         color: color,
         semanticLabel: semanticLabel,
         textDirection: textDirection,
@@ -49,10 +55,9 @@ class AppIcon extends StatelessWidget {
         applyTextScaling: applyTextScaling,
       );
     }
-    final iconTheme = IconTheme.of(context);
     final rendered = SwmIcon(
       name,
-      size: size ?? iconTheme.size ?? 24,
+      size: resolvedSize,
       color: color ?? iconTheme.color,
     );
     if (semanticLabel == null) return rendered;
@@ -233,6 +238,8 @@ final swmIconNames = <IconData, String>{
   Icons.explore_outlined: 'globe-1',
   Icons.travel_explore_rounded: 'globe-1',
   Icons.public_rounded: 'globe-1',
+  Icons.chevron_left: 'chevron-left',
+  Icons.chevron_right: 'chevron-right',
   Icons.keyboard_arrow_down_rounded: 'chevron-down',
   Icons.expand_more_rounded: 'chevron-down',
   Icons.chevron_right_rounded: 'chevron-right',

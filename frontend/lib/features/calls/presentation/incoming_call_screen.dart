@@ -11,6 +11,8 @@ import 'package:university_messenger/features/calls/presentation/call_widgets.da
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
+import 'package:university_messenger/app/theme/app_metrics.dart';
+
 class IncomingCallScreen extends ConsumerWidget {
   const IncomingCallScreen({
     this.callId,
@@ -177,7 +179,7 @@ class _IncomingAction extends StatelessWidget {
                   shape: shadcn.ButtonShape.circle,
                   density: shadcn.ButtonDensity.icon,
                 ),
-          icon: AppIcon(icon, size: 30),
+          icon: AppIcon(icon, size: AppIconSize.xl),
         ),
         const SizedBox(height: 8),
         ExcludeSemantics(

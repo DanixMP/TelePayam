@@ -152,7 +152,10 @@ class _OtpScreenState extends ConsumerState<OtpScreen> {
                         dimension: 16,
                         child: CircularProgressIndicator(strokeWidth: 2),
                       )
-                    : const AppIcon(shadcn.LucideIcons.rotateCw, size: 16),
+                    : const AppIcon(
+                        shadcn.LucideIcons.rotateCw,
+                        size: AppIconSize.sm,
+                      ),
                 label: Text(
                   _seconds == 0 ? l10n.resendCode : l10n.resendIn(_seconds),
                   textAlign: TextAlign.center,

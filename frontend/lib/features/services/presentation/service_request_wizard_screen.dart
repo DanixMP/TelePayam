@@ -542,7 +542,7 @@ class _DynamicField extends StatelessWidget {
       placeholder: field.placeholder,
       description: field.description,
       trailing: date
-          ? const AppIcon(Icons.calendar_today_outlined, size: 18)
+          ? const AppIcon(Icons.calendar_today_outlined, size: AppIconSize.md)
           : null,
       validator: validator,
       onTap: date

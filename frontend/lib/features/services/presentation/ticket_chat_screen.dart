@@ -374,7 +374,7 @@ class _TicketComposer extends StatelessWidget {
                       flipX: Directionality.of(context) == TextDirection.rtl,
                       child: const AppIcon(
                         shadcn.LucideIcons.sendHorizontal,
-                        size: 22,
+                        size: AppIconSize.lg,
                       ),
                     ),
             ),

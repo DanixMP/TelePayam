@@ -13,6 +13,8 @@ import 'package:university_messenger/features/communities/presentation/community
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
+import 'package:university_messenger/app/theme/app_metrics.dart';
+
 enum CommunityCreationKind { group, channel }
 
 class CommunityCreateScreen extends ConsumerStatefulWidget {
@@ -188,7 +190,10 @@ class _CommunityCreateScreenState extends ConsumerState<CommunityCreateScreen> {
                   role == UserRole.professor) ...[
                 const SizedBox(height: 4),
                 shadcn.Alert(
-                  leading: const AppIcon(Icons.verified_rounded),
+                  leading: const AppIcon(
+                    Icons.verified_rounded,
+                    size: AppIconSize.md,
+                  ),
                   title: Text(l10n.communityProfessorChannel),
                   content: Text(l10n.communityProfessorChannelHelp),
                 ),

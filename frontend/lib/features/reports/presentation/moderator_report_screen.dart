@@ -191,7 +191,10 @@ class _ModeratorReportScreenState extends ConsumerState<ModeratorReportScreen> {
                                   strokeWidth: 2,
                                 ),
                               )
-                            : const AppIcon(Icons.task_alt_rounded),
+                            : const AppIcon(
+                                Icons.task_alt_rounded,
+                                size: AppIconSize.md,
+                              ),
                         child: Text(
                           _resolving
                               ? l10n.reportResolvingReport
@@ -384,7 +387,10 @@ class _ClaimPanel extends StatelessWidget {
                     dimension: 20,
                     child: shadcn.CircularProgressIndicator(strokeWidth: 2),
                   )
-                : const AppIcon(Icons.assignment_ind_outlined),
+                : const AppIcon(
+                    Icons.assignment_ind_outlined,
+                    size: AppIconSize.md,
+                  ),
             child: Text(
               loading ? l10n.reportClaimingReport : l10n.reportClaimReport,
             ),
@@ -412,7 +418,11 @@ class _EvidenceHeader extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          AppIcon(Icons.policy_outlined, color: scheme.onTertiaryContainer),
+          AppIcon(
+            Icons.policy_outlined,
+            size: AppIconSize.md,
+            color: scheme.onTertiaryContainer,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(

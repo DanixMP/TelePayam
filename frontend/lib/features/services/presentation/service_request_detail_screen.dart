@@ -340,7 +340,11 @@ class _InfoLine extends StatelessWidget {
     child: Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        AppIcon(icon, size: 20, color: Theme.of(context).colorScheme.primary),
+        AppIcon(
+          icon,
+          size: AppIconSize.md,
+          color: Theme.of(context).colorScheme.primary,
+        ),
         const SizedBox(width: 10),
         Expanded(
           child: Text.rich(
@@ -395,20 +399,26 @@ class _RequestActions extends StatelessWidget {
     children: [
       shadcn.PrimaryButton(
         onPressed: acting ? null : onChat,
-        leading: const AppIcon(Icons.forum_outlined),
+        leading: const AppIcon(Icons.forum_outlined, size: AppIconSize.md),
         child: Text(context.l10n.serviceTicketChat),
       ),
       if (isStaff) ...[
         const SizedBox(height: 10),
         shadcn.OutlineButton(
           onPressed: acting || !canChangeStatus ? null : onChangeStatus,
-          leading: const AppIcon(Icons.change_circle_outlined),
+          leading: const AppIcon(
+            Icons.change_circle_outlined,
+            size: AppIconSize.md,
+          ),
           child: Text(context.l10n.serviceChangeStatus),
         ),
         const SizedBox(height: 10),
         shadcn.OutlineButton(
           onPressed: acting ? null : onAssociateResult,
-          leading: const AppIcon(Icons.upload_file_outlined),
+          leading: const AppIcon(
+            Icons.upload_file_outlined,
+            size: AppIconSize.md,
+          ),
           child: Text(
             detail.resultDocument == null
                 ? context.l10n.serviceAssociateResult
@@ -419,7 +429,7 @@ class _RequestActions extends StatelessWidget {
         const SizedBox(height: 10),
         shadcn.GhostButton(
           onPressed: acting ? null : onCancel,
-          leading: const AppIcon(Icons.cancel_outlined),
+          leading: const AppIcon(Icons.cancel_outlined, size: AppIconSize.md),
           child: Text(context.l10n.serviceCancelRequest),
         ),
       ],
@@ -532,7 +542,7 @@ class _Timeline extends StatelessWidget {
                 children: [
                   AppIcon(
                     last ? Icons.check_circle_rounded : Icons.circle_outlined,
-                    size: 20,
+                    size: AppIconSize.md,
                     color: Theme.of(context).colorScheme.primary,
                   ),
                   if (!last) const Expanded(child: shadcn.VerticalDivider()),

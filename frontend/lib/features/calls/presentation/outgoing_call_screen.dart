@@ -10,6 +10,8 @@ import 'package:university_messenger/features/calls/presentation/call_widgets.da
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
+import 'package:university_messenger/app/theme/app_metrics.dart';
+
 class OutgoingCallScreen extends ConsumerStatefulWidget {
   const OutgoingCallScreen({
     required this.conversationId,
@@ -96,7 +98,10 @@ class _OutgoingCallScreenState extends ConsumerState<OutgoingCallScreen> {
                     padding: const EdgeInsets.all(24),
                     child: shadcn.SecondaryButton(
                       onPressed: () => _close(context, controller),
-                      leading: const AppIcon(Icons.close_rounded),
+                      leading: const AppIcon(
+                        Icons.close_rounded,
+                        size: AppIconSize.md,
+                      ),
                       child: Text(l10n.close),
                     ),
                   ),

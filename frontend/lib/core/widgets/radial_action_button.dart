@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
+import 'package:university_messenger/app/theme/app_metrics.dart';
+
 class RadialActionButton extends StatelessWidget {
   const RadialActionButton({
     required this.icon,
@@ -37,7 +39,7 @@ class RadialActionButton extends StatelessWidget {
           autofocus: autofocus,
           tooltip: label,
           onPressed: onPressed,
-          icon: AppIcon(icon, size: 26),
+          icon: AppIcon(icon, size: AppIconSize.lg),
           style: IconButton.styleFrom(
             foregroundColor: destructive ? colors.error : colors.onSurface,
           ),

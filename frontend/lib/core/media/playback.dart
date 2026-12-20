@@ -12,6 +12,8 @@ import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 import 'package:video_player/video_player.dart';
 
+import 'package:university_messenger/app/theme/app_metrics.dart';
+
 class MediaPlayback extends StatefulWidget {
   const MediaPlayback({required this.loadBytes, required this.mime, super.key});
 
@@ -146,7 +148,10 @@ class _MediaPlaybackState extends State<MediaPlayback> {
                 aspectRatio: player.value.aspectRatio,
                 child: VideoPlayer(player),
               )
-            : const AppIcon(Icons.graphic_eq_rounded, size: 68),
+            : const AppIcon(
+                Icons.graphic_eq_rounded,
+                size: AppIconSize.display,
+              ),
         builder: (context, value, media) {
           if (value.hasError) return _unavailable(context);
           return Padding(

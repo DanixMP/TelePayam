@@ -57,7 +57,11 @@ class AuthStageIcon extends StatelessWidget {
         borderRadius: BorderRadius.circular(illustrated ? 22 : 15),
         border: Border.all(color: color.withValues(alpha: 0.30)),
       ),
-      child: AppIcon(icon, size: illustrated ? 32 : 24, color: color),
+      child: AppIcon(
+        icon,
+        size: illustrated ? AppIconSize.xl : AppIconSize.lg,
+        color: color,
+      ),
     );
     return ExcludeSemantics(
       child: illustrated
@@ -126,7 +130,7 @@ class AuthNotice extends StatelessWidget {
           children: [
             Padding(
               padding: const EdgeInsets.only(top: 1),
-              child: AppIcon(icon, size: 20, color: color),
+              child: AppIcon(icon, size: AppIconSize.md, color: color),
             ),
             Expanded(
               child: Column(
@@ -195,7 +199,7 @@ class AuthFootnote extends StatelessWidget {
       children: [
         Padding(
           padding: const EdgeInsets.only(top: 2),
-          child: AppIcon(icon, size: 16, color: muted),
+          child: AppIcon(icon, size: AppIconSize.sm, color: muted),
         ),
         Flexible(
           child: Text(
@@ -434,6 +438,7 @@ class AuthSelectField<T extends Object> extends StatelessWidget {
                 errorText: field.errorText,
                 suffixIcon: AppIcon(
                   Icons.expand_more_rounded,
+                  size: AppIconSize.md,
                   color: theme.colorScheme.onSurfaceVariant,
                 ),
               ),
@@ -500,7 +505,11 @@ class _OptionSheet<T extends Object> extends StatelessWidget {
                     selectedTileColor: scheme.primaryContainer,
                     title: Text(optionLabel(option)),
                     trailing: option == selected
-                        ? AppIcon(Icons.check_rounded, color: scheme.primary)
+                        ? AppIcon(
+                            Icons.check_rounded,
+                            size: AppIconSize.md,
+                            color: scheme.primary,
+                          )
                         : null,
                     onTap: () => Navigator.of(context).pop(option),
                   ),
@@ -571,7 +580,7 @@ class AuthPrimaryButton extends StatelessWidget {
                   spacing: 10,
                   children: [
                     Flexible(child: Text(label, textAlign: TextAlign.center)),
-                    if (icon != null) AppIcon(icon, size: 20),
+                    if (icon != null) AppIcon(icon, size: AppIconSize.md),
                   ],
                 ),
         ),
@@ -623,7 +632,7 @@ class AuthSecondaryButton extends StatelessWidget {
               child: CircularProgressIndicator(strokeWidth: 2),
             )
           else if (icon != null)
-            AppIcon(icon, size: 18),
+            AppIcon(icon, size: AppIconSize.md),
           Flexible(child: Text(label, textAlign: TextAlign.center)),
         ],
       ),

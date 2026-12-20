@@ -99,7 +99,7 @@ class _AsyncPrimaryButtonState extends State<AsyncPrimaryButton>
         disableTransition: MediaQuery.disableAnimationsOf(context),
         leading: null,
         trailing: !widget.isLoading && widget.icon != null
-            ? AppIcon(widget.icon, size: 20)
+            ? AppIcon(widget.icon, size: AppIconSize.md)
             : null,
         child: widget.isLoading
             ? Semantics(

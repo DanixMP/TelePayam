@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class AppActionRow extends StatelessWidget {
@@ -75,10 +76,16 @@ class AppItemRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    // Row accessories share one compact icon size; explicit sizes still win
+    // when a caller needs a deliberate exception.
+    Widget rowAccessory(Widget accessory) => IconTheme.merge(
+      data: const IconThemeData(size: AppIconSize.md),
+      child: accessory,
+    );
     return Row(
       spacing: 12,
       children: [
-        ?leading,
+        if (leading case final leading?) rowAccessory(leading),
         Expanded(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -98,7 +105,7 @@ class AppItemRow extends StatelessWidget {
             ],
           ),
         ),
-        ?trailing,
+        if (trailing case final trailing?) rowAccessory(trailing),
       ],
     );
   }

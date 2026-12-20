@@ -17,6 +17,8 @@ import 'package:university_messenger/l10n/jalali_dates.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
+import 'package:university_messenger/app/theme/app_metrics.dart';
+
 class CommunityInvitesScreen extends ConsumerStatefulWidget {
   const CommunityInvitesScreen({required this.conversationId, super.key});
 
@@ -185,7 +187,7 @@ class _CommunityInvitesScreenState
                 dimension: 18,
                 child: shadcn.CircularProgressIndicator(strokeWidth: 2),
               )
-            : const AppIcon(Icons.add_link_rounded),
+            : const AppIcon(Icons.add_link_rounded, size: AppIconSize.md),
         child: Text(context.l10n.communityCreateInvite),
       ),
     ),
@@ -370,8 +372,6 @@ String _inviteDetails(BuildContext context, CommunityInvite invite) {
       : l10n.communityInviteUsesOf(invite.uses, maxUses);
   final expiry = expiresAt == null
       ? l10n.communityNeverExpires
-      : l10n.communityInviteExpires(
-          l10n.jalaliDate(expiresAt.toLocal()),
-        );
+      : l10n.communityInviteExpires(l10n.jalaliDate(expiresAt.toLocal()));
   return '$uses\n$expiry';
 }

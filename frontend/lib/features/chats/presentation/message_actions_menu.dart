@@ -675,7 +675,7 @@ class _MenuRow extends StatelessWidget {
             children: [
               AppIcon(
                 action.icon,
-                size: 22,
+                size: AppIconSize.md,
                 color: action.destructive
                     ? scheme.error
                     : scheme.onSurfaceVariant,

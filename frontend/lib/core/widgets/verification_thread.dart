@@ -6,6 +6,8 @@ import 'package:university_messenger/core/widgets/auth_steps.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
+import 'package:university_messenger/app/theme/app_metrics.dart';
+
 /// Registration progress.
 ///
 /// [compact] renders a segmented bar on the form surface (small screens);
@@ -229,7 +231,7 @@ class _Marker extends StatelessWidget {
             : null,
       ),
       child: complete
-          ? AppIcon(Icons.check_rounded, size: 18, color: success)
+          ? AppIcon(Icons.check_rounded, size: AppIconSize.sm, color: success)
           : Text(
               number,
               style: theme.textTheme.labelMedium?.copyWith(

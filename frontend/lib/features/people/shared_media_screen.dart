@@ -106,7 +106,7 @@ class _GalleryTabs extends StatelessWidget {
                       mainAxisSize: MainAxisSize.min,
                       spacing: 2,
                       children: [
-                        AppIcon(kind.icon, size: 18),
+                        AppIcon(kind.icon, size: AppIconSize.md),
                         Text(kind.tabLabel(l10n), maxLines: 1),
                       ],
                     ),
@@ -287,7 +287,7 @@ class _GalleryTabState extends ConsumerState<_GalleryTab>
         padding: const EdgeInsets.all(12),
         child: Center(
           child: shadcn.GhostButton(
-            leading: const AppIcon(Icons.refresh),
+            leading: const AppIcon(Icons.refresh, size: AppIconSize.md),
             onPressed: () => unawaited(_start(reset: false)),
             child: Text(l10n.retry),
           ),
@@ -373,7 +373,7 @@ class _ItemMenuRegion extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             spacing: 12,
             children: [
-              const AppIcon(Icons.visibility_outlined, size: 20),
+              const AppIcon(Icons.visibility_outlined, size: AppIconSize.md),
               Text(context.l10n.goToMessage),
             ],
           ),
@@ -492,7 +492,7 @@ class _VideoCover extends StatelessWidget {
           Center(
             child: AppIcon(
               Icons.play_circle_fill_rounded,
-              size: 40,
+              size: AppIconSize.xxl,
               color: colors.onSecondaryContainer,
             ),
           ),
@@ -636,7 +636,7 @@ class _LinkRow extends StatelessWidget {
         ),
         AppIconButton(
           tooltip: l10n.copyLink,
-          icon: const AppIcon(Icons.copy_outlined, size: 20),
+          icon: const AppIcon(Icons.copy_outlined, size: AppIconSize.md),
           onPressed: () => copyToClipboard(context, url),
         ),
       ],
@@ -661,7 +661,11 @@ class _GalleryMessage extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 12,
           children: [
-            AppIcon(icon, size: 40, color: theme.colorScheme.onSurfaceVariant),
+            AppIcon(
+              icon,
+              size: AppIconSize.display,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
             Text(
               text,
               textAlign: TextAlign.center,

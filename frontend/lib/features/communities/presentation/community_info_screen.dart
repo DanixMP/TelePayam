@@ -267,7 +267,10 @@ class _CommunityInfoScreenState extends ConsumerState<CommunityInfoScreen> {
                         if (conversation.underReview) ...[
                           const SizedBox(height: 16),
                           shadcn.Alert.destructive(
-                            leading: const AppIcon(Icons.policy_rounded),
+                            leading: const AppIcon(
+                              Icons.policy_rounded,
+                              size: AppIconSize.md,
+                            ),
                             title: Text(l10n.communityUnderReview),
                             content: Text(l10n.communityUnderReviewBody),
                           ),
@@ -342,7 +345,7 @@ class _CommunityInfoScreenState extends ConsumerState<CommunityInfoScreen> {
           accountRole == UserRole.student;
       return shadcn.PrimaryButton(
         onPressed: canJoin && !_mutating ? _join : null,
-        leading: const AppIcon(Icons.login_rounded),
+        leading: const AppIcon(Icons.login_rounded, size: AppIconSize.md),
         child: Text(
           canJoin ? l10n.communityJoinAction : l10n.communityCannotJoin,
         ),
@@ -423,7 +426,7 @@ class _ActionTile extends StatelessWidget {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  AppIcon(icon, size: 24, color: color),
+                  AppIcon(icon, size: AppIconSize.lg, color: color),
                   const SizedBox(height: 6),
                   Text(
                     label,
@@ -468,7 +471,11 @@ class _InfoCard extends StatelessWidget {
                 style: TextStyle(color: theme.colorScheme.primary),
               ),
               subtitle: Text(l10n.communityLink, style: labelStyle),
-              trailing: AppIcon(Icons.copy_rounded, size: 18, color: muted),
+              trailing: AppIcon(
+                Icons.copy_rounded,
+                size: AppIconSize.md,
+                color: muted,
+              ),
               onPressed: () => copyToClipboard(context, '@$handle'),
             ),
           if (handle != null && description != null) const shadcn.Divider(),
@@ -524,7 +531,11 @@ class _CommunitySharedMedia extends ConsumerWidget {
                 children: [
                   for (final kind in kinds)
                     AppActionRow(
-                      leading: AppIcon(kind.icon, size: 22, color: muted),
+                      leading: AppIcon(
+                        kind.icon,
+                        size: AppIconSize.md,
+                        color: muted,
+                      ),
                       title: Text(kind.countLabel(l10n, data.countOf(kind))),
                       onPressed: () => Navigator.of(context).push(
                         MaterialPageRoute<void>(
@@ -699,7 +710,7 @@ class _CommunityHeader extends StatelessWidget {
                 ),
                 if (conversation.isProfessorChannel) ...[
                   const SizedBox(width: 6),
-                  const AppIcon(Icons.verified_rounded, size: 22),
+                  const AppIcon(Icons.verified_rounded, size: AppIconSize.sm),
                 ],
               ],
             ),

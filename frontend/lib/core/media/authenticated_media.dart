@@ -4,12 +4,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/core/media/media_client.dart';
 import 'package:university_messenger/core/media/media_viewer.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
-import 'package:university_messenger/l10n/localization_extensions.dart';
-import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
+import 'package:university_messenger/l10n/localization_extensions.dart';
 
 class AuthenticatedMediaTile extends ConsumerStatefulWidget {
   const AuthenticatedMediaTile({
@@ -61,7 +61,7 @@ class _AuthenticatedMediaTileState
       }
       if (snapshot.hasError) {
         return shadcn.GhostButton(
-          leading: const AppIcon(Icons.refresh),
+          leading: const AppIcon(Icons.refresh, size: AppIconSize.md),
           child: Text(l10n.retryAttachment),
           onPressed: () => setState(() => _media = null),
         );

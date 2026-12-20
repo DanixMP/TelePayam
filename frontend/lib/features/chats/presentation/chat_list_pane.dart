@@ -149,7 +149,11 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
         mainAxisSize: MainAxisSize.min,
         spacing: 12,
         children: [
-          AppIcon(icon, size: 20, color: destructive ? scheme.error : null),
+          AppIcon(
+            icon,
+            size: AppIconSize.md,
+            color: destructive ? scheme.error : null,
+          ),
           Text(
             label,
             style: destructive ? TextStyle(color: scheme.error) : null,
@@ -432,7 +436,7 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
                                   shadcn.InputLeadingFeature(
                                     AppIcon(
                                       shadcn.LucideIcons.search,
-                                      size: 20,
+                                      size: AppIconSize.md,
                                     ),
                                   ),
                                 ],
@@ -449,7 +453,7 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
                               },
                               icon: const AppIcon(
                                 shadcn.LucideIcons.x,
-                                size: 20,
+                                size: AppIconSize.lg,
                               ),
                             ),
                           ),
@@ -488,7 +492,7 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
                             onPressed: () => context.push('/home/search'),
                             icon: const AppIcon(
                               shadcn.LucideIcons.search,
-                              size: 22,
+                              size: AppIconSize.lg,
                             ),
                           ),
                         ),
@@ -512,7 +516,10 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
               ),
             if (initialization.hasError)
               shadcn.Alert(
-                leading: const AppIcon(Icons.cloud_off_rounded),
+                leading: const AppIcon(
+                  Icons.cloud_off_rounded,
+                  size: AppIconSize.md,
+                ),
                 title: Text(context.l10n.syncError),
                 content: shadcn.GhostButton(
                   onPressed: () => ref.invalidate(chatInitializationProvider),
@@ -540,7 +547,7 @@ class _ChatCategoryBar extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 2,
           children: [
-            AppIcon(category.icon, size: 18),
+            AppIcon(category.icon, size: AppIconSize.md),
             Text(category.label(labels), maxLines: 1),
           ],
         ),
@@ -588,7 +595,7 @@ class _SelectionBar extends StatelessWidget {
             child: AppIconButton(
               tooltip: l10n.close,
               onPressed: onClose,
-              icon: const AppIcon(shadcn.LucideIcons.x, size: 20),
+              icon: const AppIcon(shadcn.LucideIcons.x, size: AppIconSize.lg),
             ),
           ),
           Expanded(
@@ -619,7 +626,7 @@ class _SelectionBar extends StatelessWidget {
                     onPressed: onPin,
                     icon: AppIcon(
                       allPinned ? Icons.push_pin : Icons.push_pin_outlined,
-                      size: 22,
+                      size: AppIconSize.md,
                     ),
                   ),
                 if (canArchive)
@@ -633,7 +640,7 @@ class _SelectionBar extends StatelessWidget {
                       allArchived
                           ? Icons.unarchive_outlined
                           : Icons.archive_outlined,
-                      size: 22,
+                      size: AppIconSize.md,
                     ),
                   ),
                 if (canDelete)
@@ -643,14 +650,17 @@ class _SelectionBar extends StatelessWidget {
                     onPressed: onDelete,
                     icon: AppIcon(
                       Icons.delete_outline_rounded,
-                      size: 22,
+                      size: AppIconSize.md,
                       color: Theme.of(context).colorScheme.error,
                     ),
                   ),
                 if (canClear || canLeave)
                   PopupMenuButton<String>(
                     tooltip: l10n.chatMoreActions,
-                    icon: const AppIcon(Icons.more_vert_rounded, size: 22),
+                    icon: const AppIcon(
+                      Icons.more_vert_rounded,
+                      size: AppIconSize.md,
+                    ),
                     onSelected: (value) =>
                         value == 'leave' ? onLeave() : onClearHistory(),
                     itemBuilder: (context) => [
@@ -663,7 +673,7 @@ class _SelectionBar extends StatelessWidget {
                             children: [
                               const AppIcon(
                                 Icons.delete_sweep_outlined,
-                                size: 20,
+                                size: AppIconSize.md,
                               ),
                               Text(l10n.chatClearHistory),
                             ],
@@ -678,7 +688,7 @@ class _SelectionBar extends StatelessWidget {
                             children: [
                               AppIcon(
                                 Icons.logout_outlined,
-                                size: 20,
+                                size: AppIconSize.md,
                                 color: Theme.of(context).colorScheme.error,
                               ),
                               Text(
@@ -740,7 +750,11 @@ class _ConversationTile extends StatelessWidget {
             fallback: CircleAvatar(
               radius: 27,
               backgroundColor: _avatarColor(conversation.id, scheme),
-              child: const AppIcon(Icons.person_rounded, color: Colors.white),
+              child: const AppIcon(
+                Icons.person_rounded,
+                size: AppIconSize.lg,
+                color: Colors.white,
+              ),
             ),
           )
         : ContactAvatar(
@@ -749,11 +763,15 @@ class _ConversationTile extends StatelessWidget {
             fallback: CircleAvatar(
               radius: 27,
               backgroundColor: _avatarColor(conversation.id, scheme),
-              child: AppIcon(switch (conversation.type) {
-                ConversationType.channel => Icons.campaign_rounded,
-                ConversationType.group => Icons.group_rounded,
-                ConversationType.dm => Icons.person_rounded,
-              }, color: Colors.white),
+              child: AppIcon(
+                switch (conversation.type) {
+                  ConversationType.channel => Icons.campaign_rounded,
+                  ConversationType.group => Icons.group_rounded,
+                  ConversationType.dm => Icons.person_rounded,
+                },
+                size: AppIconSize.lg,
+                color: Colors.white,
+              ),
             ),
           );
 
@@ -790,7 +808,7 @@ class _ConversationTile extends StatelessWidget {
                       padding: const EdgeInsets.all(2),
                       child: AppIcon(
                         Icons.check_rounded,
-                        size: 14,
+                        size: AppIconSize.xs,
                         color: scheme.onPrimary,
                       ),
                     ),
@@ -812,7 +830,7 @@ class _ConversationTile extends StatelessWidget {
                 const SizedBox(width: 4),
                 AppIcon(
                   Icons.verified_rounded,
-                  size: 17,
+                  size: AppIconSize.sm,
                   color: scheme.primary,
                 ),
               ],
@@ -820,7 +838,7 @@ class _ConversationTile extends StatelessWidget {
                 const SizedBox(width: 4),
                 AppIcon(
                   Icons.archive_outlined,
-                  size: 17,
+                  size: AppIconSize.sm,
                   color: scheme.outline,
                 ),
               ],
@@ -859,7 +877,7 @@ class _ConversationTile extends StatelessWidget {
                         label: l10n.chatPinned,
                         child: AppIcon(
                           Icons.push_pin,
-                          size: 16,
+                          size: AppIconSize.sm,
                           color: scheme.onSurfaceVariant,
                         ),
                       ),
@@ -926,7 +944,11 @@ class _ArchivedRow extends StatelessWidget {
       leading: CircleAvatar(
         radius: 27,
         backgroundColor: scheme.surfaceContainerHighest,
-        child: AppIcon(Icons.archive_outlined, color: scheme.onSurfaceVariant),
+        child: AppIcon(
+          Icons.archive_outlined,
+          size: AppIconSize.lg,
+          color: scheme.onSurfaceVariant,
+        ),
       ),
       title: Text(
         l10n.chatArchivedChats,
@@ -967,7 +989,7 @@ class _ListNotice extends StatelessWidget {
           children: [
             AppIcon(
               icon,
-              size: 48,
+              size: AppIconSize.display,
               color: Theme.of(context).colorScheme.primary,
             ),
             const SizedBox(height: 16),
