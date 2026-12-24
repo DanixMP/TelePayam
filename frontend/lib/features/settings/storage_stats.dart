@@ -29,12 +29,11 @@ class StorageCategoryUsage {
 }
 
 class StorageUsage {
-  const StorageUsage({required this.categories, this.databaseFileBytes});
+  const StorageUsage({required this.categories});
 
   static const empty = StorageUsage(categories: []);
 
   final List<StorageCategoryUsage> categories;
-  final int? databaseFileBytes;
 
   int get totalBytes =>
       categories.fold(0, (total, category) => total + category.bytes);
@@ -74,7 +73,6 @@ class StorageStatsReader {
 
     await _readMedia(usage);
     await _readTextData(usage);
-    final databaseFileBytes = await _readDatabaseFileBytes();
 
     return StorageUsage(
       categories: [
@@ -85,7 +83,6 @@ class StorageStatsReader {
             count: usage[category]!.count,
           ),
       ],
-      databaseFileBytes: databaseFileBytes,
     );
   }
 
@@ -214,32 +211,10 @@ class StorageStatsReader {
       ..count += _readInt(data['item_count']);
   }
 
-  Future<int?> _readDatabaseFileBytes() async {
-    try {
-      final pageCountRows = await _database.customSelect('PRAGMA page_count').get();
-      final pageSizeRows = await _database.customSelect('PRAGMA page_size').get();
-      if (pageCountRows.isEmpty || pageSizeRows.isEmpty) return null;
-      final pages = _readFirstInt(pageCountRows.first.data);
-      final size = _readFirstInt(pageSizeRows.first.data);
-      if (pages == null || size == null) return null;
-      return pages * size;
-    } catch (_) {
-      return null;
-    }
-  }
-
   int _readInt(Object? value) {
     if (value is num) return value.toInt();
     if (value is BigInt) return value.toInt();
     return int.tryParse(value?.toString() ?? '') ?? 0;
-  }
-
-  int? _readFirstInt(Map<String, dynamic> data) {
-    if (data.isEmpty) return null;
-    final value = data.values.first;
-    if (value is num) return value.toInt();
-    if (value is BigInt) return value.toInt();
-    return int.tryParse(value?.toString() ?? '');
   }
 }
 

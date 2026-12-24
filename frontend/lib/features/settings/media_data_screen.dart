@@ -22,7 +22,6 @@ class MediaDataScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
     final usage = ref.watch(storageStatsProvider);
     return Scaffold(
       appBar: IslandAppBar(
@@ -57,20 +56,11 @@ class MediaDataScreen extends ConsumerWidget {
                   physics: const AlwaysScrollableScrollPhysics(),
                   padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
                   children: [
-                    Text(
-                      l10n.mediaAndDataDescription,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: theme.colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 16),
                     _SummaryGrid(usage: usage),
                     const SizedBox(height: 16),
                     _StorageBreakdownCard(usage: usage),
                     const SizedBox(height: 16),
                     _SavedItemsCard(usage: usage),
-                    const SizedBox(height: 16),
-                    _DatabaseInfoCard(usage: usage),
                   ],
                 ),
               ),
@@ -459,70 +449,6 @@ class _SavedItemBar extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _DatabaseInfoCard extends StatelessWidget {
-  const _DatabaseInfoCard({required this.usage});
-
-  final StorageUsage usage;
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final theme = Theme.of(context);
-    final fileBytes = usage.databaseFileBytes;
-    return shadcn.Card(
-      theme: const shadcn.CardTheme(padding: EdgeInsets.all(16)),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          if (fileBytes != null) ...[
-            Row(
-              children: [
-                const AppIcon(
-                  Icons.storage_rounded,
-                  size: AppIconSize.md,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    l10n.databaseFileSize,
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                ),
-                Text(
-                  formatStorageBytes(l10n, fileBytes),
-                  style: theme.textTheme.labelMedium,
-                ),
-              ],
-            ),
-            const SizedBox(height: 12),
-            const shadcn.Divider(),
-            const SizedBox(height: 12),
-          ],
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              AppIcon(
-                Icons.info_outline_rounded,
-                size: AppIconSize.sm,
-                color: theme.colorScheme.onSurfaceVariant,
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  l10n.storageLocalNote,
-                  style: theme.textTheme.bodySmall?.copyWith(
-                    color: theme.colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ],
-      ),
     );
   }
 }
