@@ -326,8 +326,6 @@
   "storageItemCount": "{count, plural, one{{count} item} other{{count} items}}",
   "@storageItemCount": {"placeholders": {"count": {"type": "int", "format": "decimalPattern"}}},
   "storageEmpty": "No local data is stored yet.",
-  "storageLocalNote": "Chats, messages, profile images, and media are cached in the local SQLite database on this device.",
-  "databaseFileSize": "SQLite database file",
   "mediaGigabytes": "{size} GB",
   "@mediaGigabytes": {"placeholders": {"size": {"type": "String"}}},
   "settingsSaveError": "Could not save your settings. Select an option to try again.",
