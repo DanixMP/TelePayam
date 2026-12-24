@@ -70,6 +70,7 @@ class _AttachmentsSheet extends StatefulWidget {
 
 class _AttachmentsSheetState extends State<_AttachmentsSheet> {
   static const _mediaColor = Color(0xFF9B59E8);
+  static const _musicColor = Color(0xFF2BB673);
   static const _fileColor = Color(0xFF3D9BE9);
   static const _pollColor = Color(0xFFF39C34);
 
@@ -77,7 +78,10 @@ class _AttachmentsSheetState extends State<_AttachmentsSheet> {
   bool _browsing = false;
   String? _error;
 
-  Future<void> _browse({required bool mediaOnly}) async {
+  Future<void> _browse({
+    required bool mediaOnly,
+    bool musicOnly = false,
+  }) async {
     if (_browsing) return;
     setState(() {
       _browsing = true;
@@ -104,6 +108,17 @@ class _AttachmentsSheetState extends State<_AttachmentsSheet> {
                 'com.compuserve.gif',
                 'public.mpeg-4',
                 'org.webmproject.webm',
+              ],
+            ),
+          if (musicOnly)
+            const XTypeGroup(
+              extensions: ['mp3', 'm4a', 'ogg', 'oga', 'opus'],
+              mimeTypes: ['audio/mpeg', 'audio/mp4', 'audio/ogg'],
+              uniformTypeIdentifiers: [
+                'public.mp3',
+                'public.mpeg-4-audio',
+                'public.audio',
+                'org.xiph.ogg',
               ],
             ),
         ],
@@ -144,6 +159,16 @@ class _AttachmentsSheetState extends State<_AttachmentsSheet> {
                   color: _mediaColor,
                   label: l10n.chatBrowseMedia,
                   onPressed: _browsing ? null : () => _browse(mediaOnly: true),
+                ),
+              ),
+              Flexible(
+                child: _AttachTile(
+                  icon: Icons.library_music_rounded,
+                  color: _musicColor,
+                  label: l10n.chatBrowseMusic,
+                  onPressed: _browsing
+                      ? null
+                      : () => _browse(mediaOnly: false, musicOnly: true),
                 ),
               ),
               Flexible(

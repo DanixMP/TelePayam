@@ -1428,6 +1428,9 @@ class AppLocalizationsFa extends AppLocalizations {
   String get mediaPause => 'مکث';
 
   @override
+  String get mediaClosePlayer => 'بستن پخش‌کننده';
+
+  @override
   String mediaBytes(String size) {
     return '$size بایت';
   }
@@ -1760,6 +1763,9 @@ class AppLocalizationsFa extends AppLocalizations {
 
   @override
   String get chatBrowseMedia => 'انتخاب عکس و ویدیو';
+
+  @override
+  String get chatBrowseMusic => 'انتخاب موسیقی';
 
   @override
   String get chatBrowseFiles => 'انتخاب فایل';

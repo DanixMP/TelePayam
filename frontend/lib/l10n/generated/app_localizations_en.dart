@@ -1475,6 +1475,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get mediaPause => 'Pause';
 
   @override
+  String get mediaClosePlayer => 'Close player';
+
+  @override
   String mediaBytes(String size) {
     return '$size B';
   }
@@ -1814,6 +1817,9 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get chatBrowseMedia => 'Choose photos and videos';
+
+  @override
+  String get chatBrowseMusic => 'Choose music';
 
   @override
   String get chatBrowseFiles => 'Browse files';

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/media/audio_player_ui.dart';
 import 'package:university_messenger/core/media/media_thumbnail.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
@@ -503,6 +504,10 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
               const shadcn.Divider()
             else
               _ChatCategoryBar(labels: l10n),
+            if (!searchOnly &&
+                !archivedOnly &&
+                widget.selectedConversationId == null)
+              const AudioPlayerBar(),
             if (canFindById)
               AppActionRow(
                 leading: const AppIcon(Icons.alternate_email),

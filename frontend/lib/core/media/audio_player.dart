@@ -1,0 +1,231 @@
+import 'dart:async';
+
+import 'package:flutter/foundation.dart';
+import 'package:university_messenger/core/media/media_client.dart';
+import 'package:university_messenger/core/media/playback_native.dart'
+    if (dart.library.js_interop) 'package:university_messenger/core/media/playback_web.dart';
+import 'package:university_messenger/core/media/playback_source.dart';
+import 'package:university_messenger/core/storage/media_cache.dart';
+import 'package:video_player/video_player.dart';
+
+/// Metadata for the audio item currently owned by [AudioPlayerController].
+class AudioTrack {
+  const AudioTrack({
+    required this.mediaId,
+    required this.kind,
+    required this.mime,
+    required this.size,
+    this.originalName,
+    this.duration,
+  });
+
+  factory AudioTrack.fromResource(MediaResource resource) => AudioTrack(
+    mediaId: resource.id,
+    kind: resource.isVoice ? 'voice' : 'audio',
+    mime: resource.mime,
+    size: resource.size,
+    originalName: resource.originalName,
+    duration: resource.duration,
+  );
+
+  final String mediaId;
+  final String kind;
+  final String mime;
+  final int size;
+  final String? originalName;
+  final double? duration;
+
+  bool get isVoice => kind == 'voice';
+}
+
+/// Keeps one audio track playing across routes and shell destinations.
+class AudioPlayerController extends ChangeNotifier {
+  AudioPlayerController(this._client);
+
+  final MediaClient _client;
+  AudioTrack? _track;
+  PlaybackSource? _source;
+  var _loading = false;
+  var _failed = false;
+  var _disposed = false;
+  var _run = 0;
+
+  AudioTrack? get track => _track;
+  bool get isLoading => _loading;
+  bool get hasError => _failed;
+  VideoPlayerController? get player => _source?.player;
+
+  bool isCurrent(String mediaId) => _track?.mediaId == mediaId;
+
+  Future<void> toggleResource(MediaResource resource) async {
+    if (resource.id == _track?.mediaId) {
+      if (_loading) return;
+      if (_source != null) {
+        await toggle();
+      } else {
+        await _open(AudioTrack.fromResource(resource));
+      }
+      return;
+    }
+    await _open(AudioTrack.fromResource(resource));
+  }
+
+  Future<void> toggle() async {
+    final track = _track;
+    if (track != null && _failed) {
+      await _open(track);
+      return;
+    }
+    final source = _source;
+    if (source == null) {
+      if (track != null) await _open(track);
+      return;
+    }
+    try {
+      final player = source.player;
+      if (player.value.isPlaying) {
+        await player.pause();
+      } else {
+        if (player.value.isCompleted) await player.seekTo(Duration.zero);
+        await player.play();
+      }
+    } catch (_) {
+      if (!_disposed) {
+        _failed = true;
+        notifyListeners();
+      }
+    }
+  }
+
+  Future<void> seek(Duration position) async {
+    final source = _source;
+    if (source == null) return;
+    final duration = source.player.value.duration;
+    var target = position.isNegative ? Duration.zero : position;
+    if (duration > Duration.zero && target > duration) target = duration;
+    try {
+      await source.player.seekTo(target);
+    } catch (_) {
+      // Ignore seeking errors while the source is shutting down.
+    }
+  }
+
+  Future<void> close() async {
+    if (_disposed) return;
+    _run++;
+    final source = _source;
+    _source = null;
+    _track = null;
+    _loading = false;
+    _failed = false;
+    notifyListeners();
+    if (source != null) {
+      source.player.removeListener(_onPlayerChanged);
+      await _stopAndRelease(source);
+    }
+  }
+
+  Future<void> _open(AudioTrack track) async {
+    if (_disposed) return;
+    final run = ++_run;
+    final previous = _source;
+    _source = null;
+    _track = track;
+    _loading = true;
+    _failed = false;
+    notifyListeners();
+    if (previous != null) {
+      previous.player.removeListener(_onPlayerChanged);
+      await _stopAndRelease(previous);
+      if (run != _run || _disposed) return;
+    }
+    try {
+      final bytes = await _client.download(
+        track.mediaId,
+        category: MediaCacheKinds.fromMetadata(
+          kind: track.kind,
+          mime: track.mime,
+        ),
+      );
+      if (run != _run || _disposed) return;
+      final source = await preparePlayback(bytes, track.mime);
+      if (run != _run || _disposed) {
+        await _release(source);
+        return;
+      }
+      _source = source;
+      await source.player.initialize().timeout(const Duration(seconds: 12));
+      if (!source.player.value.isInitialized) {
+        throw StateError('The platform could not open this media');
+      }
+      if (run != _run || _disposed) {
+        if (_source == source) _source = null;
+        await _release(source);
+        return;
+      }
+      source.player.addListener(_onPlayerChanged);
+      await source.player.play();
+      if (run != _run || _disposed) return;
+      _loading = false;
+      _failed = false;
+      notifyListeners();
+    } catch (_) {
+      if (run != _run || _disposed) return;
+      final source = _source;
+      _source = null;
+      if (source != null) {
+        source.player.removeListener(_onPlayerChanged);
+        unawaited(_release(source));
+      }
+      _loading = false;
+      _failed = true;
+      notifyListeners();
+    }
+  }
+
+  void _onPlayerChanged() {
+    if (_disposed) return;
+    final player = _source?.player;
+    if (player == null) return;
+    if (player.value.hasError && !_failed) {
+      _failed = true;
+      notifyListeners();
+    }
+  }
+
+  Future<void> _stopAndRelease(PlaybackSource source) async {
+    try {
+      await source.player.pause().timeout(const Duration(seconds: 2));
+    } catch (_) {
+      // The platform may fail before the player is ready.
+    }
+    await _release(source);
+  }
+
+  Future<void> _release(PlaybackSource source) async {
+    try {
+      await source.player.dispose().timeout(const Duration(seconds: 3));
+    } catch (_) {
+      // Platform creation can fail before the player is ready to dispose.
+    }
+    try {
+      await source.release();
+    } catch (_) {
+      // Some players keep their temporary file open while they shut down.
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    _run++;
+    final source = _source;
+    _source = null;
+    _track = null;
+    if (source != null) {
+      source.player.removeListener(_onPlayerChanged);
+      unawaited(_release(source));
+    }
+    super.dispose();
+  }
+}

@@ -2624,6 +2624,12 @@ abstract class AppLocalizations {
   /// **'Pause'**
   String get mediaPause;
 
+  /// No description provided for @mediaClosePlayer.
+  ///
+  /// In en, this message translates to:
+  /// **'Close player'**
+  String get mediaClosePlayer;
+
   /// No description provided for @mediaBytes.
   ///
   /// In en, this message translates to:
@@ -3187,6 +3193,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Choose photos and videos'**
   String get chatBrowseMedia;
+
+  /// No description provided for @chatBrowseMusic.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose music'**
+  String get chatBrowseMusic;
 
   /// No description provided for @chatBrowseFiles.
   ///
