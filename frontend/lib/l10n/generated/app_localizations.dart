@@ -1994,18 +1994,6 @@ abstract class AppLocalizations {
   /// **'No local data is stored yet.'**
   String get storageEmpty;
 
-  /// No description provided for @storageLocalNote.
-  ///
-  /// In en, this message translates to:
-  /// **'Chats, messages, profile images, and media are cached in the local SQLite database on this device.'**
-  String get storageLocalNote;
-
-  /// No description provided for @databaseFileSize.
-  ///
-  /// In en, this message translates to:
-  /// **'SQLite database file'**
-  String get databaseFileSize;
-
   /// No description provided for @mediaGigabytes.
   ///
   /// In en, this message translates to:

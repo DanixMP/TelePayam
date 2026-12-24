@@ -1094,13 +1094,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get storageEmpty => 'هنوز داده‌ای روی این دستگاه ذخیره نشده است.';
 
   @override
-  String get storageLocalNote =>
-      'گفتگوها، پیام‌ها، تصاویر پروفایل و رسانه‌ها در پایگاه‌دادهٔ محلی SQLite روی این دستگاه ذخیره می‌شوند.';
-
-  @override
-  String get databaseFileSize => 'پروندهٔ پایگاه‌دادهٔ SQLite';
-
-  @override
   String mediaGigabytes(String size) {
     return '$size گیگابایت';
   }

@@ -1141,13 +1141,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get storageEmpty => 'No local data is stored yet.';
 
   @override
-  String get storageLocalNote =>
-      'Chats, messages, profile images, and media are cached in the local SQLite database on this device.';
-
-  @override
-  String get databaseFileSize => 'SQLite database file';
-
-  @override
   String mediaGigabytes(String size) {
     return '$size GB';
   }
