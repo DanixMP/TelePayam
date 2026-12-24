@@ -44,7 +44,11 @@ class MediaResource {
 
   bool get isImage =>
       mime.startsWith('image/') || kind == 'image' || kind == 'gif';
-  bool get isPlayable => mime.startsWith('video/') || mime.startsWith('audio/');
+  bool get isVideo => mime.startsWith('video/') || kind == 'video';
+  bool get isVoice => kind == 'voice';
+  bool get isAudio =>
+      mime.startsWith('audio/') || kind == 'audio' || kind == 'voice';
+  bool get isPlayable => isVideo || isAudio;
 }
 
 class MediaClient {
@@ -73,7 +77,7 @@ class MediaClient {
       'webm' => 'video/webm',
       'mp3' => 'audio/mpeg',
       'm4a' => 'audio/mp4',
-      'ogg' || 'opus' => 'audio/ogg',
+      'ogg' || 'oga' || 'opus' => 'audio/ogg',
       'pdf' => 'application/pdf',
       _ => 'application/octet-stream',
     };

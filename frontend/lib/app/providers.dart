@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:university_messenger/app/settings_controller.dart';
 import 'package:university_messenger/core/config/app_config.dart';
+import 'package:university_messenger/core/media/audio_player.dart';
 import 'package:university_messenger/core/media/media_client.dart';
 import 'package:university_messenger/core/network/api_client.dart';
 import 'package:university_messenger/core/network/realtime_client.dart';
@@ -37,6 +38,12 @@ final mediaClientProvider = Provider<MediaClient>(
     MediaCache(ref.watch(appDatabaseProvider)),
   ),
 );
+
+final audioPlayerProvider = Provider<AudioPlayerController>((ref) {
+  final controller = AudioPlayerController(ref.watch(mediaClientProvider));
+  ref.onDispose(controller.dispose);
+  return controller;
+});
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
   if (AppConfig.demoMode) return DemoAuthRepository();
