@@ -1629,9 +1629,7 @@ class Conversation extends DataClass implements Insertable<Conversation> {
       archivedAt: data.archivedAt.present
           ? data.archivedAt.value
           : this.archivedAt,
-      pinnedAt: data.pinnedAt.present
-          ? data.pinnedAt.value
-          : this.pinnedAt,
+      pinnedAt: data.pinnedAt.present ? data.pinnedAt.value : this.pinnedAt,
       updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
@@ -5549,6 +5547,658 @@ class SavedGifsCompanion extends UpdateCompanion<SavedGif> {
   }
 }
 
+class $CachedMediaTable extends CachedMedia
+    with TableInfo<$CachedMediaTable, CachedMediaData> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $CachedMediaTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<String> id = GeneratedColumn<String>(
+    'id',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _kindMeta = const VerificationMeta('kind');
+  @override
+  late final GeneratedColumn<String> kind = GeneratedColumn<String>(
+    'kind',
+    aliasedName,
+    false,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+    defaultValue: const Constant('file'),
+  );
+  static const VerificationMeta _mimeMeta = const VerificationMeta('mime');
+  @override
+  late final GeneratedColumn<String> mime = GeneratedColumn<String>(
+    'mime',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _sizeMeta = const VerificationMeta('size');
+  @override
+  late final GeneratedColumn<int> size = GeneratedColumn<int>(
+    'size',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _originalNameMeta = const VerificationMeta(
+    'originalName',
+  );
+  @override
+  late final GeneratedColumn<String> originalName = GeneratedColumn<String>(
+    'original_name',
+    aliasedName,
+    true,
+    type: DriftSqlType.string,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _widthMeta = const VerificationMeta('width');
+  @override
+  late final GeneratedColumn<int> width = GeneratedColumn<int>(
+    'width',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _heightMeta = const VerificationMeta('height');
+  @override
+  late final GeneratedColumn<int> height = GeneratedColumn<int>(
+    'height',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _durationMeta = const VerificationMeta(
+    'duration',
+  );
+  @override
+  late final GeneratedColumn<double> duration = GeneratedColumn<double>(
+    'duration',
+    aliasedName,
+    true,
+    type: DriftSqlType.double,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _dataMeta = const VerificationMeta('data');
+  @override
+  late final GeneratedColumn<Uint8List> data = GeneratedColumn<Uint8List>(
+    'data',
+    aliasedName,
+    true,
+    type: DriftSqlType.blob,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _cachedAtMeta = const VerificationMeta(
+    'cachedAt',
+  );
+  @override
+  late final GeneratedColumn<int> cachedAt = GeneratedColumn<int>(
+    'cached_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  static const VerificationMeta _lastAccessedAtMeta = const VerificationMeta(
+    'lastAccessedAt',
+  );
+  @override
+  late final GeneratedColumn<int> lastAccessedAt = GeneratedColumn<int>(
+    'last_accessed_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: true,
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    kind,
+    mime,
+    size,
+    originalName,
+    width,
+    height,
+    duration,
+    data,
+    cachedAt,
+    lastAccessedAt,
+  ];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'cached_media';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<CachedMediaData> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    } else if (isInserting) {
+      context.missing(_idMeta);
+    }
+    if (data.containsKey('kind')) {
+      context.handle(
+        _kindMeta,
+        kind.isAcceptableOrUnknown(data['kind']!, _kindMeta),
+      );
+    }
+    if (data.containsKey('mime')) {
+      context.handle(
+        _mimeMeta,
+        mime.isAcceptableOrUnknown(data['mime']!, _mimeMeta),
+      );
+    }
+    if (data.containsKey('size')) {
+      context.handle(
+        _sizeMeta,
+        size.isAcceptableOrUnknown(data['size']!, _sizeMeta),
+      );
+    }
+    if (data.containsKey('original_name')) {
+      context.handle(
+        _originalNameMeta,
+        originalName.isAcceptableOrUnknown(
+          data['original_name']!,
+          _originalNameMeta,
+        ),
+      );
+    }
+    if (data.containsKey('width')) {
+      context.handle(
+        _widthMeta,
+        width.isAcceptableOrUnknown(data['width']!, _widthMeta),
+      );
+    }
+    if (data.containsKey('height')) {
+      context.handle(
+        _heightMeta,
+        height.isAcceptableOrUnknown(data['height']!, _heightMeta),
+      );
+    }
+    if (data.containsKey('duration')) {
+      context.handle(
+        _durationMeta,
+        duration.isAcceptableOrUnknown(data['duration']!, _durationMeta),
+      );
+    }
+    if (data.containsKey('data')) {
+      context.handle(
+        _dataMeta,
+        this.data.isAcceptableOrUnknown(data['data']!, _dataMeta),
+      );
+    }
+    if (data.containsKey('cached_at')) {
+      context.handle(
+        _cachedAtMeta,
+        cachedAt.isAcceptableOrUnknown(data['cached_at']!, _cachedAtMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_cachedAtMeta);
+    }
+    if (data.containsKey('last_accessed_at')) {
+      context.handle(
+        _lastAccessedAtMeta,
+        lastAccessedAt.isAcceptableOrUnknown(
+          data['last_accessed_at']!,
+          _lastAccessedAtMeta,
+        ),
+      );
+    } else if (isInserting) {
+      context.missing(_lastAccessedAtMeta);
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  CachedMediaData map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return CachedMediaData(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}id'],
+      )!,
+      kind: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}kind'],
+      )!,
+      mime: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}mime'],
+      ),
+      size: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}size'],
+      )!,
+      originalName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}original_name'],
+      ),
+      width: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}width'],
+      ),
+      height: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}height'],
+      ),
+      duration: attachedDatabase.typeMapping.read(
+        DriftSqlType.double,
+        data['${effectivePrefix}duration'],
+      ),
+      data: attachedDatabase.typeMapping.read(
+        DriftSqlType.blob,
+        data['${effectivePrefix}data'],
+      ),
+      cachedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}cached_at'],
+      )!,
+      lastAccessedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}last_accessed_at'],
+      )!,
+    );
+  }
+
+  @override
+  $CachedMediaTable createAlias(String alias) {
+    return $CachedMediaTable(attachedDatabase, alias);
+  }
+}
+
+class CachedMediaData extends DataClass implements Insertable<CachedMediaData> {
+  final String id;
+  final String kind;
+  final String? mime;
+  final int size;
+  final String? originalName;
+  final int? width;
+  final int? height;
+  final double? duration;
+  final Uint8List? data;
+  final int cachedAt;
+  final int lastAccessedAt;
+  const CachedMediaData({
+    required this.id,
+    required this.kind,
+    this.mime,
+    required this.size,
+    this.originalName,
+    this.width,
+    this.height,
+    this.duration,
+    this.data,
+    required this.cachedAt,
+    required this.lastAccessedAt,
+  });
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<String>(id);
+    map['kind'] = Variable<String>(kind);
+    if (!nullToAbsent || mime != null) {
+      map['mime'] = Variable<String>(mime);
+    }
+    map['size'] = Variable<int>(size);
+    if (!nullToAbsent || originalName != null) {
+      map['original_name'] = Variable<String>(originalName);
+    }
+    if (!nullToAbsent || width != null) {
+      map['width'] = Variable<int>(width);
+    }
+    if (!nullToAbsent || height != null) {
+      map['height'] = Variable<int>(height);
+    }
+    if (!nullToAbsent || duration != null) {
+      map['duration'] = Variable<double>(duration);
+    }
+    if (!nullToAbsent || data != null) {
+      map['data'] = Variable<Uint8List>(data);
+    }
+    map['cached_at'] = Variable<int>(cachedAt);
+    map['last_accessed_at'] = Variable<int>(lastAccessedAt);
+    return map;
+  }
+
+  CachedMediaCompanion toCompanion(bool nullToAbsent) {
+    return CachedMediaCompanion(
+      id: Value(id),
+      kind: Value(kind),
+      mime: mime == null && nullToAbsent ? const Value.absent() : Value(mime),
+      size: Value(size),
+      originalName: originalName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(originalName),
+      width: width == null && nullToAbsent
+          ? const Value.absent()
+          : Value(width),
+      height: height == null && nullToAbsent
+          ? const Value.absent()
+          : Value(height),
+      duration: duration == null && nullToAbsent
+          ? const Value.absent()
+          : Value(duration),
+      data: data == null && nullToAbsent ? const Value.absent() : Value(data),
+      cachedAt: Value(cachedAt),
+      lastAccessedAt: Value(lastAccessedAt),
+    );
+  }
+
+  factory CachedMediaData.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return CachedMediaData(
+      id: serializer.fromJson<String>(json['id']),
+      kind: serializer.fromJson<String>(json['kind']),
+      mime: serializer.fromJson<String?>(json['mime']),
+      size: serializer.fromJson<int>(json['size']),
+      originalName: serializer.fromJson<String?>(json['originalName']),
+      width: serializer.fromJson<int?>(json['width']),
+      height: serializer.fromJson<int?>(json['height']),
+      duration: serializer.fromJson<double?>(json['duration']),
+      data: serializer.fromJson<Uint8List?>(json['data']),
+      cachedAt: serializer.fromJson<int>(json['cachedAt']),
+      lastAccessedAt: serializer.fromJson<int>(json['lastAccessedAt']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<String>(id),
+      'kind': serializer.toJson<String>(kind),
+      'mime': serializer.toJson<String?>(mime),
+      'size': serializer.toJson<int>(size),
+      'originalName': serializer.toJson<String?>(originalName),
+      'width': serializer.toJson<int?>(width),
+      'height': serializer.toJson<int?>(height),
+      'duration': serializer.toJson<double?>(duration),
+      'data': serializer.toJson<Uint8List?>(data),
+      'cachedAt': serializer.toJson<int>(cachedAt),
+      'lastAccessedAt': serializer.toJson<int>(lastAccessedAt),
+    };
+  }
+
+  CachedMediaData copyWith({
+    String? id,
+    String? kind,
+    Value<String?> mime = const Value.absent(),
+    int? size,
+    Value<String?> originalName = const Value.absent(),
+    Value<int?> width = const Value.absent(),
+    Value<int?> height = const Value.absent(),
+    Value<double?> duration = const Value.absent(),
+    Value<Uint8List?> data = const Value.absent(),
+    int? cachedAt,
+    int? lastAccessedAt,
+  }) => CachedMediaData(
+    id: id ?? this.id,
+    kind: kind ?? this.kind,
+    mime: mime.present ? mime.value : this.mime,
+    size: size ?? this.size,
+    originalName: originalName.present ? originalName.value : this.originalName,
+    width: width.present ? width.value : this.width,
+    height: height.present ? height.value : this.height,
+    duration: duration.present ? duration.value : this.duration,
+    data: data.present ? data.value : this.data,
+    cachedAt: cachedAt ?? this.cachedAt,
+    lastAccessedAt: lastAccessedAt ?? this.lastAccessedAt,
+  );
+  CachedMediaData copyWithCompanion(CachedMediaCompanion data) {
+    return CachedMediaData(
+      id: data.id.present ? data.id.value : this.id,
+      kind: data.kind.present ? data.kind.value : this.kind,
+      mime: data.mime.present ? data.mime.value : this.mime,
+      size: data.size.present ? data.size.value : this.size,
+      originalName: data.originalName.present
+          ? data.originalName.value
+          : this.originalName,
+      width: data.width.present ? data.width.value : this.width,
+      height: data.height.present ? data.height.value : this.height,
+      duration: data.duration.present ? data.duration.value : this.duration,
+      data: data.data.present ? data.data.value : this.data,
+      cachedAt: data.cachedAt.present ? data.cachedAt.value : this.cachedAt,
+      lastAccessedAt: data.lastAccessedAt.present
+          ? data.lastAccessedAt.value
+          : this.lastAccessedAt,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedMediaData(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('mime: $mime, ')
+          ..write('size: $size, ')
+          ..write('originalName: $originalName, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('duration: $duration, ')
+          ..write('data: $data, ')
+          ..write('cachedAt: $cachedAt, ')
+          ..write('lastAccessedAt: $lastAccessedAt')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(
+    id,
+    kind,
+    mime,
+    size,
+    originalName,
+    width,
+    height,
+    duration,
+    $driftBlobEquality.hash(data),
+    cachedAt,
+    lastAccessedAt,
+  );
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is CachedMediaData &&
+          other.id == this.id &&
+          other.kind == this.kind &&
+          other.mime == this.mime &&
+          other.size == this.size &&
+          other.originalName == this.originalName &&
+          other.width == this.width &&
+          other.height == this.height &&
+          other.duration == this.duration &&
+          $driftBlobEquality.equals(other.data, this.data) &&
+          other.cachedAt == this.cachedAt &&
+          other.lastAccessedAt == this.lastAccessedAt);
+}
+
+class CachedMediaCompanion extends UpdateCompanion<CachedMediaData> {
+  final Value<String> id;
+  final Value<String> kind;
+  final Value<String?> mime;
+  final Value<int> size;
+  final Value<String?> originalName;
+  final Value<int?> width;
+  final Value<int?> height;
+  final Value<double?> duration;
+  final Value<Uint8List?> data;
+  final Value<int> cachedAt;
+  final Value<int> lastAccessedAt;
+  final Value<int> rowid;
+  const CachedMediaCompanion({
+    this.id = const Value.absent(),
+    this.kind = const Value.absent(),
+    this.mime = const Value.absent(),
+    this.size = const Value.absent(),
+    this.originalName = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
+    this.duration = const Value.absent(),
+    this.data = const Value.absent(),
+    this.cachedAt = const Value.absent(),
+    this.lastAccessedAt = const Value.absent(),
+    this.rowid = const Value.absent(),
+  });
+  CachedMediaCompanion.insert({
+    required String id,
+    this.kind = const Value.absent(),
+    this.mime = const Value.absent(),
+    this.size = const Value.absent(),
+    this.originalName = const Value.absent(),
+    this.width = const Value.absent(),
+    this.height = const Value.absent(),
+    this.duration = const Value.absent(),
+    this.data = const Value.absent(),
+    required int cachedAt,
+    required int lastAccessedAt,
+    this.rowid = const Value.absent(),
+  }) : id = Value(id),
+       cachedAt = Value(cachedAt),
+       lastAccessedAt = Value(lastAccessedAt);
+  static Insertable<CachedMediaData> custom({
+    Expression<String>? id,
+    Expression<String>? kind,
+    Expression<String>? mime,
+    Expression<int>? size,
+    Expression<String>? originalName,
+    Expression<int>? width,
+    Expression<int>? height,
+    Expression<double>? duration,
+    Expression<Uint8List>? data,
+    Expression<int>? cachedAt,
+    Expression<int>? lastAccessedAt,
+    Expression<int>? rowid,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (kind != null) 'kind': kind,
+      if (mime != null) 'mime': mime,
+      if (size != null) 'size': size,
+      if (originalName != null) 'original_name': originalName,
+      if (width != null) 'width': width,
+      if (height != null) 'height': height,
+      if (duration != null) 'duration': duration,
+      if (data != null) 'data': data,
+      if (cachedAt != null) 'cached_at': cachedAt,
+      if (lastAccessedAt != null) 'last_accessed_at': lastAccessedAt,
+      if (rowid != null) 'rowid': rowid,
+    });
+  }
+
+  CachedMediaCompanion copyWith({
+    Value<String>? id,
+    Value<String>? kind,
+    Value<String?>? mime,
+    Value<int>? size,
+    Value<String?>? originalName,
+    Value<int?>? width,
+    Value<int?>? height,
+    Value<double?>? duration,
+    Value<Uint8List?>? data,
+    Value<int>? cachedAt,
+    Value<int>? lastAccessedAt,
+    Value<int>? rowid,
+  }) {
+    return CachedMediaCompanion(
+      id: id ?? this.id,
+      kind: kind ?? this.kind,
+      mime: mime ?? this.mime,
+      size: size ?? this.size,
+      originalName: originalName ?? this.originalName,
+      width: width ?? this.width,
+      height: height ?? this.height,
+      duration: duration ?? this.duration,
+      data: data ?? this.data,
+      cachedAt: cachedAt ?? this.cachedAt,
+      lastAccessedAt: lastAccessedAt ?? this.lastAccessedAt,
+      rowid: rowid ?? this.rowid,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<String>(id.value);
+    }
+    if (kind.present) {
+      map['kind'] = Variable<String>(kind.value);
+    }
+    if (mime.present) {
+      map['mime'] = Variable<String>(mime.value);
+    }
+    if (size.present) {
+      map['size'] = Variable<int>(size.value);
+    }
+    if (originalName.present) {
+      map['original_name'] = Variable<String>(originalName.value);
+    }
+    if (width.present) {
+      map['width'] = Variable<int>(width.value);
+    }
+    if (height.present) {
+      map['height'] = Variable<int>(height.value);
+    }
+    if (duration.present) {
+      map['duration'] = Variable<double>(duration.value);
+    }
+    if (data.present) {
+      map['data'] = Variable<Uint8List>(data.value);
+    }
+    if (cachedAt.present) {
+      map['cached_at'] = Variable<int>(cachedAt.value);
+    }
+    if (lastAccessedAt.present) {
+      map['last_accessed_at'] = Variable<int>(lastAccessedAt.value);
+    }
+    if (rowid.present) {
+      map['rowid'] = Variable<int>(rowid.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('CachedMediaCompanion(')
+          ..write('id: $id, ')
+          ..write('kind: $kind, ')
+          ..write('mime: $mime, ')
+          ..write('size: $size, ')
+          ..write('originalName: $originalName, ')
+          ..write('width: $width, ')
+          ..write('height: $height, ')
+          ..write('duration: $duration, ')
+          ..write('data: $data, ')
+          ..write('cachedAt: $cachedAt, ')
+          ..write('lastAccessedAt: $lastAccessedAt, ')
+          ..write('rowid: $rowid')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $ServiceRequestsTable extends ServiceRequests
     with TableInfo<$ServiceRequestsTable, ServiceRequest> {
   @override
@@ -6348,6 +6998,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final $StickerPacksTable stickerPacks = $StickerPacksTable(this);
   late final $StickersTable stickers = $StickersTable(this);
   late final $SavedGifsTable savedGifs = $SavedGifsTable(this);
+  late final $CachedMediaTable cachedMedia = $CachedMediaTable(this);
   late final $ServiceRequestsTable serviceRequests = $ServiceRequestsTable(
     this,
   );
@@ -6373,6 +7024,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     stickerPacks,
     stickers,
     savedGifs,
+    cachedMedia,
     serviceRequests,
     appSettings,
     syncCursors,
@@ -7122,10 +7774,8 @@ class $$ConversationsTableAnnotationComposer
     builder: (column) => column,
   );
 
-  GeneratedColumn<int> get pinnedAt => $composableBuilder(
-    column: $table.pinnedAt,
-    builder: (column) => column,
-  );
+  GeneratedColumn<int> get pinnedAt =>
+      $composableBuilder(column: $table.pinnedAt, builder: (column) => column);
 
   GeneratedColumn<int> get updatedAt =>
       $composableBuilder(column: $table.updatedAt, builder: (column) => column);
@@ -9164,6 +9814,324 @@ typedef $$SavedGifsTableProcessedTableManager =
       SavedGif,
       PrefetchHooks Function()
     >;
+typedef $$CachedMediaTableCreateCompanionBuilder =
+    CachedMediaCompanion Function({
+      required String id,
+      Value<String> kind,
+      Value<String?> mime,
+      Value<int> size,
+      Value<String?> originalName,
+      Value<int?> width,
+      Value<int?> height,
+      Value<double?> duration,
+      Value<Uint8List?> data,
+      required int cachedAt,
+      required int lastAccessedAt,
+      Value<int> rowid,
+    });
+typedef $$CachedMediaTableUpdateCompanionBuilder =
+    CachedMediaCompanion Function({
+      Value<String> id,
+      Value<String> kind,
+      Value<String?> mime,
+      Value<int> size,
+      Value<String?> originalName,
+      Value<int?> width,
+      Value<int?> height,
+      Value<double?> duration,
+      Value<Uint8List?> data,
+      Value<int> cachedAt,
+      Value<int> lastAccessedAt,
+      Value<int> rowid,
+    });
+
+class $$CachedMediaTableFilterComposer
+    extends Composer<_$AppDatabase, $CachedMediaTable> {
+  $$CachedMediaTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get mime => $composableBuilder(
+    column: $table.mime,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get size => $composableBuilder(
+    column: $table.size,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get originalName => $composableBuilder(
+    column: $table.originalName,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get height => $composableBuilder(
+    column: $table.height,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<double> get duration => $composableBuilder(
+    column: $table.duration,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<Uint8List> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get cachedAt => $composableBuilder(
+    column: $table.cachedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get lastAccessedAt => $composableBuilder(
+    column: $table.lastAccessedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+}
+
+class $$CachedMediaTableOrderingComposer
+    extends Composer<_$AppDatabase, $CachedMediaTable> {
+  $$CachedMediaTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<String> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get kind => $composableBuilder(
+    column: $table.kind,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get mime => $composableBuilder(
+    column: $table.mime,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get size => $composableBuilder(
+    column: $table.size,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get originalName => $composableBuilder(
+    column: $table.originalName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get width => $composableBuilder(
+    column: $table.width,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get height => $composableBuilder(
+    column: $table.height,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<double> get duration => $composableBuilder(
+    column: $table.duration,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<Uint8List> get data => $composableBuilder(
+    column: $table.data,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get cachedAt => $composableBuilder(
+    column: $table.cachedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get lastAccessedAt => $composableBuilder(
+    column: $table.lastAccessedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
+}
+
+class $$CachedMediaTableAnnotationComposer
+    extends Composer<_$AppDatabase, $CachedMediaTable> {
+  $$CachedMediaTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<String> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get kind =>
+      $composableBuilder(column: $table.kind, builder: (column) => column);
+
+  GeneratedColumn<String> get mime =>
+      $composableBuilder(column: $table.mime, builder: (column) => column);
+
+  GeneratedColumn<int> get size =>
+      $composableBuilder(column: $table.size, builder: (column) => column);
+
+  GeneratedColumn<String> get originalName => $composableBuilder(
+    column: $table.originalName,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get width =>
+      $composableBuilder(column: $table.width, builder: (column) => column);
+
+  GeneratedColumn<int> get height =>
+      $composableBuilder(column: $table.height, builder: (column) => column);
+
+  GeneratedColumn<double> get duration =>
+      $composableBuilder(column: $table.duration, builder: (column) => column);
+
+  GeneratedColumn<Uint8List> get data =>
+      $composableBuilder(column: $table.data, builder: (column) => column);
+
+  GeneratedColumn<int> get cachedAt =>
+      $composableBuilder(column: $table.cachedAt, builder: (column) => column);
+
+  GeneratedColumn<int> get lastAccessedAt => $composableBuilder(
+    column: $table.lastAccessedAt,
+    builder: (column) => column,
+  );
+}
+
+class $$CachedMediaTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $CachedMediaTable,
+          CachedMediaData,
+          $$CachedMediaTableFilterComposer,
+          $$CachedMediaTableOrderingComposer,
+          $$CachedMediaTableAnnotationComposer,
+          $$CachedMediaTableCreateCompanionBuilder,
+          $$CachedMediaTableUpdateCompanionBuilder,
+          (
+            CachedMediaData,
+            BaseReferences<_$AppDatabase, $CachedMediaTable, CachedMediaData>,
+          ),
+          CachedMediaData,
+          PrefetchHooks Function()
+        > {
+  $$CachedMediaTableTableManager(_$AppDatabase db, $CachedMediaTable table)
+    : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$CachedMediaTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$CachedMediaTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$CachedMediaTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<String> id = const Value.absent(),
+                Value<String> kind = const Value.absent(),
+                Value<String?> mime = const Value.absent(),
+                Value<int> size = const Value.absent(),
+                Value<String?> originalName = const Value.absent(),
+                Value<int?> width = const Value.absent(),
+                Value<int?> height = const Value.absent(),
+                Value<double?> duration = const Value.absent(),
+                Value<Uint8List?> data = const Value.absent(),
+                Value<int> cachedAt = const Value.absent(),
+                Value<int> lastAccessedAt = const Value.absent(),
+                Value<int> rowid = const Value.absent(),
+              }) => CachedMediaCompanion(
+                id: id,
+                kind: kind,
+                mime: mime,
+                size: size,
+                originalName: originalName,
+                width: width,
+                height: height,
+                duration: duration,
+                data: data,
+                cachedAt: cachedAt,
+                lastAccessedAt: lastAccessedAt,
+                rowid: rowid,
+              ),
+          createCompanionCallback:
+              ({
+                required String id,
+                Value<String> kind = const Value.absent(),
+                Value<String?> mime = const Value.absent(),
+                Value<int> size = const Value.absent(),
+                Value<String?> originalName = const Value.absent(),
+                Value<int?> width = const Value.absent(),
+                Value<int?> height = const Value.absent(),
+                Value<double?> duration = const Value.absent(),
+                Value<Uint8List?> data = const Value.absent(),
+                required int cachedAt,
+                required int lastAccessedAt,
+                Value<int> rowid = const Value.absent(),
+              }) => CachedMediaCompanion.insert(
+                id: id,
+                kind: kind,
+                mime: mime,
+                size: size,
+                originalName: originalName,
+                width: width,
+                height: height,
+                duration: duration,
+                data: data,
+                cachedAt: cachedAt,
+                lastAccessedAt: lastAccessedAt,
+                rowid: rowid,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
+              .toList(),
+          prefetchHooksCallback: null,
+        ),
+      );
+}
+
+typedef $$CachedMediaTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $CachedMediaTable,
+      CachedMediaData,
+      $$CachedMediaTableFilterComposer,
+      $$CachedMediaTableOrderingComposer,
+      $$CachedMediaTableAnnotationComposer,
+      $$CachedMediaTableCreateCompanionBuilder,
+      $$CachedMediaTableUpdateCompanionBuilder,
+      (
+        CachedMediaData,
+        BaseReferences<_$AppDatabase, $CachedMediaTable, CachedMediaData>,
+      ),
+      CachedMediaData,
+      PrefetchHooks Function()
+    >;
 typedef $$ServiceRequestsTableCreateCompanionBuilder =
     ServiceRequestsCompanion Function({
       required String id,
@@ -9680,6 +10648,8 @@ class $AppDatabaseManager {
       $$StickersTableTableManager(_db, _db.stickers);
   $$SavedGifsTableTableManager get savedGifs =>
       $$SavedGifsTableTableManager(_db, _db.savedGifs);
+  $$CachedMediaTableTableManager get cachedMedia =>
+      $$CachedMediaTableTableManager(_db, _db.cachedMedia);
   $$ServiceRequestsTableTableManager get serviceRequests =>
       $$ServiceRequestsTableTableManager(_db, _db.serviceRequests);
   $$AppSettingsTableTableManager get appSettings =>

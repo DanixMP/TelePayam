@@ -160,6 +160,23 @@ class SavedGifs extends Table {
   Set<Column<Object>> get primaryKey => {id};
 }
 
+class CachedMedia extends Table {
+  TextColumn get id => text()();
+  TextColumn get kind => text().withDefault(const Constant('file'))();
+  TextColumn get mime => text().nullable()();
+  IntColumn get size => integer().withDefault(const Constant(0))();
+  TextColumn get originalName => text().nullable()();
+  IntColumn get width => integer().nullable()();
+  IntColumn get height => integer().nullable()();
+  RealColumn get duration => real().nullable()();
+  BlobColumn get data => blob().nullable()();
+  IntColumn get cachedAt => integer()();
+  IntColumn get lastAccessedAt => integer()();
+
+  @override
+  Set<Column<Object>> get primaryKey => {id};
+}
+
 class ServiceRequests extends Table {
   TextColumn get id => text()();
   TextColumn get serviceType => text()();
@@ -200,6 +217,7 @@ class SyncCursors extends Table {
     StickerPacks,
     Stickers,
     SavedGifs,
+    CachedMedia,
     ServiceRequests,
     AppSettings,
     SyncCursors,
@@ -209,7 +227,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openAppDatabase());
 
   @override
-  int get schemaVersion => 10;
+  int get schemaVersion => 11;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -346,6 +364,9 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from >= 2 && from < 10) {
         await migrator.addColumn(conversations, conversations.pinnedAt);
+      }
+      if (from < 11) {
+        await migrator.createTable(cachedMedia);
       }
     },
   );

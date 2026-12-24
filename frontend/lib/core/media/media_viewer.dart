@@ -8,6 +8,7 @@ import 'package:university_messenger/app/theme/app_tokens.dart';
 import 'package:university_messenger/app/theme/theme_preset.dart';
 import 'package:university_messenger/core/media/media_client.dart';
 import 'package:university_messenger/core/media/playback.dart';
+import 'package:university_messenger/core/storage/media_cache.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
@@ -23,6 +24,7 @@ Future<void> openMediaViewer(
   required String title,
   MediaResource? resource,
   Uint8List? imageBytes,
+  String? cacheCategory,
 }) {
   final reduceMotion = MediaQuery.disableAnimationsOf(context);
   return Navigator.of(context, rootNavigator: true).push<void>(
@@ -44,6 +46,7 @@ Future<void> openMediaViewer(
         mediaId: mediaId,
         resource: resource,
         imageBytes: imageBytes,
+        cacheCategory: cacheCategory,
         scale: animation.drive(
           Tween(
             begin: reduceMotion ? 1.0 : 0.92,
@@ -62,6 +65,7 @@ class _MediaViewer extends StatefulWidget {
     required this.mediaId,
     required this.resource,
     required this.imageBytes,
+    required this.cacheCategory,
     required this.scale,
   });
 
@@ -70,6 +74,7 @@ class _MediaViewer extends StatefulWidget {
   final String mediaId;
   final MediaResource? resource;
   final Uint8List? imageBytes;
+  final String? cacheCategory;
   final Animation<double> scale;
 
   @override
@@ -84,7 +89,17 @@ class _MediaViewerState extends State<_MediaViewer> {
 
   Future<Uint8List> _fetchBytes() async {
     try {
-      return widget.imageBytes ?? await widget.client.download(widget.mediaId);
+      final resource = widget.resource;
+      return widget.imageBytes ??
+          await widget.client.download(
+            widget.mediaId,
+            category: resource == null
+                ? widget.cacheCategory
+                : MediaCacheKinds.fromMetadata(
+                    kind: resource.kind,
+                    mime: resource.mime,
+                  ),
+          );
     } catch (_) {
       _download = null;
       rethrow;

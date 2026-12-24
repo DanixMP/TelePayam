@@ -12,6 +12,7 @@ import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/reports/reports.dart';
 import 'package:university_messenger/features/settings/appearance_screen.dart';
 import 'package:university_messenger/features/settings/experiments_screen.dart';
+import 'package:university_messenger/features/settings/media_data_screen.dart';
 import 'package:university_messenger/features/settings/privacy_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
@@ -117,6 +118,20 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                 ),
                 if (isActive) ...[
+                  const SizedBox(height: 12),
+                  shadcn.Card(
+                    theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
+                    child: AppActionRow(
+                      leading: const AppIcon(
+                        shadcn.LucideIcons.hardDrive,
+                        size: AppIconSize.md,
+                      ),
+                      title: Text(l10n.mediaAndData),
+                      subtitle: Text(l10n.mediaAndDataDescription),
+                      trailing: const _SettingsArrow(),
+                      onPressed: () => context.push(MediaDataScreen.path),
+                    ),
+                  ),
                   const SizedBox(height: 12),
                   shadcn.Card(
                     theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),

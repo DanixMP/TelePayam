@@ -1095,6 +1095,64 @@ class AppLocalizationsEn extends AppLocalizations {
   String get darkMode => 'Dark mode';
 
   @override
+  String get mediaAndData => 'Media and Data';
+
+  @override
+  String get mediaAndDataDescription =>
+      'See what chats, profiles, and media are stored on this phone.';
+
+  @override
+  String get totalStored => 'Total stored';
+
+  @override
+  String get storageBreakdown => 'Storage breakdown';
+
+  @override
+  String get storageSavedItems => 'Saved items';
+
+  @override
+  String get profileImages => 'Profile images';
+
+  @override
+  String get chatMessages => 'Messages';
+
+  @override
+  String get profilesData => 'Profiles';
+
+  @override
+  String get otherData => 'Other data';
+
+  @override
+  String storageItemCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$countString items',
+      one: '$countString item',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get storageEmpty => 'No local data is stored yet.';
+
+  @override
+  String get storageLocalNote =>
+      'Chats, messages, profile images, and media are cached in the local SQLite database on this device.';
+
+  @override
+  String get databaseFileSize => 'SQLite database file';
+
+  @override
+  String mediaGigabytes(String size) {
+    return '$size GB';
+  }
+
+  @override
   String get settingsSaveError =>
       'Could not save your settings. Select an option to try again.';
 

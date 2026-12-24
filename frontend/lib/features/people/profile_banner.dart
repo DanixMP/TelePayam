@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:university_messenger/core/media/media_thumbnail.dart';
+import 'package:university_messenger/core/storage/media_cache.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
@@ -63,6 +64,7 @@ class ProfileBanner extends StatelessWidget {
             (final id?, _) => MediaThumbnail(
               id,
               label: context.l10n.profileBanner,
+              cacheCategory: MediaCacheKinds.profile,
             ),
             (_, final style?) => CustomPaint(painter: _BannerBands(style)),
             _ => null,
