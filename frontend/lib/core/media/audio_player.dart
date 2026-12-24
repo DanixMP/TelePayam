@@ -71,9 +71,13 @@ class AudioPlayerController extends ChangeNotifier {
   }
 
   Future<void> toggle() async {
+    final track = _track;
+    if (track != null && _failed) {
+      await _open(track);
+      return;
+    }
     final source = _source;
     if (source == null) {
-      final track = _track;
       if (track != null) await _open(track);
       return;
     }
