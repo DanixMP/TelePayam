@@ -15,6 +15,7 @@ import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/app/theme/app_tokens.dart';
 import 'package:university_messenger/app/theme/theme_preset.dart';
 import 'package:university_messenger/core/config/app_config.dart';
+import 'package:university_messenger/core/media/audio_player_ui.dart';
 import 'package:university_messenger/core/media/authenticated_media.dart';
 import 'package:university_messenger/core/media/media_thumbnail.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
@@ -1420,6 +1421,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
               ),
           ],
         ),
+        const AudioPlayerBar(),
         if (firstPin != null)
           _PinnedMessageBar(
             message: firstPin,
