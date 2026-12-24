@@ -1928,6 +1928,90 @@ abstract class AppLocalizations {
   /// **'Dark mode'**
   String get darkMode;
 
+  /// No description provided for @mediaAndData.
+  ///
+  /// In en, this message translates to:
+  /// **'Media and Data'**
+  String get mediaAndData;
+
+  /// No description provided for @mediaAndDataDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'See what chats, profiles, and media are stored on this phone.'**
+  String get mediaAndDataDescription;
+
+  /// No description provided for @totalStored.
+  ///
+  /// In en, this message translates to:
+  /// **'Total stored'**
+  String get totalStored;
+
+  /// No description provided for @storageBreakdown.
+  ///
+  /// In en, this message translates to:
+  /// **'Storage breakdown'**
+  String get storageBreakdown;
+
+  /// No description provided for @storageSavedItems.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved items'**
+  String get storageSavedItems;
+
+  /// No description provided for @profileImages.
+  ///
+  /// In en, this message translates to:
+  /// **'Profile images'**
+  String get profileImages;
+
+  /// No description provided for @chatMessages.
+  ///
+  /// In en, this message translates to:
+  /// **'Messages'**
+  String get chatMessages;
+
+  /// No description provided for @profilesData.
+  ///
+  /// In en, this message translates to:
+  /// **'Profiles'**
+  String get profilesData;
+
+  /// No description provided for @otherData.
+  ///
+  /// In en, this message translates to:
+  /// **'Other data'**
+  String get otherData;
+
+  /// No description provided for @storageItemCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, one{{count} item} other{{count} items}}'**
+  String storageItemCount(int count);
+
+  /// No description provided for @storageEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No local data is stored yet.'**
+  String get storageEmpty;
+
+  /// No description provided for @storageLocalNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Chats, messages, profile images, and media are cached in the local SQLite database on this device.'**
+  String get storageLocalNote;
+
+  /// No description provided for @databaseFileSize.
+  ///
+  /// In en, this message translates to:
+  /// **'SQLite database file'**
+  String get databaseFileSize;
+
+  /// No description provided for @mediaGigabytes.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} GB'**
+  String mediaGigabytes(String size);
+
   /// No description provided for @settingsSaveError.
   ///
   /// In en, this message translates to:

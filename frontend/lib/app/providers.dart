@@ -7,6 +7,7 @@ import 'package:university_messenger/core/media/media_client.dart';
 import 'package:university_messenger/core/network/api_client.dart';
 import 'package:university_messenger/core/network/realtime_client.dart';
 import 'package:university_messenger/core/storage/app_database.dart';
+import 'package:university_messenger/core/storage/media_cache.dart';
 import 'package:university_messenger/core/storage/token_store.dart';
 import 'package:university_messenger/features/auth/data/account_cache.dart';
 import 'package:university_messenger/features/auth/data/api_auth_repository.dart';
@@ -31,7 +32,10 @@ final apiClientProvider = Provider<ApiClient>(
 );
 
 final mediaClientProvider = Provider<MediaClient>(
-  (ref) => MediaClient(ref.watch(apiClientProvider)),
+  (ref) => MediaClient(
+    ref.watch(apiClientProvider),
+    MediaCache(ref.watch(appDatabaseProvider)),
+  ),
 );
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {

@@ -8,6 +8,7 @@ import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/config/app_config.dart';
 import 'package:university_messenger/core/media/media_thumbnail.dart';
 import 'package:university_messenger/core/media/media_viewer.dart';
+import 'package:university_messenger/core/storage/media_cache.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/inline_error.dart';
@@ -128,7 +129,12 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
           client: ref.read(mediaClientProvider),
           mediaId: id,
           title: l10n.profilePhoto,
-          imageBytes: ref.read(mediaBytesProvider(id)).valueOrNull,
+          cacheCategory: MediaCacheKinds.profile,
+          imageBytes: ref
+              .read(
+                mediaBytesProvider((id: id, category: MediaCacheKinds.profile)),
+              )
+              .valueOrNull,
         );
       case _PhotoAction.primary:
         await _update(
@@ -705,6 +711,7 @@ class _PhotoGallery extends StatelessWidget {
                           id,
                           label: l10n.profilePhoto,
                           openInViewer: onSelect == null,
+                          cacheCategory: MediaCacheKinds.profile,
                         ),
                         if (onSelect != null)
                           Tooltip(

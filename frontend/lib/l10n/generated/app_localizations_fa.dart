@@ -1054,6 +1054,58 @@ class AppLocalizationsFa extends AppLocalizations {
   String get darkMode => 'حالت تیره';
 
   @override
+  String get mediaAndData => 'رسانه و داده‌ها';
+
+  @override
+  String get mediaAndDataDescription =>
+      'ببینید چه گفتگوها، پروفایل‌ها و رسانه‌هایی روی این گوشی ذخیره شده‌اند.';
+
+  @override
+  String get totalStored => 'مجموع ذخیره‌شده';
+
+  @override
+  String get storageBreakdown => 'تفکیک فضای ذخیره‌سازی';
+
+  @override
+  String get storageSavedItems => 'موارد ذخیره‌شده';
+
+  @override
+  String get profileImages => 'تصاویر پروفایل';
+
+  @override
+  String get chatMessages => 'پیام‌ها';
+
+  @override
+  String get profilesData => 'پروفایل‌ها';
+
+  @override
+  String get otherData => 'سایر داده‌ها';
+
+  @override
+  String storageItemCount(int count) {
+    final intl.NumberFormat countNumberFormat =
+        intl.NumberFormat.decimalPattern(localeName);
+    final String countString = countNumberFormat.format(count);
+
+    return '$countString مورد';
+  }
+
+  @override
+  String get storageEmpty => 'هنوز داده‌ای روی این دستگاه ذخیره نشده است.';
+
+  @override
+  String get storageLocalNote =>
+      'گفتگوها، پیام‌ها، تصاویر پروفایل و رسانه‌ها در پایگاه‌دادهٔ محلی SQLite روی این دستگاه ذخیره می‌شوند.';
+
+  @override
+  String get databaseFileSize => 'پروندهٔ پایگاه‌دادهٔ SQLite';
+
+  @override
+  String mediaGigabytes(String size) {
+    return '$size گیگابایت';
+  }
+
+  @override
   String get settingsSaveError =>
       'تنظیمات ذخیره نشد. برای تلاش دوباره یک گزینه انتخاب کنید.';
 

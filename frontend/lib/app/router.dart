@@ -31,6 +31,7 @@ import 'package:university_messenger/features/reports/reports.dart';
 import 'package:university_messenger/features/services/services.dart';
 import 'package:university_messenger/features/settings/appearance_screen.dart';
 import 'package:university_messenger/features/settings/experiments_screen.dart';
+import 'package:university_messenger/features/settings/media_data_screen.dart';
 import 'package:university_messenger/features/settings/privacy_screen.dart';
 import 'package:university_messenger/features/settings/settings_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
@@ -154,6 +155,10 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: PrivacyScreen.segment,
                 builder: (_, _) => const PrivacyScreen(),
+              ),
+              GoRoute(
+                path: MediaDataScreen.segment,
+                builder: (_, _) => const MediaDataScreen(),
               ),
             ],
           ),
@@ -304,7 +309,9 @@ String? _redirect(AuthState auth, String path, bool? introductionSeen) {
     case AccountStatus.banned:
       return path == '/blocked' ? null : '/blocked';
     case AccountStatus.active:
-      if (path == PrivacyScreen.path) return null;
+      if (path == PrivacyScreen.path || path == MediaDataScreen.path) {
+        return null;
+      }
       if (path == AdminScreen.path && !account.role.isAdmin) return '/home';
       if (path == '/home/find' && !account.role.canChat) return '/home';
       if (path.startsWith(ModeratorQueueScreen.path) &&

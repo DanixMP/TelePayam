@@ -5,18 +5,24 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/media/media_viewer.dart';
+import 'package:university_messenger/core/storage/media_cache.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
 import 'package:university_messenger/app/theme/app_metrics.dart';
 
-final mediaBytesProvider = FutureProvider.autoDispose.family<Uint8List, String>(
-  (ref, id) {
-    ref.watch(authControllerProvider.select((auth) => auth.state.account?.id));
-    return ref.watch(mediaClientProvider).download(id);
-  },
-);
+typedef MediaBytesRequest = ({String id, String? category});
+
+final mediaBytesProvider =
+    FutureProvider.autoDispose.family<Uint8List, MediaBytesRequest>((ref, key) {
+      ref.watch(
+        authControllerProvider.select((auth) => auth.state.account?.id),
+      );
+      return ref
+          .watch(mediaClientProvider)
+          .download(key.id, category: key.category);
+    });
 
 class MediaThumbnail extends ConsumerWidget {
   const MediaThumbnail(
@@ -24,6 +30,7 @@ class MediaThumbnail extends ConsumerWidget {
     this.fit = BoxFit.cover,
     this.label,
     this.openInViewer = false,
+    this.cacheCategory,
     this.decodeErrorIcon = Icons.broken_image_outlined,
     super.key,
   });
@@ -31,11 +38,14 @@ class MediaThumbnail extends ConsumerWidget {
   final BoxFit fit;
   final String? label;
   final bool openInViewer;
+  final String? cacheCategory;
   final IconData decodeErrorIcon;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) => ref
-      .watch(mediaBytesProvider(id))
+  Widget build(BuildContext context, WidgetRef ref) {
+    final request = (id: id, category: cacheCategory);
+    return ref
+      .watch(mediaBytesProvider(request))
       .when(
         data: (bytes) {
           final image = Image.memory(
@@ -65,6 +75,7 @@ class MediaThumbnail extends ConsumerWidget {
                     mediaId: id,
                     title: label ?? l10n.profilePhoto,
                     imageBytes: bytes,
+                    cacheCategory: cacheCategory,
                   ),
                   child: Align(
                     alignment: const Alignment(0, 0.84),
@@ -96,9 +107,10 @@ class MediaThumbnail extends ConsumerWidget {
         error: (_, _) => AppIconButton(
           tooltip: context.l10n.retryImage,
           icon: const AppIcon(Icons.refresh),
-          onPressed: () => ref.invalidate(mediaBytesProvider(id)),
+          onPressed: () => ref.invalidate(mediaBytesProvider(request)),
         ),
       );
+  }
 }
 
 class ContactAvatar extends StatelessWidget {
@@ -123,6 +135,7 @@ class ContactAvatar extends StatelessWidget {
               id!,
               label: context.l10n.profilePhoto,
               openInViewer: openInViewer,
+              cacheCategory: MediaCacheKinds.profile,
             ),
           ),
         );

@@ -5,6 +5,7 @@ import 'package:file_selector/file_selector.dart';
 import 'package:university_messenger/core/media/media_save.dart';
 import 'package:university_messenger/core/network/api_client.dart';
 import 'package:university_messenger/core/network/api_exception.dart';
+import 'package:university_messenger/core/storage/media_cache.dart';
 
 class MediaResource {
   const MediaResource({
@@ -47,9 +48,10 @@ class MediaResource {
 }
 
 class MediaClient {
-  const MediaClient(this._api);
+  const MediaClient(this._api, [this._cache]);
 
   final ApiClient _api;
+  final MediaCache? _cache;
 
   Future<MediaResource> upload(
     XFile file, {
@@ -91,19 +93,79 @@ class MediaClient {
   }
 
   Future<MediaResource> metadata(String mediaId) async {
-    final response = await _api.dio.get<Map<String, dynamic>>(
-      '/media/$mediaId/metadata',
-    );
-    return MediaResource.fromJson(response.data!);
+    try {
+      final response = await _api.dio.get<Map<String, dynamic>>(
+        '/media/$mediaId/metadata',
+      );
+      final resource = MediaResource.fromJson(response.data!);
+      await _cache?.store(
+        id: mediaId,
+        kind: MediaCacheKinds.fromMetadata(
+          kind: resource.kind,
+          mime: resource.mime,
+        ),
+        mime: resource.mime,
+        size: resource.size,
+        originalName: resource.originalName,
+        width: resource.width,
+        height: resource.height,
+        duration: resource.duration,
+      );
+      return resource;
+    } catch (_) {
+      final cached = await _cache?.read(mediaId);
+      if (cached != null) return _resourceFromEntry(cached);
+      rethrow;
+    }
   }
 
-  Future<Uint8List> download(String mediaId) async {
+  Future<Uint8List> download(String mediaId, {String? category}) async {
+    final cache = _cache;
+    if (cache != null) {
+      final cached = await cache.read(mediaId, touch: true);
+      final bytes = cached?.data;
+      if (bytes != null) return bytes;
+    }
     final response = await _api.dio.get<List<int>>(
       '/media/$mediaId',
       options: Options(responseType: ResponseType.bytes),
     );
-    return Uint8List.fromList(response.data!);
+    final bytes = Uint8List.fromList(response.data!);
+    if (cache != null) {
+      final existing = await cache.read(mediaId);
+      final mime = existing?.mime ?? MediaCacheKinds.mimeFromBytes(bytes);
+      final kind =
+          category ??
+          existing?.kind ??
+          MediaCacheKinds.fromMetadata(mime: mime);
+      await cache.store(
+        id: mediaId,
+        kind: kind,
+        mime: mime,
+        size: bytes.length,
+        data: bytes,
+      );
+    }
+    return bytes;
   }
+
+  MediaResource _resourceFromEntry(CachedMediaEntry entry) => MediaResource(
+    id: entry.id,
+    kind: switch (entry.kind) {
+      MediaCacheKinds.profile || MediaCacheKinds.image => 'image',
+      MediaCacheKinds.video => 'video',
+      MediaCacheKinds.audio => 'audio',
+      MediaCacheKinds.document => 'document',
+      _ => 'file',
+    },
+    mime: entry.mime ?? 'application/octet-stream',
+    size: entry.size,
+    status: 'ready',
+    originalName: entry.originalName,
+    width: entry.width,
+    height: entry.height,
+    duration: entry.duration,
+  );
 
   Future<String?> save(
     String mediaId, {
@@ -113,7 +175,14 @@ class MediaClient {
   }) async {
     final metadata = resource ?? await this.metadata(mediaId);
     return saveMediaBytes(
-      bytes ?? await download(mediaId),
+      bytes ??
+          await download(
+            mediaId,
+            category: MediaCacheKinds.fromMetadata(
+              kind: metadata.kind,
+              mime: metadata.mime,
+            ),
+          ),
       metadata.originalName ?? fallbackName ?? '${metadata.kind}-$mediaId',
     );
   }

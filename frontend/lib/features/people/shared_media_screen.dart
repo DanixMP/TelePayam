@@ -432,7 +432,9 @@ Future<void> _openMedia(
   title: media.originalName ?? fallbackTitle,
   resource: media,
   imageBytes: media.isImage
-      ? ref.read(mediaBytesProvider(media.id)).valueOrNull
+      ? ref
+            .read(mediaBytesProvider((id: media.id, category: null)))
+            .valueOrNull
       : null,
 );
 

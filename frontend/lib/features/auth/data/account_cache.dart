@@ -75,6 +75,7 @@ class DriftAccountCache implements AccountCache {
     await _database.delete(_database.stickers).go();
     await _database.delete(_database.stickerPacks).go();
     await _database.delete(_database.savedGifs).go();
+    await _database.delete(_database.cachedMedia).go();
     await _database.delete(_database.serviceRequests).go();
     await _database.delete(_database.syncCursors).go();
     await _database.delete(_database.cachedUsers).go();
