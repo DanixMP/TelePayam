@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/media/audio_player_ui.dart';
 import 'package:university_messenger/core/media/media_client.dart';
 import 'package:university_messenger/core/media/media_viewer.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
@@ -72,6 +73,14 @@ class _AuthenticatedMediaTileState
           resource.originalName ??
           widget.label ??
           localizedMessageType(l10n, resource.kind);
+
+      if (resource.isAudio) {
+        return AudioAttachmentCard(
+          resource: resource,
+          client: client,
+          compact: widget.compact,
+        );
+      }
 
       void open() => openMediaViewer(
         context,
