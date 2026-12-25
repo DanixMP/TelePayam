@@ -388,6 +388,12 @@ class AppLocalizationsFa extends AppLocalizations {
   String get chats => 'گفت‌وگوها';
 
   @override
+  String get connecting => 'در حال اتصال';
+
+  @override
+  String get updating => 'در حال به‌روزرسانی';
+
+  @override
   String get searchChats => 'جست‌وجوی گفت‌وگو و پیام';
 
   @override
