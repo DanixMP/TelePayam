@@ -1019,31 +1019,30 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chatBackground => 'Chat background';
 
   @override
-  String get backgroundPlain => 'Plain';
+  String get changeChatBackground => 'Change background';
 
   @override
-  String get backgroundDots => 'Dots';
+  String get chatBackgroundDescription =>
+      'Choose a wallpaper or use your own image.';
 
   @override
-  String get backgroundRipples => 'Ripples';
+  String get chooseCustomBackground => 'Choose custom background';
 
   @override
-  String get backgroundStars => 'Stars';
+  String get removeCustomBackground => 'Remove custom background';
 
   @override
-  String get backgroundWeave => 'Weave';
+  String get customBackground => 'Custom background';
 
   @override
-  String get backgroundPetals => 'Petals';
+  String get customBackgroundError =>
+      'Could not use that image. Choose a JPG, PNG or WebP image up to 25 MB and retry.';
 
   @override
-  String get backgroundHoneycomb => 'Honeycomb';
+  String get previousBackground => 'Previous background';
 
   @override
-  String get backgroundRain => 'Rain';
-
-  @override
-  String get backgroundArches => 'Arches';
+  String get nextBackground => 'Next background';
 
   @override
   String get chatPreview => 'Chat preview';

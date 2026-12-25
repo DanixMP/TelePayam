@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
@@ -8,14 +9,14 @@ import 'package:university_messenger/app/theme/app_font.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/app/theme/app_text_scaler.dart';
 import 'package:university_messenger/app/theme/app_theme.dart';
-import 'package:university_messenger/app/theme/chat_background.dart';
 import 'package:university_messenger/app/theme/custom_theme.dart';
 import 'package:university_messenger/app/theme/theme_preset.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
-import 'package:university_messenger/core/widgets/chat_backdrop.dart';
 import 'package:university_messenger/core/widgets/inline_error.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
+import 'package:university_messenger/features/settings/chat_background_screen.dart';
+import 'package:university_messenger/features/settings/chat_preview.dart';
 import 'package:university_messenger/features/settings/theme_carousel.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
@@ -71,7 +72,7 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
             percent / settings.textSizePercent,
           ),
         ),
-        child: const _ChatPreview(),
+        child: const ChatPreview(),
       ),
     );
     final textSize = _AppearanceSection(
@@ -167,34 +168,24 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
     );
     final backgrounds = _AppearanceSection(
       title: l10n.chatBackground,
-      child: _ChoiceGrid(
-        minWidth: 94,
-        children: [
-          for (final background in ChatBackground.values)
-            _AppearanceChoice(
-              selected: background == settings.chatBackground,
-              label: switch (background) {
-                ChatBackground.plain => l10n.backgroundPlain,
-                ChatBackground.dots => l10n.backgroundDots,
-                ChatBackground.ripples => l10n.backgroundRipples,
-                ChatBackground.stars => l10n.backgroundStars,
-                ChatBackground.weave => l10n.backgroundWeave,
-                ChatBackground.petals => l10n.backgroundPetals,
-                ChatBackground.honeycomb => l10n.backgroundHoneycomb,
-                ChatBackground.rain => l10n.backgroundRain,
-                ChatBackground.arches => l10n.backgroundArches,
-              },
-              onPressed: () =>
-                  _save(() => settings.setChatBackground(background)),
-              sample: ClipRRect(
-                borderRadius: BorderRadius.circular(6),
-                child: ChatBackdrop(
-                  background: background,
-                  child: const SizedBox(width: double.infinity, height: 52),
-                ),
-              ),
-            ),
-        ],
+      child: shadcn.Card(
+        theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
+        child: AppActionRow(
+          leading: const AppIcon(
+            shadcn.LucideIcons.wallpaper,
+            size: AppIconSize.md,
+          ),
+          title: Text(l10n.changeChatBackground),
+          subtitle: Text(l10n.chatBackgroundDescription),
+          trailing: AppIcon(
+            Directionality.of(context) == TextDirection.rtl
+                ? shadcn.LucideIcons.chevronLeft
+                : shadcn.LucideIcons.chevronRight,
+            size: AppIconSize.md,
+            color: theme.colorScheme.onSurfaceVariant,
+          ),
+          onPressed: () => context.push(ChatBackgroundScreen.path),
+        ),
       ),
     );
     final displayMode = _AppearanceSection(
@@ -406,58 +397,6 @@ class _AppearanceChoice extends StatelessWidget {
               ],
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _ChatPreview extends StatelessWidget {
-  const _ChatPreview();
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    Widget bubble(String message, {required bool mine}) => Align(
-      alignment: mine ? Alignment.centerRight : Alignment.centerLeft,
-      child: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-        decoration: BoxDecoration(
-          color: ChatBackdrop.bubbleColor(context, mine: mine),
-          borderRadius: BorderRadius.only(
-            topLeft: const Radius.circular(AppRadius.bubble),
-            topRight: const Radius.circular(AppRadius.bubble),
-            bottomLeft: Radius.circular(
-              mine ? AppRadius.bubble : AppRadius.bubbleTail,
-            ),
-            bottomRight: Radius.circular(
-              mine ? AppRadius.bubbleTail : AppRadius.bubble,
-            ),
-          ),
-        ),
-        child: Text(
-          message,
-          style: TextStyle(
-            color: ChatBackdrop.bubbleForeground(context, mine: mine),
-          ),
-        ),
-      ),
-    );
-    return shadcn.Card(
-      theme: const shadcn.CardTheme(
-        padding: EdgeInsets.zero,
-        clipBehavior: Clip.antiAlias,
-      ),
-      child: ChatBackdrop(
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            spacing: 16,
-            children: [
-              bubble(l10n.chatPreviewIncoming, mine: false),
-              bubble(l10n.chatPreviewOutgoing, mine: true),
-            ],
-          ),
         ),
       ),
     );

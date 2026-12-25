@@ -46,7 +46,12 @@ void main() {
     await tester.tap(find.text('Basic Purple'));
     await tester.pumpAndSettle();
     expect(await store.read(SettingsController.paletteKey), 'basicPurple');
-    await _tapText(tester, 'Stars');
+    await _tapText(tester, 'Change background');
+    final stars = find.byKey(const ValueKey('chat-background-stars'));
+    await tester.ensureVisible(stars);
+    await tester.pumpAndSettle();
+    await tester.tap(stars);
+    await tester.pumpAndSettle();
     expect(await store.read(SettingsController.chatBackgroundKey), 'stars');
   });
 
@@ -168,9 +173,6 @@ void main() {
     expect(find.text(l10n.themeBasicOrange), findsOneWidget);
     expect(find.text(l10n.themeBasicGreen), findsOneWidget);
     expect(find.text(l10n.themeBasicCyan), findsOneWidget);
-    expect(find.text(l10n.backgroundPlain), findsOneWidget);
-    expect(find.text(l10n.backgroundDots), findsOneWidget);
-    expect(find.text(l10n.backgroundRipples), findsOneWidget);
     Future<void> select(String label) async {
       final choice = find.text(label);
       await tester.ensureVisible(choice);
@@ -195,9 +197,20 @@ void main() {
     expect(await store.read(SettingsController.fontKey), 'Peyda');
     expect(preview, findsNothing);
     await select(l10n.themeBasicOrange);
-    await select(l10n.backgroundDots);
+    await select(l10n.changeChatBackground);
+    final dots = find.byKey(const ValueKey('chat-background-dots'));
+    await tester.ensureVisible(dots);
+    await tester.pumpAndSettle();
+    await tester.tap(dots);
+    await tester.pumpAndSettle();
     expect(preview, findsOneWidget);
-    await select(l10n.backgroundRipples);
+    final ripples = find.byKey(const ValueKey('chat-background-ripples'));
+    await tester.ensureVisible(ripples);
+    await tester.pumpAndSettle();
+    await tester.tap(ripples);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(AppBackButton));
+    await tester.pumpAndSettle();
     await select(l10n.darkTheme);
     expect(Theme.of(appearance).brightness, Brightness.dark);
     expect(shadcn.Theme.of(appearance).brightness, Brightness.dark);

@@ -976,31 +976,30 @@ class AppLocalizationsFa extends AppLocalizations {
   String get chatBackground => 'پس‌زمینهٔ گفتگو';
 
   @override
-  String get backgroundPlain => 'ساده';
+  String get changeChatBackground => 'تغییر پس‌زمینه';
 
   @override
-  String get backgroundDots => 'نقطه‌ای';
+  String get chatBackgroundDescription =>
+      'یک طرح انتخاب کنید یا از تصویر خودتان استفاده کنید.';
 
   @override
-  String get backgroundRipples => 'موج‌دار';
+  String get chooseCustomBackground => 'انتخاب پس‌زمینهٔ سفارشی';
 
   @override
-  String get backgroundStars => 'ستاره‌ها';
+  String get removeCustomBackground => 'حذف پس‌زمینهٔ سفارشی';
 
   @override
-  String get backgroundWeave => 'بافت';
+  String get customBackground => 'پس‌زمینهٔ سفارشی';
 
   @override
-  String get backgroundPetals => 'گلبرگ‌ها';
+  String get customBackgroundError =>
+      'استفاده از این تصویر ممکن نشد. یک تصویر JPG، PNG یا WebP تا ۲۵ مگابایت انتخاب کنید و دوباره تلاش کنید.';
 
   @override
-  String get backgroundHoneycomb => 'کندویی';
+  String get previousBackground => 'پس‌زمینهٔ قبلی';
 
   @override
-  String get backgroundRain => 'باران';
-
-  @override
-  String get backgroundArches => 'کمان‌ها';
+  String get nextBackground => 'پس‌زمینهٔ بعدی';
 
   @override
   String get chatPreview => 'پیش‌نمایش گفتگو';

@@ -512,7 +512,12 @@ void main() {
     await tester.tap(grayTones);
     await tester.pumpAndSettle();
     expect(Theme.of(tester.element(grayTones)).brightness, Brightness.dark);
-    final ripples = find.text('Ripples');
+    final changeBackground = find.text('Change background');
+    await tester.ensureVisible(changeBackground);
+    await tester.pumpAndSettle();
+    await tester.tap(changeBackground);
+    await tester.pumpAndSettle();
+    final ripples = find.byKey(const ValueKey('chat-background-ripples'));
     await tester.ensureVisible(ripples);
     await tester.pumpAndSettle();
     await tester.tap(ripples);
@@ -524,6 +529,8 @@ void main() {
     expect(graySettings.effectiveThemeMode, ThemeMode.dark);
     expect(graySettings.chatBackground, ChatBackground.ripples);
 
+    await tester.tap(find.byType(AppBackButton));
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(AppBackButton));
     await tester.pumpAndSettle();
     expect(chats, findsNothing);

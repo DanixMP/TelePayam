@@ -1784,59 +1784,53 @@ abstract class AppLocalizations {
   /// **'Chat background'**
   String get chatBackground;
 
-  /// No description provided for @backgroundPlain.
+  /// No description provided for @changeChatBackground.
   ///
   /// In en, this message translates to:
-  /// **'Plain'**
-  String get backgroundPlain;
+  /// **'Change background'**
+  String get changeChatBackground;
 
-  /// No description provided for @backgroundDots.
+  /// No description provided for @chatBackgroundDescription.
   ///
   /// In en, this message translates to:
-  /// **'Dots'**
-  String get backgroundDots;
+  /// **'Choose a wallpaper or use your own image.'**
+  String get chatBackgroundDescription;
 
-  /// No description provided for @backgroundRipples.
+  /// No description provided for @chooseCustomBackground.
   ///
   /// In en, this message translates to:
-  /// **'Ripples'**
-  String get backgroundRipples;
+  /// **'Choose custom background'**
+  String get chooseCustomBackground;
 
-  /// No description provided for @backgroundStars.
+  /// No description provided for @removeCustomBackground.
   ///
   /// In en, this message translates to:
-  /// **'Stars'**
-  String get backgroundStars;
+  /// **'Remove custom background'**
+  String get removeCustomBackground;
 
-  /// No description provided for @backgroundWeave.
+  /// No description provided for @customBackground.
   ///
   /// In en, this message translates to:
-  /// **'Weave'**
-  String get backgroundWeave;
+  /// **'Custom background'**
+  String get customBackground;
 
-  /// No description provided for @backgroundPetals.
+  /// No description provided for @customBackgroundError.
   ///
   /// In en, this message translates to:
-  /// **'Petals'**
-  String get backgroundPetals;
+  /// **'Could not use that image. Choose a JPG, PNG or WebP image up to 25 MB and retry.'**
+  String get customBackgroundError;
 
-  /// No description provided for @backgroundHoneycomb.
+  /// No description provided for @previousBackground.
   ///
   /// In en, this message translates to:
-  /// **'Honeycomb'**
-  String get backgroundHoneycomb;
+  /// **'Previous background'**
+  String get previousBackground;
 
-  /// No description provided for @backgroundRain.
+  /// No description provided for @nextBackground.
   ///
   /// In en, this message translates to:
-  /// **'Rain'**
-  String get backgroundRain;
-
-  /// No description provided for @backgroundArches.
-  ///
-  /// In en, this message translates to:
-  /// **'Arches'**
-  String get backgroundArches;
+  /// **'Next background'**
+  String get nextBackground;
 
   /// No description provided for @chatPreview.
   ///

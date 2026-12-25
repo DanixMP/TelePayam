@@ -55,25 +55,37 @@ class ChatBackdrop extends ConsumerWidget {
         theme.extension<AppTokens>()?.preset ?? ThemePreset.basicBlue;
     final pattern =
         background ?? ref.watch(settingsControllerProvider).chatBackground;
+    final customBytes = pattern == ChatBackground.custom
+        ? ref.watch(customChatBackgroundProvider).valueOrNull
+        : null;
     final telegram = preset == ThemePreset.professionalBlue;
     final base = telegram
         ? (theme.brightness == Brightness.dark
               ? _telegramDarkWallpaper
               : _telegramLightWallpaper)
         : colors.surface;
-    return ColoredBox(
-      color: base,
-      child: pattern == ChatBackground.plain
-          ? child
-          : CustomPaint(
-              painter: _ChatPattern(
-                pattern,
-                colors.primary.withValues(alpha: 0.16),
-              ),
-              isComplex: true,
-              child: child,
-            ),
-    );
+    final Widget content;
+    if (pattern == ChatBackground.custom && customBytes != null) {
+      content = DecoratedBox(
+        decoration: BoxDecoration(
+          image: DecorationImage(
+            image: MemoryImage(customBytes),
+            fit: BoxFit.cover,
+          ),
+        ),
+        child: child,
+      );
+    } else if (pattern == ChatBackground.plain ||
+        pattern == ChatBackground.custom) {
+      content = child;
+    } else {
+      content = CustomPaint(
+        painter: _ChatPattern(pattern, colors.primary.withValues(alpha: 0.16)),
+        isComplex: true,
+        child: child,
+      );
+    }
+    return ColoredBox(color: base, child: content);
   }
 }
 
@@ -90,6 +102,7 @@ class _ChatPattern extends CustomPainter {
     final ink = Paint()..color = color;
     switch (pattern) {
       case ChatBackground.plain:
+      case ChatBackground.custom:
         break;
       case ChatBackground.stars:
       case ChatBackground.weave:
