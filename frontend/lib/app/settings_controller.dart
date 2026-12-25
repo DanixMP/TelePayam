@@ -104,14 +104,7 @@ class SettingsController extends ChangeNotifier {
   AppFont get font => _font;
   ThemeMode get themeMode => _themeMode;
   ThemePreset get themePreset => _themePreset;
-  Brightness? get effectiveFixedBrightness => _themePreset == ThemePreset.custom
-      ? _customTheme?.brightness
-      : _themePreset.fixedBrightness;
-  ThemeMode get effectiveThemeMode => switch (effectiveFixedBrightness) {
-    Brightness.dark => ThemeMode.dark,
-    Brightness.light => ThemeMode.light,
-    null => themeMode,
-  };
+  ThemeMode get effectiveThemeMode => themeMode;
   ChatBackground get chatBackground => _chatBackground;
 
   /// Experimental: replaces the default navigation island with a curved bar.

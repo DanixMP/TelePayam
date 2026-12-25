@@ -23,13 +23,12 @@ class ChatBackdrop extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final preset = theme.extension<AppTokens>()?.preset ?? ThemePreset.classic;
-    switch (preset) {
-      case ThemePreset.telegramLight:
-        return mine ? _telegramLightOutgoing : _telegramLightIncoming;
-      case ThemePreset.telegramDark:
-        return mine ? _telegramDarkOutgoing : _telegramDarkIncoming;
-      case _:
-        break;
+    if (preset == ThemePreset.telegramLight ||
+        preset == ThemePreset.telegramDark) {
+      final dark = theme.brightness == Brightness.dark;
+      return dark
+          ? (mine ? _telegramDarkOutgoing : _telegramDarkIncoming)
+          : (mine ? _telegramLightOutgoing : _telegramLightIncoming);
     }
     return mine ? colors.primaryContainer : colors.surfaceContainerLow;
   }
@@ -39,13 +38,11 @@ class ChatBackdrop extends ConsumerWidget {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
     final preset = theme.extension<AppTokens>()?.preset ?? ThemePreset.classic;
-    switch (preset) {
-      case ThemePreset.telegramLight:
-        return Colors.black87;
-      case ThemePreset.telegramDark:
-        return Colors.white;
-      case _:
-        break;
+    if (preset == ThemePreset.telegramLight ||
+        preset == ThemePreset.telegramDark) {
+      return theme.brightness == Brightness.dark
+          ? Colors.white
+          : Colors.black87;
     }
     return mine ? colors.onPrimaryContainer : colors.onSurface;
   }
@@ -57,11 +54,14 @@ class ChatBackdrop extends ConsumerWidget {
     final preset = theme.extension<AppTokens>()?.preset ?? ThemePreset.classic;
     final pattern =
         background ?? ref.watch(settingsControllerProvider).chatBackground;
-    final base = switch (preset) {
-      ThemePreset.telegramLight => _telegramLightWallpaper,
-      ThemePreset.telegramDark => _telegramDarkWallpaper,
-      _ => colors.surface,
-    };
+    final telegram =
+        preset == ThemePreset.telegramLight ||
+        preset == ThemePreset.telegramDark;
+    final base = telegram
+        ? (theme.brightness == Brightness.dark
+              ? _telegramDarkWallpaper
+              : _telegramLightWallpaper)
+        : colors.surface;
     return ColoredBox(
       color: base,
       child: pattern == ChatBackground.plain

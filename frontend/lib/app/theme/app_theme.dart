@@ -40,17 +40,15 @@ class AppTheme {
     AppFont font = AppFont.vazirmatn,
   }) {
     if (preset == ThemePreset.custom) {
-      return designCustom(
-        custom ??
-            CustomThemePalette.fromScheme(
-              _paletteFor(ThemePreset.classic, brightness).toScheme(brightness),
-            ),
-        font: font,
-      );
+      final palette =
+          custom ??
+          CustomThemePalette.fromScheme(
+            _paletteFor(ThemePreset.classic, brightness).toScheme(brightness),
+          );
+      return designCustom(palette.forBrightness(brightness), font: font);
     }
-    final resolved = preset.fixedBrightness ?? brightness;
-    return _designs.putIfAbsent((preset, resolved, font), () {
-      final colors = _paletteFor(preset, resolved).toScheme(resolved);
+    return _designs.putIfAbsent((preset, brightness, font), () {
+      final colors = _paletteFor(preset, brightness).toScheme(brightness);
       return shadcn.ThemeData(
         colorScheme: colors,
         radius: _controlRadius / 12, // shadcn's medium radius uses a 12dp base.
@@ -66,20 +64,20 @@ class AppTheme {
     AppFont font = AppFont.vazirmatn,
   }) {
     if (preset == ThemePreset.custom) {
+      final palette =
+          custom ??
+          CustomThemePalette.fromScheme(
+            _paletteFor(ThemePreset.classic, brightness).toScheme(brightness),
+          );
       return materialCustom(
-        custom ??
-            CustomThemePalette.fromScheme(
-              _paletteFor(ThemePreset.classic, brightness).toScheme(brightness),
-            ),
+        palette.forBrightness(brightness),
         font: font,
       );
     }
-    final resolved = preset.fixedBrightness ?? brightness;
-    return _materialThemes.putIfAbsent((
-      preset,
-      resolved,
-      font,
-    ), () => _material(design(preset, resolved, font: font), preset));
+    return _materialThemes.putIfAbsent(
+      (preset, brightness, font),
+      () => _material(design(preset, brightness, font: font), preset),
+    );
   }
 
   static shadcn.ThemeData designCustom(
@@ -384,7 +382,8 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
         onPrimary: Color(0xFF301457),
         accent: Color(0xFF493276),
       ),
-      (ThemePreset.telegramLight, _) => const _Palette(
+      (ThemePreset.telegramLight, Brightness.light) ||
+      (ThemePreset.telegramDark, Brightness.light) => const _Palette(
         background: Color(0xFFF7FAFC),
         card: Color(0xFFFFFFFF),
         foreground: Color(0xFF112637),
@@ -392,7 +391,8 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
         primary: Color(0xFF086DAD),
         accent: Color(0xFFD8EEFF),
       ),
-      (ThemePreset.telegramDark, _) => const _Palette(
+      (ThemePreset.telegramLight, Brightness.dark) ||
+      (ThemePreset.telegramDark, Brightness.dark) => const _Palette(
         background: Color(0xFF0E1621),
         card: Color(0xFF17212B),
         foreground: Color(0xFFF1F7FE),
@@ -401,7 +401,17 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
         onPrimary: Color(0xFF0B2133),
         accent: Color(0xFF234666),
       ),
-      (ThemePreset.oledDark, _) => const _Palette(
+      (ThemePreset.oledDark, Brightness.light) ||
+      (ThemePreset.oledLight, Brightness.light) => const _Palette(
+        background: Color(0xFFFFFFFF),
+        card: Color(0xFFF5F7FB),
+        foreground: Color(0xFF10131B),
+        mutedForeground: Color(0xFF4B586D),
+        primary: Color(0xFF192031),
+        accent: Color(0xFFDCE2ED),
+      ),
+      (ThemePreset.oledDark, Brightness.dark) ||
+      (ThemePreset.oledLight, Brightness.dark) => const _Palette(
         background: Color(0xFF000000),
         card: Color(0xFF101113),
         foreground: Color(0xFFF9FCFF),
@@ -409,14 +419,6 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
         primary: Color(0xFFBDF969),
         onPrimary: Color(0xFF132000),
         accent: Color(0xFF263D12),
-      ),
-      (ThemePreset.oledLight, _) => const _Palette(
-        background: Color(0xFFFFFFFF),
-        card: Color(0xFFF5F7FB),
-        foreground: Color(0xFF10131B),
-        mutedForeground: Color(0xFF4B586D),
-        primary: Color(0xFF192031),
-        accent: Color(0xFFDCE2ED),
       ),
       (ThemePreset.grayTones, Brightness.light) => const _Palette(
         background: Color(0xFFF1F1F1),

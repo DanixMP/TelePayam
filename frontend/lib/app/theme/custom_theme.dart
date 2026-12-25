@@ -72,6 +72,27 @@ class CustomThemePalette {
   /// light or dark its background is.
   Brightness get brightness => ThemeData.estimateBrightnessForColor(background);
 
+  /// Keeps the saved exact palette for its own brightness and derives a
+  /// matching light or dark counterpart from its primary color otherwise.
+  CustomThemePalette forBrightness(Brightness target) {
+    if (brightness == target) return this;
+    final scheme = ColorScheme.fromSeed(seedColor: primary, brightness: target);
+    return CustomThemePalette(
+      primary: scheme.primary,
+      onPrimary: scheme.onPrimary,
+      accent: scheme.primaryContainer,
+      onAccent: scheme.onPrimaryContainer,
+      background: scheme.surface,
+      surface: scheme.surfaceContainerLow,
+      secondary: scheme.surfaceContainerHighest,
+      foreground: scheme.onSurface,
+      mutedForeground: scheme.onSurfaceVariant,
+      border: scheme.outlineVariant,
+      destructive: scheme.error,
+      onDestructive: scheme.onError,
+    );
+  }
+
   Color colorFor(CustomThemeColor role) => switch (role) {
     CustomThemeColor.primary => primary,
     CustomThemeColor.onPrimary => onPrimary,

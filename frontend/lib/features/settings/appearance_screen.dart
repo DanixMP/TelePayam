@@ -60,7 +60,6 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
       ThemeMode.light => Brightness.light,
       ThemeMode.dark => Brightness.dark,
     };
-    final fixedBrightness = settings.effectiveFixedBrightness;
     final percent = _sizeDraft ?? settings.textSizePercent;
     final format = NumberFormat.percentPattern(l10n.localeName);
     final preview = _AppearanceSection(
@@ -214,22 +213,14 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
                 leading: AppIcon(icon, size: AppIconSize.md),
                 title: Text(label),
                 selected: mode == settings.effectiveThemeMode,
-                onPressed: fixedBrightness != null
+                onPressed: _saving
                     ? null
                     : () => _save(() => settings.setThemeMode(mode)),
               ),
             Padding(
               padding: const EdgeInsetsDirectional.fromSTEB(12, 4, 12, 10),
               child: Text(
-                switch (settings.themePreset) {
-                  ThemePreset.telegramLight =>
-                    l10n.telegramLightModeDescription,
-                  ThemePreset.telegramDark => l10n.telegramDarkModeDescription,
-                  ThemePreset.oledDark => l10n.oledModeDescription,
-                  ThemePreset.oledLight => l10n.oledLightModeDescription,
-                  ThemePreset.custom => l10n.customThemeModeDescription,
-                  _ => l10n.systemThemeDescription,
-                },
+                l10n.systemThemeDescription,
                 style: theme.textTheme.bodySmall?.copyWith(
                   color: theme.colorScheme.onSurfaceVariant,
                 ),

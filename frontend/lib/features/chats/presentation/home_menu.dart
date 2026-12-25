@@ -21,7 +21,6 @@ import 'package:university_messenger/features/settings/appearance_screen.dart';
 import 'package:university_messenger/features/settings/settings_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
-import 'package:university_messenger/app/theme/theme_preset.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class HomeMenu extends ConsumerWidget {
@@ -469,26 +468,12 @@ class _MenuOverlayState extends ConsumerState<_MenuOverlay>
   );
 
   Widget _themeSwitch(BuildContext context) {
-    final settings = ref.watch(settingsControllerProvider);
-    final fixed = settings.effectiveFixedBrightness;
     final l10n = context.l10n;
-    final description = switch (fixed) {
-      Brightness.dark =>
-        settings.themePreset == ThemePreset.custom
-            ? l10n.customThemeModeDescription
-            : l10n.oledModeDescription,
-      Brightness.light =>
-        settings.themePreset == ThemePreset.custom
-            ? l10n.customThemeModeDescription
-            : l10n.oledLightModeDescription,
-      null => null,
-    };
     return AppSwitchRow(
       leading: const AppIcon(Icons.dark_mode_outlined, size: _panelIconSize),
       title: Text(l10n.darkMode),
-      subtitle: description == null ? null : Text(description),
       value: Theme.of(context).brightness == Brightness.dark,
-      onChanged: fixed != null || _savingTheme ? null : _changeTheme,
+      onChanged: _savingTheme ? null : _changeTheme,
     );
   }
 

@@ -2181,12 +2181,12 @@ class _DateSeparator extends StatelessWidget {
   final scheme = Theme.of(context).colorScheme;
   final preset =
       Theme.of(context).extension<AppTokens>()?.preset ?? ThemePreset.classic;
+  final dark = Theme.of(context).brightness == Brightness.dark;
   return switch (preset) {
-    ThemePreset.telegramLight => (Colors.white, const Color(0xFFF0F2F5)),
-    ThemePreset.telegramDark => (
-      const Color(0xFF17212B),
-      const Color(0xFF242F3D),
-    ),
+    ThemePreset.telegramLight || ThemePreset.telegramDark =>
+      dark
+          ? (const Color(0xFF17212B), const Color(0xFF242F3D))
+          : (Colors.white, const Color(0xFFF0F2F5)),
     _ => (scheme.surface, scheme.surfaceContainerHigh),
   };
 }
