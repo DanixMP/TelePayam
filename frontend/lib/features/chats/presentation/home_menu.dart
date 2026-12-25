@@ -391,16 +391,9 @@ class _MenuOverlayState extends ConsumerState<_MenuOverlay>
           if (!compact) ...[
             if (!_showAll)
               PositionedDirectional(
-                start: (rtl ? size.width - anchor.dx : anchor.dx) + 28,
-                top: anchor.dy - 21,
-                child: Material(
-                  borderRadius: BorderRadius.circular(AppRadius.control),
-                  color: theme.colorScheme.surface,
-                  child: const Padding(
-                    padding: EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                    child: _MenuBrand(),
-                  ),
-                ),
+                start: (rtl ? size.width - anchor.dx : anchor.dx) + 34,
+                top: anchor.dy - 20,
+                child: const _MenuBrand(),
               ),
             AnimatedBuilder(
               animation: Listenable.merge([widget.animation, _moreAnimation]),
@@ -508,17 +501,6 @@ class _MenuBrand extends StatelessWidget {
   const _MenuBrand();
 
   @override
-  Widget build(BuildContext context) => Row(
-    mainAxisSize: MainAxisSize.min,
-    spacing: 8,
-    children: [
-      const ExcludeSemantics(child: MessengerMark(size: 36)),
-      Text(
-        'Telepayam',
-        textDirection: TextDirection.ltr,
-        style: Theme.of(context).textTheme.titleMedium
-            ?.copyWith(fontWeight: FontWeight.w800),
-      ),
-    ],
-  );
+  Widget build(BuildContext context) =>
+      const ExcludeSemantics(child: MessengerMark(size: 40));
 }
