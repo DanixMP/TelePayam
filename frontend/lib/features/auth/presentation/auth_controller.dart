@@ -13,6 +13,7 @@ class AuthState {
   const AuthState({
     this.stage = AuthFlowStage.booting,
     this.isBusy = false,
+    this.isCheckingSession = false,
     this.phone,
     this.retryAfter = 0,
     this.developmentCode,
@@ -25,6 +26,7 @@ class AuthState {
 
   final AuthFlowStage stage;
   final bool isBusy;
+  final bool isCheckingSession;
   final String? phone;
   final int retryAfter;
   final String? developmentCode;
@@ -37,6 +39,7 @@ class AuthState {
   AuthState copyWith({
     AuthFlowStage? stage,
     bool? isBusy,
+    bool? isCheckingSession,
     String? phone,
     int? retryAfter,
     String? developmentCode,
@@ -53,6 +56,7 @@ class AuthState {
   }) => AuthState(
     stage: stage ?? this.stage,
     isBusy: isBusy ?? this.isBusy,
+    isCheckingSession: isCheckingSession ?? this.isCheckingSession,
     phone: phone ?? this.phone,
     retryAfter: retryAfter ?? this.retryAfter,
     developmentCode: clearDevelopmentCode
@@ -76,79 +80,139 @@ class AuthController extends ChangeNotifier {
   }) : _repository = repository,
        _tokenStore = tokenStore,
        _accountCache = accountCache {
-    unawaited(_bootstrap());
+    unawaited(_start());
   }
 
   final AuthRepository _repository;
   final TokenStore _tokenStore;
   final AccountCache _accountCache;
+  final Completer<void> _localSessionReady = Completer<void>();
   StoredTokens? _tokens;
   AuthState _state = const AuthState();
 
   AuthState get state => _state;
+
+  /// Completes once the locally cached session has been restored.
+  Future<void> get localSessionReady => _localSessionReady.future;
 
   void _setState(AuthState value) {
     _state = value;
     notifyListeners();
   }
 
-  Future<void> _bootstrap() async {
-    _setState(_state.copyWith(stage: AuthFlowStage.booting, clearError: true));
+  Future<void> _start() async {
+    await _restoreLocalSession();
+    if (!_localSessionReady.isCompleted) _localSessionReady.complete();
+    await _verifySession();
+  }
+
+  Future<void> _restoreLocalSession() async {
     try {
       _tokens = await _tokenStore.read();
-      if (_tokens == null) {
-        _setState(const AuthState(stage: AuthFlowStage.signedOut));
+    } catch (_) {
+      _tokens = null;
+    }
+    if (_tokens == null) {
+      _setState(const AuthState(stage: AuthFlowStage.signedOut));
+      return;
+    }
+    Account? cachedAccount;
+    try {
+      cachedAccount = await _accountCache.read();
+    } catch (_) {
+      cachedAccount = null;
+    }
+    if (cachedAccount == null) {
+      _setState(
+        const AuthState(
+          stage: AuthFlowStage.booting,
+          isCheckingSession: true,
+        ),
+      );
+      return;
+    }
+    _setState(
+      AuthState(
+        stage: AuthFlowStage.authenticated,
+        account: cachedAccount,
+        isCheckingSession: true,
+      ),
+    );
+  }
+
+  Future<void> _verifySession() async {
+    final tokens = _tokens;
+    if (tokens == null) {
+      _setState(const AuthState(stage: AuthFlowStage.signedOut));
+      return;
+    }
+    final hasCachedAccount =
+        _state.stage == AuthFlowStage.authenticated && _state.account != null;
+    if (hasCachedAccount) {
+      if (!_state.isCheckingSession) {
+        _setState(_state.copyWith(isCheckingSession: true));
+      }
+    } else {
+      _setState(
+        _state.copyWith(
+          stage: AuthFlowStage.booting,
+          isCheckingSession: true,
+          clearError: true,
+        ),
+      );
+    }
+    try {
+      final account = await _repository.getMe(tokens.accessToken);
+      if (!identical(_tokens, tokens)) return;
+      await _cacheAccount(account);
+      if (!identical(_tokens, tokens)) return;
+      _setState(
+        AuthState(
+          stage: AuthFlowStage.authenticated,
+          account: account,
+          lastChecked: DateTime.now(),
+        ),
+      );
+    } on ApiException catch (error) {
+      if (!identical(_tokens, tokens)) return;
+      if (error.code == 'network_error') {
+        _handleNetworkFailure(cached: hasCachedAccount);
+        return;
+      }
+      if (error.statusCode != 401 && error.code != 'invalid_access_token') {
+        _handleNetworkFailure(cached: hasCachedAccount);
         return;
       }
       try {
-        final account = await _repository.getMe(_tokens!.accessToken);
-        await _cacheAccount(account);
-        _setState(
-          AuthState(stage: AuthFlowStage.authenticated, account: account),
-        );
-      } on ApiException catch (error) {
-        if (error.code == 'network_error') {
-          final cachedAccount = await _accountCache.read();
-          _setState(
-            cachedAccount == null
-                ? const AuthState(
-                    stage: AuthFlowStage.booting,
-                    errorCode: 'network_error',
-                  )
-                : AuthState(
-                    stage: AuthFlowStage.authenticated,
-                    account: cachedAccount,
-                    errorCode: 'network_error',
-                  ),
-          );
+        final session = await _repository.refresh(tokens.refreshToken);
+        if (!identical(_tokens, tokens)) return;
+        await _acceptSession(session);
+      } on ApiException catch (refreshError) {
+        if (!identical(_tokens, tokens)) return;
+        if (refreshError.code == 'network_error') {
+          _handleNetworkFailure(cached: hasCachedAccount);
           return;
         }
-        if (error.statusCode != 401 && error.code != 'invalid_access_token') {
-          rethrow;
-        }
-        final session = await _repository.refresh(_tokens!.refreshToken);
-        await _acceptSession(session);
+        await _clearExpiredSession();
+      } catch (_) {
+        if (!identical(_tokens, tokens)) return;
+        _handleNetworkFailure(cached: hasCachedAccount);
       }
-    } on ApiException catch (error) {
-      if (error.code == 'network_error') {
-        _setState(
-          const AuthState(
-            stage: AuthFlowStage.booting,
-            errorCode: 'network_error',
-          ),
-        );
-        return;
-      }
-      await _tokenStore.clear();
-      await _accountCache.clear();
-      _tokens = null;
+    } catch (_) {
+      if (!identical(_tokens, tokens)) return;
+      _handleNetworkFailure(cached: hasCachedAccount);
+    }
+  }
+
+  void _handleNetworkFailure({required bool cached}) {
+    if (cached) {
       _setState(
-        const AuthState(
-          stage: AuthFlowStage.signedOut,
-          errorCode: 'session_expired',
+        _state.copyWith(
+          isCheckingSession: false,
+          errorCode: 'network_error',
         ),
       );
-    } catch (_) {
+    } else {
       _setState(
         const AuthState(
           stage: AuthFlowStage.booting,
@@ -158,7 +222,25 @@ class AuthController extends ChangeNotifier {
     }
   }
 
-  Future<void> retryBootstrap() => _bootstrap();
+  Future<void> _clearExpiredSession() async {
+    await _tokenStore.clear();
+    await _accountCache.clear();
+    _tokens = null;
+    _setState(
+      const AuthState(
+        stage: AuthFlowStage.signedOut,
+        errorCode: 'session_expired',
+      ),
+    );
+  }
+
+  Future<void> retryBootstrap() async {
+    if (!_localSessionReady.isCompleted) {
+      await _localSessionReady.future;
+    }
+    if (_state.isCheckingSession) return;
+    await _verifySession();
+  }
 
   Future<bool> requestOtp(String phone) async {
     _setState(_state.copyWith(isBusy: true, clearError: true));
@@ -217,6 +299,7 @@ class AuthController extends ChangeNotifier {
       _state.copyWith(
         stage: AuthFlowStage.authenticated,
         isBusy: false,
+        isCheckingSession: false,
         account: session.account,
         clearError: true,
       ),
