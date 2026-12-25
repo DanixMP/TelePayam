@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -18,6 +20,8 @@ import 'package:university_messenger/l10n/jalali_dates.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
+
+enum _InboxSyncStatus { connecting, updating, ready }
 
 enum ChatCategory {
   all(Icons.forum_outlined),
@@ -84,13 +88,53 @@ class ChatListPane extends ConsumerStatefulWidget {
 class _ChatListPaneState extends ConsumerState<ChatListPane> {
   final _searchController = TextEditingController();
   final Set<String> _selected = {};
+  Timer? _syncRetryTimer;
+  var _retryBusy = false;
 
   bool get _selecting => _selected.isNotEmpty;
 
   @override
   void dispose() {
+    _syncRetryTimer?.cancel();
     _searchController.dispose();
     super.dispose();
+  }
+
+  void _syncRetryTimerFor(bool connecting) {
+    if (!connecting) {
+      _syncRetryTimer?.cancel();
+      _syncRetryTimer = null;
+      return;
+    }
+    _syncRetryTimer ??= Timer.periodic(
+      const Duration(seconds: 3),
+      (_) => unawaited(_retrySync()),
+    );
+  }
+
+  Future<void> _retrySync() async {
+    if (!mounted || _retryBusy) return;
+    _retryBusy = true;
+    try {
+      final auth = ref.read(authControllerProvider).state;
+      if (auth.isCheckingSession) return;
+      if (auth.errorCode == 'network_error') {
+        await ref.read(authControllerProvider.notifier).retryBootstrap();
+        if (!mounted) return;
+        if (ref.read(authControllerProvider).state.errorCode ==
+            'network_error') {
+          return;
+        }
+        ref.invalidate(chatInitializationProvider);
+        return;
+      }
+      final initialization = ref.read(chatInitializationProvider);
+      if (initialization.hasError && !initialization.isLoading) {
+        ref.invalidate(chatInitializationProvider);
+      }
+    } finally {
+      _retryBusy = false;
+    }
   }
 
   void _toggleSelection(String id) {
@@ -223,6 +267,19 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
     final searchOnly = widget.searchOnly;
     final archivedOnly = widget.archivedOnly;
     final initialization = ref.watch(chatInitializationProvider);
+    final authState = ref.watch(authControllerProvider).state;
+    final connecting =
+        authState.errorCode == 'network_error' ||
+        (initialization.hasError && !initialization.isLoading);
+    final updating =
+        !connecting &&
+        (authState.isCheckingSession || initialization.isLoading);
+    final syncStatus = connecting
+        ? _InboxSyncStatus.connecting
+        : updating
+        ? _InboxSyncStatus.updating
+        : _InboxSyncStatus.ready;
+    _syncRetryTimerFor(connecting);
     final allChats =
         ref.watch(conversationsProvider).valueOrNull ??
         const <ChatConversation>[];
@@ -238,8 +295,7 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
     });
     final colors = Theme.of(context).colorScheme;
     final canFindById =
-        searchOnly &&
-        ref.watch(authControllerProvider).state.account?.role.canChat == true;
+        searchOnly && authState.account?.role.canChat == true;
 
     Widget buildList(
       AsyncValue<List<ChatConversation>> conversations, {
@@ -467,12 +523,9 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
                           ToolbarAction(child: menu),
                       ],
                       title: ToolbarTitle(
-                        child: Text(
-                          l10n.chats,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.headlineSmall
-                              ?.copyWith(fontWeight: FontWeight.w800),
+                        child: _InboxTitle(
+                          status: syncStatus,
+                          labels: l10n,
                         ),
                       ),
                       actions: [
@@ -519,7 +572,7 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
                   ).toString(),
                 ),
               ),
-            if (initialization.hasError)
+            if ((searchOnly || archivedOnly) && initialization.hasError)
               shadcn.Alert(
                 leading: const AppIcon(
                   Icons.cloud_off_rounded,
@@ -535,6 +588,42 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
           ],
         ),
       ),
+    );
+  }
+}
+
+class _InboxTitle extends StatelessWidget {
+  const _InboxTitle({required this.status, required this.labels});
+
+  final _InboxSyncStatus status;
+  final AppLocalizations labels;
+
+  @override
+  Widget build(BuildContext context) {
+    final label = switch (status) {
+      _InboxSyncStatus.connecting => labels.connecting,
+      _InboxSyncStatus.updating => labels.updating,
+      _InboxSyncStatus.ready => labels.chats,
+    };
+    final text = Text(
+      label,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: Theme.of(
+        context,
+      ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+    );
+    if (status == _InboxSyncStatus.ready) return text;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        const SizedBox.square(
+          dimension: 18,
+          child: shadcn.CircularProgressIndicator(strokeWidth: 2),
+        ),
+        const SizedBox(width: 8),
+        Flexible(child: text),
+      ],
     );
   }
 }

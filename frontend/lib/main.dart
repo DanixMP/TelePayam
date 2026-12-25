@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:university_messenger/app/app.dart';
+import 'package:university_messenger/app/providers.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -14,5 +15,12 @@ Future<void> main() async {
       systemNavigationBarColor: Colors.transparent,
     ),
   );
-  runApp(const ProviderScope(child: UniversityMessengerApp()));
+  final container = ProviderContainer();
+  await container.read(authControllerProvider.notifier).localSessionReady;
+  runApp(
+    UncontrolledProviderScope(
+      container: container,
+      child: const UniversityMessengerApp(),
+    ),
+  );
 }
