@@ -46,7 +46,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/fonts/OFL.txt
-    - assets/Logo.png
+    - assets/Logo.svg
     - assets/icons/swm/broken/
     - assets/icons/swm/curved/
     - assets/icons/swm/outline/
