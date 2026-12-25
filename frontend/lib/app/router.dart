@@ -43,8 +43,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   final router = GoRouter(
     initialLocation: '/splash',
     refreshListenable: auth,
-    redirect: (context, state) =>
-        _redirect(auth.state, state.uri.path, settings.introductionSeen),
+    redirect: (context, state) => _redirect(auth.state, state.uri.path),
     errorBuilder: (context, _) => Scaffold(
       appBar: IslandAppBar(title: Text(context.l10n.pageNotFound)),
       body: Center(
@@ -272,7 +271,7 @@ final routerProvider = Provider<GoRouter>((ref) {
   return router;
 });
 
-String? _redirect(AuthState auth, String path, bool? introductionSeen) {
+String? _redirect(AuthState auth, String path) {
   if (path == SettingsScreen.path ||
       path == AppearanceScreen.path ||
       path == ChatBackgroundScreen.path ||
@@ -283,8 +282,7 @@ String? _redirect(AuthState auth, String path, bool? introductionSeen) {
     case AuthFlowStage.booting:
       return path == '/splash' ? null : '/splash';
     case AuthFlowStage.signedOut:
-      final destination = introductionSeen == null ? '/splash' : '/phone';
-      return path == destination ? null : destination;
+      return path == '/phone' ? null : '/phone';
     case AuthFlowStage.codeRequested:
       return path == '/otp' ? null : '/otp';
     case AuthFlowStage.authenticated:
