@@ -114,6 +114,8 @@
   "profileExists": "This identity is already registered. Contact your university administrator.",
   "sessionExpired": "Your session expired. Verify your phone again.",
   "chats": "Chats",
+  "connecting": "Connecting",
+  "updating": "Updating",
   "searchChats": "Search chats and messages",
   "noChats": "No conversations yet",
   "noChatsBody": "New conversations will appear here after they are created.",
