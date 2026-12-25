@@ -22,9 +22,9 @@ class ChatBackdrop extends ConsumerWidget {
   static Color bubbleColor(BuildContext context, {required bool mine}) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final preset = theme.extension<AppTokens>()?.preset ?? ThemePreset.classic;
-    if (preset == ThemePreset.telegramLight ||
-        preset == ThemePreset.telegramDark) {
+    final preset =
+        theme.extension<AppTokens>()?.preset ?? ThemePreset.basicBlue;
+    if (preset == ThemePreset.professionalBlue) {
       final dark = theme.brightness == Brightness.dark;
       return dark
           ? (mine ? _telegramDarkOutgoing : _telegramDarkIncoming)
@@ -37,9 +37,9 @@ class ChatBackdrop extends ConsumerWidget {
   static Color bubbleForeground(BuildContext context, {required bool mine}) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final preset = theme.extension<AppTokens>()?.preset ?? ThemePreset.classic;
-    if (preset == ThemePreset.telegramLight ||
-        preset == ThemePreset.telegramDark) {
+    final preset =
+        theme.extension<AppTokens>()?.preset ?? ThemePreset.basicBlue;
+    if (preset == ThemePreset.professionalBlue) {
       return theme.brightness == Brightness.dark
           ? Colors.white
           : Colors.black87;
@@ -51,12 +51,11 @@ class ChatBackdrop extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final preset = theme.extension<AppTokens>()?.preset ?? ThemePreset.classic;
+    final preset =
+        theme.extension<AppTokens>()?.preset ?? ThemePreset.basicBlue;
     final pattern =
         background ?? ref.watch(settingsControllerProvider).chatBackground;
-    final telegram =
-        preset == ThemePreset.telegramLight ||
-        preset == ThemePreset.telegramDark;
+    final telegram = preset == ThemePreset.professionalBlue;
     final base = telegram
         ? (theme.brightness == Brightness.dark
               ? _telegramDarkWallpaper

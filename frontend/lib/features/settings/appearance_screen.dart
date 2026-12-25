@@ -298,17 +298,15 @@ class _AppearanceScreenState extends ConsumerState<AppearanceScreen> {
 
 String themePresetLabel(AppLocalizations l10n, ThemePreset preset) =>
     switch (preset) {
-      ThemePreset.classic => l10n.themeClassic,
-      ThemePreset.iris => l10n.themeIris,
-      ThemePreset.telegramLight => l10n.themeTelegramLight,
-      ThemePreset.telegramDark => l10n.themeTelegramDark,
-      ThemePreset.oledDark => l10n.themeOledDark,
-      ThemePreset.oledLight => l10n.themeOledLight,
-      ThemePreset.grayTones => l10n.themeGrayTones,
-      ThemePreset.crimsonRose => l10n.themeCrimsonRose,
-      ThemePreset.autumn => l10n.themeAutumn,
-      ThemePreset.spring => l10n.themeSpring,
-      ThemePreset.summer => l10n.themeSummer,
+      ThemePreset.basicBlue => l10n.themeBasicBlue,
+      ThemePreset.basicPurple => l10n.themeBasicPurple,
+      ThemePreset.basicGray => l10n.themeBasicGray,
+      ThemePreset.basicRose => l10n.themeBasicRose,
+      ThemePreset.basicOrange => l10n.themeBasicOrange,
+      ThemePreset.basicGreen => l10n.themeBasicGreen,
+      ThemePreset.basicCyan => l10n.themeBasicCyan,
+      ThemePreset.professionalBlue => l10n.themeProfessionalBlue,
+      ThemePreset.professionalBlack => l10n.themeProfessionalBlack,
       ThemePreset.custom => l10n.themeCustom,
     };
 

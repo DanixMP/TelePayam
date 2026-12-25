@@ -44,7 +44,7 @@ void main() {
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             builder: (context, child) => shadcn.ShadcnLayer(
-              theme: AppTheme.design(ThemePreset.classic, Brightness.light),
+              theme: AppTheme.design(ThemePreset.basicBlue, Brightness.light),
               child: child!,
             ),
             home: const Scaffold(
@@ -145,7 +145,7 @@ void main() {
             supportedLocales: AppLocalizations.supportedLocales,
             localizationsDelegates: AppLocalizations.localizationsDelegates,
             builder: (context, child) => shadcn.ShadcnLayer(
-              theme: AppTheme.design(ThemePreset.classic, Brightness.dark),
+              theme: AppTheme.design(ThemePreset.basicBlue, Brightness.dark),
               child: child!,
             ),
             home: Scaffold(
@@ -229,7 +229,7 @@ void main() {
       store: MemoryAppSettingsStore({
         SettingsController.localeKey: 'en',
         SettingsController.themeKey: ThemeMode.light.name,
-        SettingsController.paletteKey: ThemePreset.crimsonRose.name,
+        SettingsController.paletteKey: ThemePreset.basicRose.name,
       }),
     );
     await tester.pumpWidget(
@@ -256,7 +256,7 @@ void main() {
       expect(find.byType(InteractiveViewer), findsOneWidget);
       expect(find.text('Profile photo'), findsOneWidget);
       final viewer = tester.element(find.text('Profile photo'));
-      final palette = AppTheme.design(ThemePreset.crimsonRose, Brightness.dark);
+      final palette = AppTheme.design(ThemePreset.basicRose, Brightness.dark);
       expect(
         shadcn.Theme.of(viewer).colorScheme.primary,
         palette.colorScheme.primary,

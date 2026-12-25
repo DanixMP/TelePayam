@@ -90,7 +90,7 @@ class SettingsController extends ChangeNotifier {
   int _textSize = defaultTextSize;
   AppFont _font = AppFont.vazirmatn;
   ThemeMode _themeMode = ThemeMode.system;
-  ThemePreset _themePreset = ThemePreset.classic;
+  ThemePreset _themePreset = ThemePreset.basicBlue;
   ChatBackground _chatBackground = ChatBackground.plain;
   bool _curvedNavigation = false;
   SendAnimationStyle _sendAnimationStyle = SendAnimationStyle.off;
@@ -157,10 +157,14 @@ class SettingsController extends ChangeNotifier {
       (mode) => mode.name == theme,
       orElse: () => ThemeMode.system,
     );
-    _themePreset = ThemePreset.values.firstWhere(
-      (preset) => preset.name == palette,
-      orElse: () => ThemePreset.classic,
-    );
+    // Fixed-brightness presets from older versions become a paired theme and
+    // begin in the brightness they used to force.
+    if (palette == 'telegramDark' || palette == 'oledDark') {
+      _themeMode = ThemeMode.dark;
+    } else if (palette == 'telegramLight' || palette == 'oledLight') {
+      _themeMode = ThemeMode.light;
+    }
+    _themePreset = ThemePreset.fromStored(palette);
     _chatBackground = ChatBackground.values.firstWhere(
       (background) => background.name == chatBackground,
       orElse: () => ChatBackground.plain,
@@ -247,12 +251,12 @@ class SettingsController extends ChangeNotifier {
   Future<void> resetCustomTheme() {
     final entries = {customThemeKey: ''};
     if (_themePreset == ThemePreset.custom) {
-      entries[paletteKey] = ThemePreset.classic.name;
+      entries[paletteKey] = ThemePreset.basicBlue.name;
     }
     return _saveAll(entries, () {
       _customTheme = null;
       if (_themePreset == ThemePreset.custom) {
-        _themePreset = ThemePreset.classic;
+        _themePreset = ThemePreset.basicBlue;
       }
     });
   }

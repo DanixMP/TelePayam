@@ -53,7 +53,7 @@ void main() {
       home,
       listen: false,
     ).read(settingsControllerProvider);
-    await settings.setThemePreset(ThemePreset.iris);
+    await settings.setThemePreset(ThemePreset.basicPurple);
     await settings.setChatBackground(ChatBackground.stars);
     router.go('/settings/appearance');
     await tester.pumpAndSettle();

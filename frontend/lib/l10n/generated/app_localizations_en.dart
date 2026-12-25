@@ -923,10 +923,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeCustom => 'Custom';
 
   @override
-  String get customThemeModeDescription =>
-      'The custom theme chooses light or dark from its own background color.';
-
-  @override
   String get colorPrimary => 'Primary';
 
   @override
@@ -984,57 +980,37 @@ class AppLocalizationsEn extends AppLocalizations {
   String get colorThemes => 'Color themes';
 
   @override
-  String get themeClassic => 'Classic';
+  String get themeBasicBlue => 'Basic Blue';
 
   @override
-  String get themeIris => 'Iris';
+  String get themeBasicPurple => 'Basic Purple';
+
+  @override
+  String get themeBasicGray => 'Basic Gray';
+
+  @override
+  String get themeBasicRose => 'Basic Rose';
+
+  @override
+  String get themeBasicOrange => 'Basic Orange';
+
+  @override
+  String get themeBasicGreen => 'Basic Green';
+
+  @override
+  String get themeBasicCyan => 'Basic Cyan';
+
+  @override
+  String get themeProfessionalBlue => 'Professional Blue';
+
+  @override
+  String get themeProfessionalBlack => 'Professional Black';
 
   @override
   String get previousTheme => 'Previous theme';
 
   @override
   String get nextTheme => 'Next theme';
-
-  @override
-  String get themeTelegramLight => 'Telegram Light';
-
-  @override
-  String get themeTelegramDark => 'Telegram Dark';
-
-  @override
-  String get themeOledDark => 'OLED Dark';
-
-  @override
-  String get themeOledLight => 'OLED Light';
-
-  @override
-  String get themeGrayTones => 'Gray Tones';
-
-  @override
-  String get themeCrimsonRose => 'Crimson Rose';
-
-  @override
-  String get themeAutumn => 'Last Leaves of Autumn';
-
-  @override
-  String get themeSpring => 'Spring';
-
-  @override
-  String get themeSummer => 'Summer';
-
-  @override
-  String get oledModeDescription => 'OLED Dark always uses dark mode.';
-
-  @override
-  String get oledLightModeDescription => 'OLED Light always uses light mode.';
-
-  @override
-  String get telegramLightModeDescription =>
-      'Telegram Light always uses light mode.';
-
-  @override
-  String get telegramDarkModeDescription =>
-      'Telegram Dark always uses dark mode.';
 
   @override
   String get displayMode => 'Display mode';

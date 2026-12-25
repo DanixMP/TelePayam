@@ -12,7 +12,7 @@ void main() {
     )) {
       for (final mode in Brightness.values) {
         final scheme = AppTheme.material(preset, mode).colorScheme;
-        expect(scheme.brightness, preset.fixedBrightness ?? mode);
+        expect(scheme.brightness, mode);
         for (final (foreground, background) in [
           (scheme.onSurface, scheme.surface),
           (scheme.onSurfaceVariant, scheme.surfaceContainerLow),
@@ -36,7 +36,7 @@ void main() {
     final store = MemoryAppSettingsStore({SettingsController.localeKey: 'en'});
     final settings = SettingsController(store: store);
     final base = CustomThemePalette.fromScheme(
-      AppTheme.design(ThemePreset.classic, Brightness.light).colorScheme,
+      AppTheme.design(ThemePreset.basicBlue, Brightness.light).colorScheme,
     );
     const newPrimary = Color(0xFF0F7B6C);
     final custom = base
@@ -46,8 +46,7 @@ void main() {
 
     expect(settings.themePreset, ThemePreset.custom);
     expect(settings.customTheme, custom);
-    expect(settings.effectiveFixedBrightness, Brightness.light);
-    expect(settings.effectiveThemeMode, ThemeMode.light);
+    expect(settings.effectiveThemeMode, ThemeMode.system);
     expect(await store.read(SettingsController.paletteKey), 'custom');
     expect(
       CustomThemePalette.decode(
@@ -56,23 +55,30 @@ void main() {
       custom,
     );
 
+    final lightDesign = AppTheme.design(
+      ThemePreset.custom,
+      Brightness.light,
+      custom: custom,
+    );
+    expect(lightDesign.colorScheme.primary, newPrimary);
+    expect(lightDesign.colorScheme.background, const Color(0xFFF2FBF8));
+    expect(lightDesign.colorScheme.brightness, Brightness.light);
+
     final design = AppTheme.design(
       ThemePreset.custom,
       Brightness.dark,
       custom: custom,
     );
-    expect(design.colorScheme.primary, newPrimary);
-    expect(design.colorScheme.background, const Color(0xFFF2FBF8));
-    expect(design.colorScheme.brightness, Brightness.light);
+    expect(design.colorScheme.brightness, Brightness.dark);
+    expect(design.colorScheme.background, isNot(const Color(0xFFF2FBF8)));
 
     final material = AppTheme.material(
       ThemePreset.custom,
       Brightness.dark,
       custom: custom,
     );
-    expect(material.colorScheme.primary, newPrimary);
-    expect(material.colorScheme.surface, const Color(0xFFF2FBF8));
-    expect(material.colorScheme.onError, custom.onDestructive);
+    expect(material.colorScheme.brightness, Brightness.dark);
+    expect(material.colorScheme.surface, isNot(const Color(0xFFF2FBF8)));
 
     final reloaded = SettingsController(store: store);
     await Future<void>.delayed(Duration.zero);
@@ -81,7 +87,7 @@ void main() {
 
     await settings.resetCustomTheme();
     expect(settings.customTheme, isNull);
-    expect(settings.themePreset, ThemePreset.classic);
+    expect(settings.themePreset, ThemePreset.basicBlue);
     expect(await store.read(SettingsController.customThemeKey), '');
   });
 }

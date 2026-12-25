@@ -43,7 +43,10 @@ class AppTheme {
       final palette =
           custom ??
           CustomThemePalette.fromScheme(
-            _paletteFor(ThemePreset.classic, brightness).toScheme(brightness),
+            _paletteFor(
+              ThemePreset.basicBlue,
+              brightness,
+            ).toScheme(brightness),
           );
       return designCustom(palette.forBrightness(brightness), font: font);
     }
@@ -67,7 +70,10 @@ class AppTheme {
       final palette =
           custom ??
           CustomThemePalette.fromScheme(
-            _paletteFor(ThemePreset.classic, brightness).toScheme(brightness),
+            _paletteFor(
+              ThemePreset.basicBlue,
+              brightness,
+            ).toScheme(brightness),
           );
       return materialCustom(
         palette.forBrightness(brightness),
@@ -126,7 +132,7 @@ class AppTheme {
     final colors = design.colorScheme;
     final brightness = colors.brightness;
     final isDark = brightness == Brightness.dark;
-    final classic = preset == ThemePreset.classic;
+    final classic = preset == ThemePreset.basicBlue;
     final custom = preset == ThemePreset.custom;
     final controlRadius = design.borderRadiusMd;
     final seed = ColorScheme.fromSeed(
@@ -348,7 +354,7 @@ class _Palette {
 
 _Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
     switch ((preset, brightness)) {
-      (ThemePreset.classic, Brightness.light) => const _Palette(
+      (ThemePreset.basicBlue, Brightness.light) => const _Palette(
         background: Color(0xFFF1F5FC),
         card: Color(0xFFFFFFFF),
         foreground: Color(0xFF12203B),
@@ -356,7 +362,7 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
         primary: Color(0xFF255AD7),
         accent: Color(0xFFD6E6FF),
       ),
-      (ThemePreset.classic, Brightness.dark) => const _Palette(
+      (ThemePreset.basicBlue, Brightness.dark) => const _Palette(
         background: Color(0xFF0C1220),
         card: Color(0xFF171F32),
         foreground: Color(0xFFE9F1FF),
@@ -365,7 +371,7 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
         onPrimary: Color(0xFF0D2450),
         accent: Color(0xFF203F72),
       ),
-      (ThemePreset.iris, Brightness.light) => const _Palette(
+      (ThemePreset.basicPurple, Brightness.light) => const _Palette(
         background: Color(0xFFF5F2FF),
         card: Color(0xFFFFFEFF),
         foreground: Color(0xFF251C44),
@@ -373,7 +379,7 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
         primary: Color(0xFF6F38D5),
         accent: Color(0xFFE6DAFF),
       ),
-      (ThemePreset.iris, Brightness.dark) => const _Palette(
+      (ThemePreset.basicPurple, Brightness.dark) => const _Palette(
         background: Color(0xFF141023),
         card: Color(0xFF211B35),
         foreground: Color(0xFFF4EEFF),
@@ -382,8 +388,7 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
         onPrimary: Color(0xFF301457),
         accent: Color(0xFF493276),
       ),
-      (ThemePreset.telegramLight, Brightness.light) ||
-      (ThemePreset.telegramDark, Brightness.light) => const _Palette(
+      (ThemePreset.professionalBlue, Brightness.light) => const _Palette(
         background: Color(0xFFF7FAFC),
         card: Color(0xFFFFFFFF),
         foreground: Color(0xFF112637),
@@ -391,8 +396,7 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
         primary: Color(0xFF086DAD),
         accent: Color(0xFFD8EEFF),
       ),
-      (ThemePreset.telegramLight, Brightness.dark) ||
-      (ThemePreset.telegramDark, Brightness.dark) => const _Palette(
+      (ThemePreset.professionalBlue, Brightness.dark) => const _Palette(
         background: Color(0xFF0E1621),
         card: Color(0xFF17212B),
         foreground: Color(0xFFF1F7FE),
@@ -401,8 +405,7 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
         onPrimary: Color(0xFF0B2133),
         accent: Color(0xFF234666),
       ),
-      (ThemePreset.oledDark, Brightness.light) ||
-      (ThemePreset.oledLight, Brightness.light) => const _Palette(
+      (ThemePreset.professionalBlack, Brightness.light) => const _Palette(
         background: Color(0xFFFFFFFF),
         card: Color(0xFFF5F7FB),
         foreground: Color(0xFF10131B),
@@ -410,8 +413,7 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
         primary: Color(0xFF192031),
         accent: Color(0xFFDCE2ED),
       ),
-      (ThemePreset.oledDark, Brightness.dark) ||
-      (ThemePreset.oledLight, Brightness.dark) => const _Palette(
+      (ThemePreset.professionalBlack, Brightness.dark) => const _Palette(
         background: Color(0xFF000000),
         card: Color(0xFF101113),
         foreground: Color(0xFFF9FCFF),
@@ -420,7 +422,7 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
         onPrimary: Color(0xFF132000),
         accent: Color(0xFF263D12),
       ),
-      (ThemePreset.grayTones, Brightness.light) => const _Palette(
+      (ThemePreset.basicGray, Brightness.light) => const _Palette(
         background: Color(0xFFF1F1F1),
         card: Color(0xFFFDFDFD),
         foreground: Color(0xFF212121),
@@ -428,7 +430,7 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
         primary: Color(0xFF4A4A4A),
         accent: Color(0xFFDEDEDE),
       ),
-      (ThemePreset.grayTones, Brightness.dark) => const _Palette(
+      (ThemePreset.basicGray, Brightness.dark) => const _Palette(
         background: Color(0xFF131313),
         card: Color(0xFF212121),
         foreground: Color(0xFFF5F5F5),
@@ -437,7 +439,7 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
         onPrimary: Color(0xFF181818),
         accent: Color(0xFF393939),
       ),
-      (ThemePreset.crimsonRose, Brightness.light) => const _Palette(
+      (ThemePreset.basicRose, Brightness.light) => const _Palette(
         background: Color(0xFFFFF1F5),
         card: Color(0xFFFFFBFD),
         foreground: Color(0xFF38152B),
@@ -445,7 +447,7 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
         primary: Color(0xFFB41458),
         accent: Color(0xFFFFCFE1),
       ),
-      (ThemePreset.crimsonRose, Brightness.dark) => const _Palette(
+      (ThemePreset.basicRose, Brightness.dark) => const _Palette(
         background: Color(0xFF200F1C),
         card: Color(0xFF31192B),
         foreground: Color(0xFFFFEAF4),
@@ -454,7 +456,7 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
         onPrimary: Color(0xFF430D26),
         accent: Color(0xFF672047),
       ),
-      (ThemePreset.autumn, Brightness.light) => const _Palette(
+      (ThemePreset.basicOrange, Brightness.light) => const _Palette(
         background: Color(0xFFFFF5E8),
         card: Color(0xFFFFFDF9),
         foreground: Color(0xFF391F19),
@@ -462,7 +464,7 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
         primary: Color(0xFFAF401B),
         accent: Color(0xFFFFDBAC),
       ),
-      (ThemePreset.autumn, Brightness.dark) => const _Palette(
+      (ThemePreset.basicOrange, Brightness.dark) => const _Palette(
         background: Color(0xFF201510),
         card: Color(0xFF312019),
         foreground: Color(0xFFFFF0DC),
@@ -471,7 +473,7 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
         onPrimary: Color(0xFF3D1407),
         accent: Color(0xFF62341C),
       ),
-      (ThemePreset.spring, Brightness.light) => const _Palette(
+      (ThemePreset.basicGreen, Brightness.light) => const _Palette(
         background: Color(0xFFEEF9F1),
         card: Color(0xFFFBFFFC),
         foreground: Color(0xFF123728),
@@ -479,7 +481,7 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
         primary: Color(0xFF007452),
         accent: Color(0xFFC3F3D6),
       ),
-      (ThemePreset.spring, Brightness.dark) => const _Palette(
+      (ThemePreset.basicGreen, Brightness.dark) => const _Palette(
         background: Color(0xFF091D19),
         card: Color(0xFF112E27),
         foreground: Color(0xFFE3FFF5),
@@ -488,7 +490,7 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
         onPrimary: Color(0xFF063328),
         accent: Color(0xFF104F3E),
       ),
-      (ThemePreset.summer, Brightness.light) => const _Palette(
+      (ThemePreset.basicCyan, Brightness.light) => const _Palette(
         background: Color(0xFFEBF9FF),
         card: Color(0xFFFEFFFF),
         foreground: Color(0xFF0A3048),
@@ -496,7 +498,7 @@ _Palette _paletteFor(ThemePreset preset, Brightness brightness) =>
         primary: Color(0xFF006C96),
         accent: Color(0xFFBDEFF8),
       ),
-      (ThemePreset.summer, Brightness.dark) => const _Palette(
+      (ThemePreset.basicCyan, Brightness.dark) => const _Palette(
         background: Color(0xFF071927),
         card: Color(0xFF102A3D),
         foreground: Color(0xFFE0F9FF),

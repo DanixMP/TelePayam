@@ -1592,12 +1592,6 @@ abstract class AppLocalizations {
   /// **'Custom'**
   String get themeCustom;
 
-  /// No description provided for @customThemeModeDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'The custom theme chooses light or dark from its own background color.'**
-  String get customThemeModeDescription;
-
   /// No description provided for @colorPrimary.
   ///
   /// In en, this message translates to:
@@ -1712,17 +1706,59 @@ abstract class AppLocalizations {
   /// **'Color themes'**
   String get colorThemes;
 
-  /// No description provided for @themeClassic.
+  /// No description provided for @themeBasicBlue.
   ///
   /// In en, this message translates to:
-  /// **'Classic'**
-  String get themeClassic;
+  /// **'Basic Blue'**
+  String get themeBasicBlue;
 
-  /// No description provided for @themeIris.
+  /// No description provided for @themeBasicPurple.
   ///
   /// In en, this message translates to:
-  /// **'Iris'**
-  String get themeIris;
+  /// **'Basic Purple'**
+  String get themeBasicPurple;
+
+  /// No description provided for @themeBasicGray.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic Gray'**
+  String get themeBasicGray;
+
+  /// No description provided for @themeBasicRose.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic Rose'**
+  String get themeBasicRose;
+
+  /// No description provided for @themeBasicOrange.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic Orange'**
+  String get themeBasicOrange;
+
+  /// No description provided for @themeBasicGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic Green'**
+  String get themeBasicGreen;
+
+  /// No description provided for @themeBasicCyan.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic Cyan'**
+  String get themeBasicCyan;
+
+  /// No description provided for @themeProfessionalBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Professional Blue'**
+  String get themeProfessionalBlue;
+
+  /// No description provided for @themeProfessionalBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Professional Black'**
+  String get themeProfessionalBlack;
 
   /// No description provided for @previousTheme.
   ///
@@ -1735,84 +1771,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Next theme'**
   String get nextTheme;
-
-  /// No description provided for @themeTelegramLight.
-  ///
-  /// In en, this message translates to:
-  /// **'Telegram Light'**
-  String get themeTelegramLight;
-
-  /// No description provided for @themeTelegramDark.
-  ///
-  /// In en, this message translates to:
-  /// **'Telegram Dark'**
-  String get themeTelegramDark;
-
-  /// No description provided for @themeOledDark.
-  ///
-  /// In en, this message translates to:
-  /// **'OLED Dark'**
-  String get themeOledDark;
-
-  /// No description provided for @themeOledLight.
-  ///
-  /// In en, this message translates to:
-  /// **'OLED Light'**
-  String get themeOledLight;
-
-  /// No description provided for @themeGrayTones.
-  ///
-  /// In en, this message translates to:
-  /// **'Gray Tones'**
-  String get themeGrayTones;
-
-  /// No description provided for @themeCrimsonRose.
-  ///
-  /// In en, this message translates to:
-  /// **'Crimson Rose'**
-  String get themeCrimsonRose;
-
-  /// No description provided for @themeAutumn.
-  ///
-  /// In en, this message translates to:
-  /// **'Last Leaves of Autumn'**
-  String get themeAutumn;
-
-  /// No description provided for @themeSpring.
-  ///
-  /// In en, this message translates to:
-  /// **'Spring'**
-  String get themeSpring;
-
-  /// No description provided for @themeSummer.
-  ///
-  /// In en, this message translates to:
-  /// **'Summer'**
-  String get themeSummer;
-
-  /// No description provided for @oledModeDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'OLED Dark always uses dark mode.'**
-  String get oledModeDescription;
-
-  /// No description provided for @oledLightModeDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'OLED Light always uses light mode.'**
-  String get oledLightModeDescription;
-
-  /// No description provided for @telegramLightModeDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Telegram Light always uses light mode.'**
-  String get telegramLightModeDescription;
-
-  /// No description provided for @telegramDarkModeDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Telegram Dark always uses dark mode.'**
-  String get telegramDarkModeDescription;
 
   /// No description provided for @displayMode.
   ///
