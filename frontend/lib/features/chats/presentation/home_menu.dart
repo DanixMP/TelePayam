@@ -298,8 +298,11 @@ class _MenuOverlayState extends ConsumerState<_MenuOverlay>
       final l10n = context.l10n;
       final panelTop = math.min(anchor.dy + 30, padding.top + 64);
       // Place the logo at 225° from the close button (down-inward, toward the
-      // middle of the list).
-      final brandOffset = 54 * math.sqrt1_2 - 20;
+      // middle of the list), with 12px edge spacing from the 52px button.
+      const brandSize = 70.0;
+      final brandOffset =
+          (actionSize / 2 + brandSize / 2 + 12) * math.sqrt1_2 -
+          brandSize / 2;
       final panelAnimation = _moreAnimation.drive(
         CurveTween(curve: Curves.easeOutCubic),
       );
@@ -397,7 +400,7 @@ class _MenuOverlayState extends ConsumerState<_MenuOverlay>
                 start:
                     (rtl ? size.width - anchor.dx : anchor.dx) + brandOffset,
                 top: anchor.dy + brandOffset,
-                child: const _MenuBrand(),
+                child: const _MenuBrand(size: brandSize),
               ),
             AnimatedBuilder(
               animation: Listenable.merge([widget.animation, _moreAnimation]),
@@ -502,9 +505,11 @@ class _MenuOverlayState extends ConsumerState<_MenuOverlay>
 }
 
 class _MenuBrand extends StatelessWidget {
-  const _MenuBrand();
+  const _MenuBrand({this.size = 40});
+
+  final double size;
 
   @override
   Widget build(BuildContext context) =>
-      const ExcludeSemantics(child: MessengerMark(size: 40));
+      ExcludeSemantics(child: MessengerMark(size: size));
 }
