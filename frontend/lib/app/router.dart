@@ -30,6 +30,7 @@ import 'package:university_messenger/features/registration/presentation/student_
 import 'package:university_messenger/features/reports/reports.dart';
 import 'package:university_messenger/features/services/services.dart';
 import 'package:university_messenger/features/settings/appearance_screen.dart';
+import 'package:university_messenger/features/settings/chat_background_screen.dart';
 import 'package:university_messenger/features/settings/experiments_screen.dart';
 import 'package:university_messenger/features/settings/media_data_screen.dart';
 import 'package:university_messenger/features/settings/privacy_screen.dart';
@@ -147,6 +148,12 @@ final routerProvider = Provider<GoRouter>((ref) {
               GoRoute(
                 path: AppearanceScreen.segment,
                 builder: (_, _) => const AppearanceScreen(),
+                routes: [
+                  GoRoute(
+                    path: ChatBackgroundScreen.segment,
+                    builder: (_, _) => const ChatBackgroundScreen(),
+                  ),
+                ],
               ),
               GoRoute(
                 path: ExperimentsScreen.segment,
@@ -268,6 +275,7 @@ final routerProvider = Provider<GoRouter>((ref) {
 String? _redirect(AuthState auth, String path, bool? introductionSeen) {
   if (path == SettingsScreen.path ||
       path == AppearanceScreen.path ||
+      path == ChatBackgroundScreen.path ||
       path == ExperimentsScreen.path) {
     return null;
   }

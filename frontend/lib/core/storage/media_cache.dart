@@ -150,44 +150,69 @@ class MediaCache {
     Uint8List? data,
   }) async {
     try {
-      final now = DateTime.now().millisecondsSinceEpoch;
-      await _database.transaction(() async {
-        final existing = await (_database.select(
-          _database.cachedMedia,
-        )..where((table) => table.id.equals(id))).getSingleOrNull();
-        final resolvedKind =
-            existing?.kind == MediaCacheKinds.profile &&
-                kind != MediaCacheKinds.profile
-            ? MediaCacheKinds.profile
-            : kind;
-        final resolvedData = data ?? existing?.data;
-        final resolvedSize = (size != null && size > 0)
-            ? size
-            : resolvedData?.length ?? existing?.size ?? 0;
-        final values = CachedMediaCompanion(
-          id: Value(id),
-          kind: Value(resolvedKind),
-          mime: Value(mime ?? existing?.mime),
-          size: Value(resolvedSize),
-          originalName: Value(originalName ?? existing?.originalName),
-          width: Value(width ?? existing?.width),
-          height: Value(height ?? existing?.height),
-          duration: Value(duration ?? existing?.duration),
-          data: Value(resolvedData),
-          cachedAt: Value(existing?.cachedAt ?? now),
-          lastAccessedAt: Value(now),
-        );
-        if (existing == null) {
-          await _database.into(_database.cachedMedia).insert(values);
-        } else {
-          await (_database.update(
-            _database.cachedMedia,
-          )..where((table) => table.id.equals(id))).write(values);
-        }
-      });
+      await put(
+        id: id,
+        kind: kind,
+        mime: mime,
+        size: size,
+        originalName: originalName,
+        width: width,
+        height: height,
+        duration: duration,
+        data: data,
+      );
     } catch (_) {
       // A cache failure must never prevent media from loading.
     }
+  }
+
+  /// Like [store], but lets storage failures reach the caller.
+  Future<void> put({
+    required String id,
+    required String kind,
+    String? mime,
+    int? size,
+    String? originalName,
+    int? width,
+    int? height,
+    double? duration,
+    Uint8List? data,
+  }) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await _database.transaction(() async {
+      final existing = await (_database.select(
+        _database.cachedMedia,
+      )..where((table) => table.id.equals(id))).getSingleOrNull();
+      final resolvedKind =
+          existing?.kind == MediaCacheKinds.profile &&
+              kind != MediaCacheKinds.profile
+          ? MediaCacheKinds.profile
+          : kind;
+      final resolvedData = data ?? existing?.data;
+      final resolvedSize = (size != null && size > 0)
+          ? size
+          : resolvedData?.length ?? existing?.size ?? 0;
+      final values = CachedMediaCompanion(
+        id: Value(id),
+        kind: Value(resolvedKind),
+        mime: Value(mime ?? existing?.mime),
+        size: Value(resolvedSize),
+        originalName: Value(originalName ?? existing?.originalName),
+        width: Value(width ?? existing?.width),
+        height: Value(height ?? existing?.height),
+        duration: Value(duration ?? existing?.duration),
+        data: Value(resolvedData),
+        cachedAt: Value(existing?.cachedAt ?? now),
+        lastAccessedAt: Value(now),
+      );
+      if (existing == null) {
+        await _database.into(_database.cachedMedia).insert(values);
+      } else {
+        await (_database.update(
+          _database.cachedMedia,
+        )..where((table) => table.id.equals(id))).write(values);
+      }
+    });
   }
 
   Future<void> delete(String id) async {

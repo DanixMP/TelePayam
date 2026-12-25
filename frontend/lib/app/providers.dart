@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:university_messenger/app/settings_controller.dart';
@@ -8,6 +9,7 @@ import 'package:university_messenger/core/media/media_client.dart';
 import 'package:university_messenger/core/network/api_client.dart';
 import 'package:university_messenger/core/network/realtime_client.dart';
 import 'package:university_messenger/core/storage/app_database.dart';
+import 'package:university_messenger/core/storage/chat_background_store.dart';
 import 'package:university_messenger/core/storage/media_cache.dart';
 import 'package:university_messenger/core/storage/token_store.dart';
 import 'package:university_messenger/features/auth/data/account_cache.dart';
@@ -32,11 +34,21 @@ final apiClientProvider = Provider<ApiClient>(
   (ref) => ApiClient(tokenStore: ref.watch(tokenStoreProvider)),
 );
 
+final mediaCacheProvider = Provider<MediaCache>(
+  (ref) => MediaCache(ref.watch(appDatabaseProvider)),
+);
+
 final mediaClientProvider = Provider<MediaClient>(
-  (ref) => MediaClient(
-    ref.watch(apiClientProvider),
-    MediaCache(ref.watch(appDatabaseProvider)),
-  ),
+  (ref) =>
+      MediaClient(ref.watch(apiClientProvider), ref.watch(mediaCacheProvider)),
+);
+
+final chatBackgroundStoreProvider = Provider<ChatBackgroundStore>(
+  (ref) => ChatBackgroundStore(ref.watch(mediaCacheProvider)),
+);
+
+final customChatBackgroundProvider = FutureProvider.autoDispose<Uint8List?>(
+  (ref) => ref.watch(chatBackgroundStoreProvider).readCustom(),
 );
 
 final audioPlayerProvider = Provider<AudioPlayerController>((ref) {

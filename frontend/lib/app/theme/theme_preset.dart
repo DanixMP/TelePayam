@@ -1,24 +1,27 @@
-import 'package:flutter/material.dart';
-
 enum ThemePreset {
-  classic,
-  iris,
-  telegramLight,
-  telegramDark,
-  oledDark,
-  oledLight,
-  grayTones,
-  crimsonRose,
-  autumn,
-  spring,
-  summer,
+  basicBlue,
+  basicPurple,
+  basicGray,
+  basicRose,
+  basicOrange,
+  basicGreen,
+  basicCyan,
+  professionalBlue,
+  professionalBlack,
   custom;
 
-  Brightness? get fixedBrightness => switch (this) {
-    oledDark => Brightness.dark,
-    oledLight => Brightness.light,
-    telegramLight => Brightness.light,
-    telegramDark => Brightness.dark,
-    _ => null,
+  static ThemePreset fromStored(String? value) => switch (value) {
+    'classic' || 'basicBlue' => basicBlue,
+    'iris' || 'basicPurple' => basicPurple,
+    'grayTones' || 'basicGray' => basicGray,
+    'crimsonRose' || 'basicRose' => basicRose,
+    'autumn' || 'basicOrange' => basicOrange,
+    'spring' || 'basicGreen' => basicGreen,
+    'summer' || 'basicCyan' => basicCyan,
+    'telegramLight' || 'telegramDark' || 'professionalBlue' =>
+      professionalBlue,
+    'oledLight' || 'oledDark' || 'professionalBlack' => professionalBlack,
+    'custom' => custom,
+    _ => basicBlue,
   };
 }

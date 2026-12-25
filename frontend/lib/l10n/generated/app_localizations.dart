@@ -1604,12 +1604,6 @@ abstract class AppLocalizations {
   /// **'Custom'**
   String get themeCustom;
 
-  /// No description provided for @customThemeModeDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'The custom theme chooses light or dark from its own background color.'**
-  String get customThemeModeDescription;
-
   /// No description provided for @colorPrimary.
   ///
   /// In en, this message translates to:
@@ -1724,17 +1718,59 @@ abstract class AppLocalizations {
   /// **'Color themes'**
   String get colorThemes;
 
-  /// No description provided for @themeClassic.
+  /// No description provided for @themeBasicBlue.
   ///
   /// In en, this message translates to:
-  /// **'Classic'**
-  String get themeClassic;
+  /// **'Basic Blue'**
+  String get themeBasicBlue;
 
-  /// No description provided for @themeIris.
+  /// No description provided for @themeBasicPurple.
   ///
   /// In en, this message translates to:
-  /// **'Iris'**
-  String get themeIris;
+  /// **'Basic Purple'**
+  String get themeBasicPurple;
+
+  /// No description provided for @themeBasicGray.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic Gray'**
+  String get themeBasicGray;
+
+  /// No description provided for @themeBasicRose.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic Rose'**
+  String get themeBasicRose;
+
+  /// No description provided for @themeBasicOrange.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic Orange'**
+  String get themeBasicOrange;
+
+  /// No description provided for @themeBasicGreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic Green'**
+  String get themeBasicGreen;
+
+  /// No description provided for @themeBasicCyan.
+  ///
+  /// In en, this message translates to:
+  /// **'Basic Cyan'**
+  String get themeBasicCyan;
+
+  /// No description provided for @themeProfessionalBlue.
+  ///
+  /// In en, this message translates to:
+  /// **'Professional Blue'**
+  String get themeProfessionalBlue;
+
+  /// No description provided for @themeProfessionalBlack.
+  ///
+  /// In en, this message translates to:
+  /// **'Professional Black'**
+  String get themeProfessionalBlack;
 
   /// No description provided for @previousTheme.
   ///
@@ -1748,84 +1784,6 @@ abstract class AppLocalizations {
   /// **'Next theme'**
   String get nextTheme;
 
-  /// No description provided for @themeTelegramLight.
-  ///
-  /// In en, this message translates to:
-  /// **'Telegram Light'**
-  String get themeTelegramLight;
-
-  /// No description provided for @themeTelegramDark.
-  ///
-  /// In en, this message translates to:
-  /// **'Telegram Dark'**
-  String get themeTelegramDark;
-
-  /// No description provided for @themeOledDark.
-  ///
-  /// In en, this message translates to:
-  /// **'OLED Dark'**
-  String get themeOledDark;
-
-  /// No description provided for @themeOledLight.
-  ///
-  /// In en, this message translates to:
-  /// **'OLED Light'**
-  String get themeOledLight;
-
-  /// No description provided for @themeGrayTones.
-  ///
-  /// In en, this message translates to:
-  /// **'Gray Tones'**
-  String get themeGrayTones;
-
-  /// No description provided for @themeCrimsonRose.
-  ///
-  /// In en, this message translates to:
-  /// **'Crimson Rose'**
-  String get themeCrimsonRose;
-
-  /// No description provided for @themeAutumn.
-  ///
-  /// In en, this message translates to:
-  /// **'Last Leaves of Autumn'**
-  String get themeAutumn;
-
-  /// No description provided for @themeSpring.
-  ///
-  /// In en, this message translates to:
-  /// **'Spring'**
-  String get themeSpring;
-
-  /// No description provided for @themeSummer.
-  ///
-  /// In en, this message translates to:
-  /// **'Summer'**
-  String get themeSummer;
-
-  /// No description provided for @oledModeDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'OLED Dark always uses dark mode.'**
-  String get oledModeDescription;
-
-  /// No description provided for @oledLightModeDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'OLED Light always uses light mode.'**
-  String get oledLightModeDescription;
-
-  /// No description provided for @telegramLightModeDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Telegram Light always uses light mode.'**
-  String get telegramLightModeDescription;
-
-  /// No description provided for @telegramDarkModeDescription.
-  ///
-  /// In en, this message translates to:
-  /// **'Telegram Dark always uses dark mode.'**
-  String get telegramDarkModeDescription;
-
   /// No description provided for @displayMode.
   ///
   /// In en, this message translates to:
@@ -1838,59 +1796,53 @@ abstract class AppLocalizations {
   /// **'Chat background'**
   String get chatBackground;
 
-  /// No description provided for @backgroundPlain.
+  /// No description provided for @changeChatBackground.
   ///
   /// In en, this message translates to:
-  /// **'Plain'**
-  String get backgroundPlain;
+  /// **'Change background'**
+  String get changeChatBackground;
 
-  /// No description provided for @backgroundDots.
+  /// No description provided for @chatBackgroundDescription.
   ///
   /// In en, this message translates to:
-  /// **'Dots'**
-  String get backgroundDots;
+  /// **'Choose a wallpaper or use your own image.'**
+  String get chatBackgroundDescription;
 
-  /// No description provided for @backgroundRipples.
+  /// No description provided for @chooseCustomBackground.
   ///
   /// In en, this message translates to:
-  /// **'Ripples'**
-  String get backgroundRipples;
+  /// **'Choose custom background'**
+  String get chooseCustomBackground;
 
-  /// No description provided for @backgroundStars.
+  /// No description provided for @removeCustomBackground.
   ///
   /// In en, this message translates to:
-  /// **'Stars'**
-  String get backgroundStars;
+  /// **'Remove custom background'**
+  String get removeCustomBackground;
 
-  /// No description provided for @backgroundWeave.
+  /// No description provided for @customBackground.
   ///
   /// In en, this message translates to:
-  /// **'Weave'**
-  String get backgroundWeave;
+  /// **'Custom background'**
+  String get customBackground;
 
-  /// No description provided for @backgroundPetals.
+  /// No description provided for @customBackgroundError.
   ///
   /// In en, this message translates to:
-  /// **'Petals'**
-  String get backgroundPetals;
+  /// **'Could not use that image. Choose a JPG, PNG or WebP image up to 25 MB and retry.'**
+  String get customBackgroundError;
 
-  /// No description provided for @backgroundHoneycomb.
+  /// No description provided for @previousBackground.
   ///
   /// In en, this message translates to:
-  /// **'Honeycomb'**
-  String get backgroundHoneycomb;
+  /// **'Previous background'**
+  String get previousBackground;
 
-  /// No description provided for @backgroundRain.
+  /// No description provided for @nextBackground.
   ///
   /// In en, this message translates to:
-  /// **'Rain'**
-  String get backgroundRain;
-
-  /// No description provided for @backgroundArches.
-  ///
-  /// In en, this message translates to:
-  /// **'Arches'**
-  String get backgroundArches;
+  /// **'Next background'**
+  String get nextBackground;
 
   /// No description provided for @chatPreview.
   ///

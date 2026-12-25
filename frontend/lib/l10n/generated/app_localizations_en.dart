@@ -929,10 +929,6 @@ class AppLocalizationsEn extends AppLocalizations {
   String get themeCustom => 'Custom';
 
   @override
-  String get customThemeModeDescription =>
-      'The custom theme chooses light or dark from its own background color.';
-
-  @override
   String get colorPrimary => 'Primary';
 
   @override
@@ -990,10 +986,31 @@ class AppLocalizationsEn extends AppLocalizations {
   String get colorThemes => 'Color themes';
 
   @override
-  String get themeClassic => 'Classic';
+  String get themeBasicBlue => 'Basic Blue';
 
   @override
-  String get themeIris => 'Iris';
+  String get themeBasicPurple => 'Basic Purple';
+
+  @override
+  String get themeBasicGray => 'Basic Gray';
+
+  @override
+  String get themeBasicRose => 'Basic Rose';
+
+  @override
+  String get themeBasicOrange => 'Basic Orange';
+
+  @override
+  String get themeBasicGreen => 'Basic Green';
+
+  @override
+  String get themeBasicCyan => 'Basic Cyan';
+
+  @override
+  String get themeProfessionalBlue => 'Professional Blue';
+
+  @override
+  String get themeProfessionalBlack => 'Professional Black';
 
   @override
   String get previousTheme => 'Previous theme';
@@ -1002,78 +1019,36 @@ class AppLocalizationsEn extends AppLocalizations {
   String get nextTheme => 'Next theme';
 
   @override
-  String get themeTelegramLight => 'Telegram Light';
-
-  @override
-  String get themeTelegramDark => 'Telegram Dark';
-
-  @override
-  String get themeOledDark => 'OLED Dark';
-
-  @override
-  String get themeOledLight => 'OLED Light';
-
-  @override
-  String get themeGrayTones => 'Gray Tones';
-
-  @override
-  String get themeCrimsonRose => 'Crimson Rose';
-
-  @override
-  String get themeAutumn => 'Last Leaves of Autumn';
-
-  @override
-  String get themeSpring => 'Spring';
-
-  @override
-  String get themeSummer => 'Summer';
-
-  @override
-  String get oledModeDescription => 'OLED Dark always uses dark mode.';
-
-  @override
-  String get oledLightModeDescription => 'OLED Light always uses light mode.';
-
-  @override
-  String get telegramLightModeDescription =>
-      'Telegram Light always uses light mode.';
-
-  @override
-  String get telegramDarkModeDescription =>
-      'Telegram Dark always uses dark mode.';
-
-  @override
   String get displayMode => 'Display mode';
 
   @override
   String get chatBackground => 'Chat background';
 
   @override
-  String get backgroundPlain => 'Plain';
+  String get changeChatBackground => 'Change background';
 
   @override
-  String get backgroundDots => 'Dots';
+  String get chatBackgroundDescription =>
+      'Choose a wallpaper or use your own image.';
 
   @override
-  String get backgroundRipples => 'Ripples';
+  String get chooseCustomBackground => 'Choose custom background';
 
   @override
-  String get backgroundStars => 'Stars';
+  String get removeCustomBackground => 'Remove custom background';
 
   @override
-  String get backgroundWeave => 'Weave';
+  String get customBackground => 'Custom background';
 
   @override
-  String get backgroundPetals => 'Petals';
+  String get customBackgroundError =>
+      'Could not use that image. Choose a JPG, PNG or WebP image up to 25 MB and retry.';
 
   @override
-  String get backgroundHoneycomb => 'Honeycomb';
+  String get previousBackground => 'Previous background';
 
   @override
-  String get backgroundRain => 'Rain';
-
-  @override
-  String get backgroundArches => 'Arches';
+  String get nextBackground => 'Next background';
 
   @override
   String get chatPreview => 'Chat preview';

@@ -22,14 +22,13 @@ class ChatBackdrop extends ConsumerWidget {
   static Color bubbleColor(BuildContext context, {required bool mine}) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final preset = theme.extension<AppTokens>()?.preset ?? ThemePreset.classic;
-    switch (preset) {
-      case ThemePreset.telegramLight:
-        return mine ? _telegramLightOutgoing : _telegramLightIncoming;
-      case ThemePreset.telegramDark:
-        return mine ? _telegramDarkOutgoing : _telegramDarkIncoming;
-      case _:
-        break;
+    final preset =
+        theme.extension<AppTokens>()?.preset ?? ThemePreset.basicBlue;
+    if (preset == ThemePreset.professionalBlue) {
+      final dark = theme.brightness == Brightness.dark;
+      return dark
+          ? (mine ? _telegramDarkOutgoing : _telegramDarkIncoming)
+          : (mine ? _telegramLightOutgoing : _telegramLightIncoming);
     }
     return mine ? colors.primaryContainer : colors.surfaceContainerLow;
   }
@@ -38,14 +37,12 @@ class ChatBackdrop extends ConsumerWidget {
   static Color bubbleForeground(BuildContext context, {required bool mine}) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final preset = theme.extension<AppTokens>()?.preset ?? ThemePreset.classic;
-    switch (preset) {
-      case ThemePreset.telegramLight:
-        return Colors.black87;
-      case ThemePreset.telegramDark:
-        return Colors.white;
-      case _:
-        break;
+    final preset =
+        theme.extension<AppTokens>()?.preset ?? ThemePreset.basicBlue;
+    if (preset == ThemePreset.professionalBlue) {
+      return theme.brightness == Brightness.dark
+          ? Colors.white
+          : Colors.black87;
     }
     return mine ? colors.onPrimaryContainer : colors.onSurface;
   }
@@ -54,27 +51,41 @@ class ChatBackdrop extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
-    final preset = theme.extension<AppTokens>()?.preset ?? ThemePreset.classic;
+    final preset =
+        theme.extension<AppTokens>()?.preset ?? ThemePreset.basicBlue;
     final pattern =
         background ?? ref.watch(settingsControllerProvider).chatBackground;
-    final base = switch (preset) {
-      ThemePreset.telegramLight => _telegramLightWallpaper,
-      ThemePreset.telegramDark => _telegramDarkWallpaper,
-      _ => colors.surface,
-    };
-    return ColoredBox(
-      color: base,
-      child: pattern == ChatBackground.plain
-          ? child
-          : CustomPaint(
-              painter: _ChatPattern(
-                pattern,
-                colors.primary.withValues(alpha: 0.16),
-              ),
-              isComplex: true,
-              child: child,
-            ),
-    );
+    final customBytes = pattern == ChatBackground.custom
+        ? ref.watch(customChatBackgroundProvider).valueOrNull
+        : null;
+    final telegram = preset == ThemePreset.professionalBlue;
+    final base = telegram
+        ? (theme.brightness == Brightness.dark
+              ? _telegramDarkWallpaper
+              : _telegramLightWallpaper)
+        : colors.surface;
+    final Widget content;
+    if (pattern == ChatBackground.custom && customBytes != null) {
+      content = DecoratedBox(
+        decoration: BoxDecoration(
+          image: DecorationImage(
+            image: MemoryImage(customBytes),
+            fit: BoxFit.cover,
+          ),
+        ),
+        child: child,
+      );
+    } else if (pattern == ChatBackground.plain ||
+        pattern == ChatBackground.custom) {
+      content = child;
+    } else {
+      content = CustomPaint(
+        painter: _ChatPattern(pattern, colors.primary.withValues(alpha: 0.16)),
+        isComplex: true,
+        child: child,
+      );
+    }
+    return ColoredBox(color: base, child: content);
   }
 }
 
@@ -91,6 +102,7 @@ class _ChatPattern extends CustomPainter {
     final ink = Paint()..color = color;
     switch (pattern) {
       case ChatBackground.plain:
+      case ChatBackground.custom:
         break;
       case ChatBackground.stars:
       case ChatBackground.weave:

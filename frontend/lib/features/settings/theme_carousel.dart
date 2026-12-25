@@ -1,13 +1,13 @@
 import 'dart:ui' show PointerDeviceKind;
 
 import 'package:flutter/material.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/app/theme/theme_preset.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/chat_backdrop.dart';
+import 'package:university_messenger/features/settings/card_carousel_physics.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
-
-import 'package:university_messenger/app/theme/app_metrics.dart';
 
 class ThemeCarousel extends StatefulWidget {
   const ThemeCarousel({
@@ -136,7 +136,7 @@ class _ThemeCarouselState extends State<ThemeCarousel> {
                 controller: _scroll,
                 physics: MediaQuery.disableAnimationsOf(context)
                     ? null
-                    : _CardPhysics(_stride),
+                    : CardCarouselPhysics(_stride),
                 scrollDirection: Axis.horizontal,
                 child: Row(
                   spacing: _gap,
@@ -158,42 +158,6 @@ class _ThemeCarouselState extends State<ThemeCarousel> {
           ],
         );
       },
-    );
-  }
-}
-
-/// Settle on a complete card after a drag, with room to flick past several.
-class _CardPhysics extends ScrollPhysics {
-  const _CardPhysics(this.stride, {super.parent});
-
-  final double stride;
-
-  @override
-  _CardPhysics applyTo(ScrollPhysics? ancestor) =>
-      _CardPhysics(stride, parent: buildParent(ancestor));
-
-  @override
-  Simulation? createBallisticSimulation(
-    ScrollMetrics position,
-    double velocity,
-  ) {
-    if (position.outOfRange || (position.atEdge && velocity == 0)) {
-      return super.createBallisticSimulation(position, velocity);
-    }
-    final tolerance = toleranceFor(position);
-    final projected = position.pixels + velocity * .13;
-    final target = (projected / stride).round() * stride;
-    final max = position.maxScrollExtent;
-    final snap = (projected - max).abs() < (projected - target).abs()
-        ? max
-        : target.clamp(0.0, max);
-    if ((snap - position.pixels).abs() < tolerance.distance) return null;
-    return ScrollSpringSimulation(
-      spring,
-      position.pixels,
-      snap,
-      velocity,
-      tolerance: tolerance,
     );
   }
 }

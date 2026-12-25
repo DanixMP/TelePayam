@@ -8,4 +8,5 @@ enum ChatBackground {
   honeycomb,
   rain,
   arches,
+  custom,
 }

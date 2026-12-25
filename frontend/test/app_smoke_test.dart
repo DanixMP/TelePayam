@@ -34,19 +34,24 @@ void main() {
     GoRouter.of(tester.element(find.text('Continue')))
         .go('/settings/appearance');
     await tester.pumpAndSettle();
-    final classic = find.text('Classic');
+    final classic = find.text('Basic Blue');
     final start = tester.getCenter(classic);
     await tester.tap(find.byTooltip('Next theme'));
     await tester.pumpAndSettle();
     expect(tester.getCenter(classic).dx, lessThan(start.dx));
     expect(await store.read(SettingsController.paletteKey), isNull);
-    await tester.drag(find.text('Iris'), const Offset(180, 0));
+    await tester.drag(find.text('Basic Purple'), const Offset(180, 0));
     await tester.pumpAndSettle();
     expect(tester.getCenter(classic).dx, closeTo(start.dx, 1));
-    await tester.tap(find.text('Iris'));
+    await tester.tap(find.text('Basic Purple'));
     await tester.pumpAndSettle();
-    expect(await store.read(SettingsController.paletteKey), 'iris');
-    await _tapText(tester, 'Stars');
+    expect(await store.read(SettingsController.paletteKey), 'basicPurple');
+    await _tapText(tester, 'Change background');
+    final stars = find.byKey(const ValueKey('chat-background-stars'));
+    await tester.ensureVisible(stars);
+    await tester.pumpAndSettle();
+    await tester.tap(stars);
+    await tester.pumpAndSettle();
     expect(await store.read(SettingsController.chatBackgroundKey), 'stars');
   });
 
@@ -162,15 +167,12 @@ void main() {
     final l10n = appearance.l10n;
     expect(Directionality.of(appearance), TextDirection.rtl);
 
-    expect(find.text(l10n.themeClassic), findsOneWidget);
-    expect(find.text(l10n.themeOledDark), findsOneWidget);
-    expect(find.text(l10n.themeCrimsonRose), findsOneWidget);
-    expect(find.text(l10n.themeAutumn), findsOneWidget);
-    expect(find.text(l10n.themeSpring), findsOneWidget);
-    expect(find.text(l10n.themeSummer), findsOneWidget);
-    expect(find.text(l10n.backgroundPlain), findsOneWidget);
-    expect(find.text(l10n.backgroundDots), findsOneWidget);
-    expect(find.text(l10n.backgroundRipples), findsOneWidget);
+    expect(find.text(l10n.themeBasicBlue), findsOneWidget);
+    expect(find.text(l10n.themeProfessionalBlack), findsOneWidget);
+    expect(find.text(l10n.themeBasicRose), findsOneWidget);
+    expect(find.text(l10n.themeBasicOrange), findsOneWidget);
+    expect(find.text(l10n.themeBasicGreen), findsOneWidget);
+    expect(find.text(l10n.themeBasicCyan), findsOneWidget);
     Future<void> select(String label) async {
       final choice = find.text(label);
       await tester.ensureVisible(choice);
@@ -194,10 +196,21 @@ void main() {
     expect(shadcn.Theme.of(appearance).typography.sans.fontFamily, 'Peyda');
     expect(await store.read(SettingsController.fontKey), 'Peyda');
     expect(preview, findsNothing);
-    await select(l10n.themeAutumn);
-    await select(l10n.backgroundDots);
+    await select(l10n.themeBasicOrange);
+    await select(l10n.changeChatBackground);
+    final dots = find.byKey(const ValueKey('chat-background-dots'));
+    await tester.ensureVisible(dots);
+    await tester.pumpAndSettle();
+    await tester.tap(dots);
+    await tester.pumpAndSettle();
     expect(preview, findsOneWidget);
-    await select(l10n.backgroundRipples);
+    final ripples = find.byKey(const ValueKey('chat-background-ripples'));
+    await tester.ensureVisible(ripples);
+    await tester.pumpAndSettle();
+    await tester.tap(ripples);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byType(AppBackButton));
+    await tester.pumpAndSettle();
     await select(l10n.darkTheme);
     expect(Theme.of(appearance).brightness, Brightness.dark);
     expect(shadcn.Theme.of(appearance).brightness, Brightness.dark);
@@ -218,7 +231,10 @@ void main() {
     expect(Theme.of(title).textTheme.bodyMedium?.fontFamily, 'Peyda');
     expect(Theme.of(title).brightness, Brightness.dark);
     expect(shadcn.Theme.of(title).brightness, Brightness.dark);
-    expect(Theme.of(title).extension<AppTokens>()?.preset, ThemePreset.autumn);
+    expect(
+      Theme.of(title).extension<AppTokens>()?.preset,
+      ThemePreset.basicOrange,
+    );
     await tester.tap(find.byTooltip(title.l10n.settings));
     await tester.pumpAndSettle();
     await tester.tap(find.text(l10n.appearance));

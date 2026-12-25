@@ -886,10 +886,6 @@ class AppLocalizationsFa extends AppLocalizations {
   String get themeCustom => 'سفارشی';
 
   @override
-  String get customThemeModeDescription =>
-      'تم سفارشی حالت روشن یا تیره را از رنگ پس‌زمینهٔ خودش انتخاب می‌کند.';
-
-  @override
   String get colorPrimary => 'رنگ اصلی';
 
   @override
@@ -947,10 +943,31 @@ class AppLocalizationsFa extends AppLocalizations {
   String get colorThemes => 'تم‌های رنگی';
 
   @override
-  String get themeClassic => 'کلاسیک';
+  String get themeBasicBlue => 'آبی پایه';
 
   @override
-  String get themeIris => 'زنبق';
+  String get themeBasicPurple => 'بنفش پایه';
+
+  @override
+  String get themeBasicGray => 'خاکستری پایه';
+
+  @override
+  String get themeBasicRose => 'قرمز پایه';
+
+  @override
+  String get themeBasicOrange => 'نارنجی پایه';
+
+  @override
+  String get themeBasicGreen => 'سبز پایه';
+
+  @override
+  String get themeBasicCyan => 'فیروزه‌ای پایه';
+
+  @override
+  String get themeProfessionalBlue => 'آبی حرفه‌ای';
+
+  @override
+  String get themeProfessionalBlack => 'مشکی حرفه‌ای';
 
   @override
   String get previousTheme => 'تم قبلی';
@@ -959,80 +976,36 @@ class AppLocalizationsFa extends AppLocalizations {
   String get nextTheme => 'تم بعدی';
 
   @override
-  String get themeTelegramLight => 'تلگرام روشن';
-
-  @override
-  String get themeTelegramDark => 'تلگرام تیره';
-
-  @override
-  String get themeOledDark => 'تیرهٔ OLED';
-
-  @override
-  String get themeOledLight => 'روشن OLED';
-
-  @override
-  String get themeGrayTones => 'طیف خاکستری';
-
-  @override
-  String get themeCrimsonRose => 'رز ارغوانی';
-
-  @override
-  String get themeAutumn => 'آخرین برگ‌های پاییز';
-
-  @override
-  String get themeSpring => 'بهار';
-
-  @override
-  String get themeSummer => 'تابستان';
-
-  @override
-  String get oledModeDescription =>
-      'تم تیرهٔ OLED همیشه در حالت تیره نمایش داده می‌شود.';
-
-  @override
-  String get oledLightModeDescription =>
-      'تم روشن OLED همیشه در حالت روشن نمایش داده می‌شود.';
-
-  @override
-  String get telegramLightModeDescription =>
-      'تم تلگرام روشن همیشه در حالت روشن نمایش داده می‌شود.';
-
-  @override
-  String get telegramDarkModeDescription =>
-      'تم تلگرام تیره همیشه در حالت تیره نمایش داده می‌شود.';
-
-  @override
   String get displayMode => 'حالت نمایش';
 
   @override
   String get chatBackground => 'پس‌زمینهٔ گفتگو';
 
   @override
-  String get backgroundPlain => 'ساده';
+  String get changeChatBackground => 'تغییر پس‌زمینه';
 
   @override
-  String get backgroundDots => 'نقطه‌ای';
+  String get chatBackgroundDescription =>
+      'یک طرح انتخاب کنید یا از تصویر خودتان استفاده کنید.';
 
   @override
-  String get backgroundRipples => 'موج‌دار';
+  String get chooseCustomBackground => 'انتخاب پس‌زمینهٔ سفارشی';
 
   @override
-  String get backgroundStars => 'ستاره‌ها';
+  String get removeCustomBackground => 'حذف پس‌زمینهٔ سفارشی';
 
   @override
-  String get backgroundWeave => 'بافت';
+  String get customBackground => 'پس‌زمینهٔ سفارشی';
 
   @override
-  String get backgroundPetals => 'گلبرگ‌ها';
+  String get customBackgroundError =>
+      'استفاده از این تصویر ممکن نشد. یک تصویر JPG، PNG یا WebP تا ۲۵ مگابایت انتخاب کنید و دوباره تلاش کنید.';
 
   @override
-  String get backgroundHoneycomb => 'کندویی';
+  String get previousBackground => 'پس‌زمینهٔ قبلی';
 
   @override
-  String get backgroundRain => 'باران';
-
-  @override
-  String get backgroundArches => 'کمان‌ها';
+  String get nextBackground => 'پس‌زمینهٔ بعدی';
 
   @override
   String get chatPreview => 'پیش‌نمایش گفتگو';

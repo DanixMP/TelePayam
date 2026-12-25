@@ -108,11 +108,9 @@ class _MediaViewerState extends State<_MediaViewer> {
 
   @override
   Widget build(BuildContext context) {
-    final appPreset =
-        Theme.of(context).extension<AppTokens>()?.preset ?? ThemePreset.classic;
-    final preset = appPreset == ThemePreset.oledLight
-        ? ThemePreset.oledDark
-        : appPreset;
+    final preset =
+        Theme.of(context).extension<AppTokens>()?.preset ??
+        ThemePreset.basicBlue;
     final font = AppFont.fromFamily(
       Theme.of(context).textTheme.bodyMedium?.fontFamily,
     );

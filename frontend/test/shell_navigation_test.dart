@@ -445,57 +445,79 @@ void main() {
     expect(chats, findsNothing);
     await tester.tap(find.text('Appearance'));
     await tester.pumpAndSettle();
-    final oled = find.text('OLED Dark');
-    await tester.ensureVisible(oled);
-    await tester.tap(oled);
+    final professionalBlack = find.text('Professional Black');
+    await tester.ensureVisible(professionalBlack);
+    await tester.tap(professionalBlack);
     await tester.pumpAndSettle();
-    expect(Theme.of(tester.element(oled)).brightness, Brightness.dark);
+    expect(
+      Theme.of(tester.element(professionalBlack)).brightness,
+      Brightness.light,
+    );
     expect(await store.read(SettingsController.themeKey), ThemeMode.light.name);
     await tester.tap(find.byType(AppBackButton));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(AppBackButton));
     await tester.pumpAndSettle();
     await _openNavigationPanel(tester);
-    final disabledToggle = tester.widget<AppSwitchRow>(toggle);
-    expect(disabledToggle.value, isTrue);
-    expect(disabledToggle.onChanged, isNull);
+    final enabledToggle = tester.widget<AppSwitchRow>(toggle);
+    expect(enabledToggle.value, isFalse);
+    expect(enabledToggle.onChanged, isNotNull);
+    await tester.tap(toggle);
+    await tester.pumpAndSettle();
+    expect(Theme.of(tester.element(toggle)).brightness, Brightness.dark);
 
     await tester.tap(menuSettings);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Appearance'));
     await tester.pumpAndSettle();
-    final classic = find.text('Classic');
-    await tester.ensureVisible(classic);
-    await tester.tap(classic);
+    final basicBlue = find.text('Basic Blue');
+    await tester.ensureVisible(basicBlue);
+    await tester.tap(basicBlue);
     await tester.pumpAndSettle();
-    expect(Theme.of(tester.element(classic)).brightness, Brightness.light);
+    expect(Theme.of(tester.element(basicBlue)).brightness, Brightness.dark);
 
+    final light = find.widgetWithText(AppActionRow, 'Light');
+    await tester.ensureVisible(light);
+    await tester.pumpAndSettle();
+    await tester.tap(light);
+    await tester.pumpAndSettle();
+    expect(Theme.of(tester.element(light)).brightness, Brightness.light);
+
+    final professionalBlackAgain = find.text('Professional Black');
+    await tester.ensureVisible(professionalBlackAgain);
+    await tester.pumpAndSettle();
+    await tester.tap(professionalBlackAgain);
+    await tester.pumpAndSettle();
+    expect(
+      Theme.of(tester.element(professionalBlackAgain)).brightness,
+      Brightness.light,
+    );
     final dark = find.widgetWithText(AppActionRow, 'Dark');
     await tester.ensureVisible(dark);
     await tester.pumpAndSettle();
+    expect(tester.widget<AppActionRow>(dark).onPressed, isNotNull);
     await tester.tap(dark);
     await tester.pumpAndSettle();
-    final oledLight = find.text('OLED Light');
-    await tester.ensureVisible(oledLight);
-    await tester.pumpAndSettle();
-    await tester.tap(oledLight);
-    await tester.pumpAndSettle();
-    expect(Theme.of(tester.element(oledLight)).brightness, Brightness.light);
-    expect(tester.widget<AppActionRow>(dark).onPressed, isNull);
-    final oledSettings = SettingsController(store: store);
-    addTearDown(oledSettings.dispose);
+    expect(Theme.of(tester.element(dark)).brightness, Brightness.dark);
+    final professionalSettings = SettingsController(store: store);
+    addTearDown(professionalSettings.dispose);
     await tester.pump();
-    expect(oledSettings.themePreset, ThemePreset.oledLight);
-    expect(oledSettings.themeMode, ThemeMode.dark);
-    expect(oledSettings.effectiveThemeMode, ThemeMode.light);
+    expect(professionalSettings.themePreset, ThemePreset.professionalBlack);
+    expect(professionalSettings.themeMode, ThemeMode.dark);
+    expect(professionalSettings.effectiveThemeMode, ThemeMode.dark);
 
-    final grayTones = find.text('Gray Tones');
+    final grayTones = find.text('Basic Gray');
     await tester.ensureVisible(grayTones);
     await tester.pumpAndSettle();
     await tester.tap(grayTones);
     await tester.pumpAndSettle();
     expect(Theme.of(tester.element(grayTones)).brightness, Brightness.dark);
-    final ripples = find.text('Ripples');
+    final changeBackground = find.text('Change background');
+    await tester.ensureVisible(changeBackground);
+    await tester.pumpAndSettle();
+    await tester.tap(changeBackground);
+    await tester.pumpAndSettle();
+    final ripples = find.byKey(const ValueKey('chat-background-ripples'));
     await tester.ensureVisible(ripples);
     await tester.pumpAndSettle();
     await tester.tap(ripples);
@@ -503,10 +525,12 @@ void main() {
     final graySettings = SettingsController(store: store);
     addTearDown(graySettings.dispose);
     await tester.pump();
-    expect(graySettings.themePreset, ThemePreset.grayTones);
+    expect(graySettings.themePreset, ThemePreset.basicGray);
     expect(graySettings.effectiveThemeMode, ThemeMode.dark);
     expect(graySettings.chatBackground, ChatBackground.ripples);
 
+    await tester.tap(find.byType(AppBackButton));
+    await tester.pumpAndSettle();
     await tester.tap(find.byType(AppBackButton));
     await tester.pumpAndSettle();
     expect(chats, findsNothing);
