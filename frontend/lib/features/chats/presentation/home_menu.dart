@@ -297,6 +297,9 @@ class _MenuOverlayState extends ConsumerState<_MenuOverlay>
       final theme = Theme.of(context);
       final l10n = context.l10n;
       final panelTop = math.min(anchor.dy + 30, padding.top + 64);
+      // Place the logo at 225° from the close button (down-inward, toward the
+      // middle of the list).
+      final brandOffset = 54 * math.sqrt1_2 - 20;
       final panelAnimation = _moreAnimation.drive(
         CurveTween(curve: Curves.easeOutCubic),
       );
@@ -391,8 +394,9 @@ class _MenuOverlayState extends ConsumerState<_MenuOverlay>
           if (!compact) ...[
             if (!_showAll)
               PositionedDirectional(
-                start: (rtl ? size.width - anchor.dx : anchor.dx) + 34,
-                top: anchor.dy - 20,
+                start:
+                    (rtl ? size.width - anchor.dx : anchor.dx) + brandOffset,
+                top: anchor.dy + brandOffset,
                 child: const _MenuBrand(),
               ),
             AnimatedBuilder(
