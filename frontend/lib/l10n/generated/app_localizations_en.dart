@@ -387,6 +387,12 @@ class AppLocalizationsEn extends AppLocalizations {
   String get chats => 'Chats';
 
   @override
+  String get connecting => 'Connecting';
+
+  @override
+  String get updating => 'Updating';
+
+  @override
   String get searchChats => 'Search chats and messages';
 
   @override
