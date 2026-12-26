@@ -1,6 +1,8 @@
 import 'dart:async';
+import 'dart:math';
 
 import 'package:flutter/foundation.dart';
+import 'package:university_messenger/core/media/cover_art.dart';
 import 'package:university_messenger/core/media/media_client.dart';
 import 'package:university_messenger/core/media/playback_native.dart'
     if (dart.library.js_interop) 'package:university_messenger/core/media/playback_web.dart';
@@ -38,6 +40,12 @@ class AudioTrack {
   bool get isVoice => kind == 'voice';
 }
 
+typedef ChatAudioActions = ({
+  bool Function() isAlive,
+  void Function(String mediaId) showInChat,
+  void Function(String mediaId) forward,
+});
+
 /// Keeps one audio track playing across routes and shell destinations.
 class AudioPlayerController extends ChangeNotifier {
   AudioPlayerController(this._client);
@@ -49,6 +57,88 @@ class AudioPlayerController extends ChangeNotifier {
   var _failed = false;
   var _disposed = false;
   var _run = 0;
+
+  /// Metadata of audio attachments already shown, by media id.
+  final Map<String, MediaResource> known = {};
+  /// Embedded covers of the tracks opened so far, by media id.
+  final Map<String, Uint8List> covers = {};
+  final Map<String, AudioTags> tags = {};
+  final Map<String, Duration> durations = {};
+
+  /// Chat callbacks for the playing track; null when its chat is unknown.
+  ChatAudioActions? chatActions;
+  ChatAudioActions? _visibleActions;
+  List<String> _visible = const [];
+  List<String> _queue = const [];
+  var _speed = 1.0;
+  var _repeat = 0; // 0: off, 1: all, 2: one
+  var _shuffle = false;
+  var _completed = false;
+
+  double get speed => _speed;
+  int get repeatMode => _repeat;
+  bool get shuffle => _shuffle;
+
+  /// Attachment ids of the open chat, oldest first.
+  void setQueue(List<String> ids, ChatAudioActions actions) {
+    _visible = ids;
+    _visibleActions = actions;
+    if (_track != null && ids.contains(_track!.mediaId)) {
+      _queue = ids;
+      chatActions = actions;
+    }
+  }
+
+  Future<List<MediaResource>> playlist() async {
+    final current = _track;
+    if (current == null) return const [];
+    final items = await Future.wait(
+      _queue.map((id) async {
+        try {
+          return await _client.metadata(id);
+        } catch (_) {
+          return null;
+        }
+      }),
+    );
+    return [
+      for (final item in items)
+        if (item != null && item.isAudio && item.isVoice == current.isVoice)
+          item,
+    ];
+  }
+
+  /// Moves [step] items through the queue. [auto] is set at end of track.
+  Future<void> skip(int step, {bool auto = false}) async {
+    final run = _run;
+    final items = await playlist();
+    if (run != _run || _disposed || items.isEmpty) return;
+    final at = items.indexWhere((item) => item.id == _track?.mediaId);
+    var next = at + step;
+    if (_shuffle && items.length > 1) {
+      next = (at + 1 + Random().nextInt(items.length - 1)) % items.length;
+    } else if (next < 0 || next >= items.length) {
+      if (auto && _repeat != 1) return;
+      next %= items.length;
+    }
+    await _open(AudioTrack.fromResource(items[next]));
+  }
+
+  Future<void> cycleSpeed() async {
+    _speed = _speed == 1.0 ? 1.5 : (_speed == 1.5 ? 2.0 : 1.0);
+    notifyListeners();
+    await _source?.player.setPlaybackSpeed(_speed);
+  }
+
+  void cycleRepeat() {
+    _repeat = (_repeat + 1) % 3;
+    notifyListeners();
+  }
+
+  void toggleShuffle() {
+    _shuffle = !_shuffle;
+    notifyListeners();
+  }
 
   AudioTrack? get track => _track;
   bool get isLoading => _loading;
@@ -129,6 +219,13 @@ class AudioPlayerController extends ChangeNotifier {
     if (_disposed) return;
     final run = ++_run;
     final previous = _source;
+    if (_visible.contains(track.mediaId)) {
+      _queue = _visible;
+      chatActions = _visibleActions;
+    } else if (!_queue.contains(track.mediaId)) {
+      chatActions = null;
+    }
+    _completed = false;
     _source = null;
     _track = track;
     _loading = true;
@@ -148,6 +245,9 @@ class AudioPlayerController extends ChangeNotifier {
         ),
       );
       if (run != _run || _disposed) return;
+      final cover = extractCoverArt(bytes);
+      if (cover != null) covers[track.mediaId] = cover;
+      tags[track.mediaId] = extractTags(bytes);
       final source = await preparePlayback(bytes, track.mime);
       if (run != _run || _disposed) {
         await _release(source);
@@ -163,8 +263,10 @@ class AudioPlayerController extends ChangeNotifier {
         await _release(source);
         return;
       }
+      durations[track.mediaId] = source.player.value.duration;
       source.player.addListener(_onPlayerChanged);
       await source.player.play();
+      await source.player.setPlaybackSpeed(_speed);
       if (run != _run || _disposed) return;
       _loading = false;
       _failed = false;
@@ -187,6 +289,16 @@ class AudioPlayerController extends ChangeNotifier {
     if (_disposed) return;
     final player = _source?.player;
     if (player == null) return;
+    if (!player.value.isCompleted) {
+      _completed = false;
+    } else if (!_completed && !_loading) {
+      _completed = true;
+      if (_repeat == 2) {
+        unawaited(player.seekTo(Duration.zero).then((_) => player.play()));
+      } else {
+        unawaited(skip(1, auto: true));
+      }
+    }
     if (player.value.hasError && !_failed) {
       _failed = true;
       notifyListeners();

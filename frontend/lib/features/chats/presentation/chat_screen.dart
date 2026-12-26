@@ -1013,6 +1013,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
             label: l10n.chatReply,
             onTap: () => _beginReply(message),
           ),
+        for (final id in message.attachmentIds)
+          if (ref.read(audioPlayerProvider).known[id] case final audio?
+              when !audio.isVoice)
+            MessageMenuAction(
+              icon: Icons.library_music_outlined,
+              label: Localizations.localeOf(context).languageCode == 'fa'
+                  ? 'ذخیره در موسیقی'
+                  : 'Save to Music',
+              onTap: () async {
+                try {
+                  await ref
+                      .read(mediaClientProvider)
+                      .save(audio.id, resource: audio);
+                } catch (_) {
+                  if (mounted) _notice(context.l10n.mediaPlaybackUnavailable);
+                }
+              },
+            ),
         MessageMenuAction(
           icon: Icons.forward_rounded,
           label: l10n.chatForward,
@@ -1301,6 +1319,24 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     final account = ref.read(authControllerProvider).state.account;
     final myId = account?.id;
     final myName = account?.displayName;
+    final ordered = [...?messages.valueOrNull]
+      ..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    ChatMessage? owner(String id) =>
+        ordered.where((m) => m.attachmentIds.contains(id)).firstOrNull;
+    ref.read(audioPlayerProvider).setQueue(
+      [for (final message in ordered) ...message.attachmentIds],
+      (
+        isAlive: () => mounted,
+        showInChat: (id) {
+          final message = owner(id);
+          if (mounted && message != null) _jumpToMessage(message.id);
+        },
+        forward: (id) {
+          final message = owner(id);
+          if (mounted && message != null) _forwardMessages([message]);
+        },
+      ),
+    );
     final selecting = _selectedMessageIds.isNotEmpty;
     final selectedMessages = selecting
         ? (messages.valueOrNull ?? const <ChatMessage>[])

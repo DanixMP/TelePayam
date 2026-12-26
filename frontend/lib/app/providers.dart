@@ -51,10 +51,8 @@ final customChatBackgroundProvider = FutureProvider.autoDispose<Uint8List?>(
   (ref) => ref.watch(chatBackgroundStoreProvider).readCustom(),
 );
 
-final audioPlayerProvider = Provider<AudioPlayerController>((ref) {
-  final controller = AudioPlayerController(ref.watch(mediaClientProvider));
-  ref.onDispose(controller.dispose);
-  return controller;
+final audioPlayerProvider = ChangeNotifierProvider<AudioPlayerController>((ref) {
+  return AudioPlayerController(ref.watch(mediaClientProvider));
 });
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {

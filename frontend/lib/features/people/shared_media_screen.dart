@@ -8,6 +8,9 @@ import 'package:go_router/go_router.dart';
 import 'package:intl/intl.dart' show NumberFormat;
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/media/audio_player_ui.dart';
+import 'package:university_messenger/features/chats/chat_strings.dart';
+import 'package:university_messenger/features/chats/domain/chat_models.dart';
 import 'package:university_messenger/core/media/media_client.dart';
 import 'package:university_messenger/core/media/media_thumbnail.dart';
 import 'package:university_messenger/core/media/media_viewer.dart';
@@ -148,6 +151,127 @@ class _GalleryTabState extends ConsumerState<_GalleryTab>
   bool _loaded = false;
   int _generation = 0;
 
+  /// Message ids of the selected music rows.
+  final _selected = <String>{};
+
+  void _toggle(SharedMediaItem item) {
+    unawaited(HapticFeedback.selectionClick());
+    setState(() {
+      if (!_selected.remove(item.messageId)) _selected.add(item.messageId);
+    });
+  }
+
+  void _play(SharedMediaItem item) {
+    final controller = ref.read(audioPlayerProvider);
+    String? messageOf(String mediaId) => _items
+        .where((other) => other.media?.id == mediaId)
+        .firstOrNull
+        ?.messageId;
+    controller.setQueue(
+      [
+        for (final other in _items.reversed)
+          if (other.media != null) other.media!.id,
+      ],
+      (
+        isAlive: () => mounted,
+        showInChat: (mediaId) {
+          final id = messageOf(mediaId);
+          if (mounted && id != null) _openMessage(id);
+        },
+        forward: (mediaId) {
+          final id = messageOf(mediaId);
+          if (mounted && id != null) unawaited(_forward([id]));
+        },
+      ),
+    );
+    unawaited(controller.toggleResource(item.media!));
+  }
+
+  void _openMessage(String messageId) => context.go(
+    Uri(
+      path: '/home/chat/${widget.conversationId}',
+      queryParameters: {'message': messageId},
+    ).toString(),
+  );
+
+  Future<void> _forward(List<String> messageIds) async {
+    final repo = ref.read(chatRepositoryProvider);
+    final messenger = ScaffoldMessenger.of(context);
+    final l10n = context.l10n;
+    try {
+      final chats = await repo.watchConversations().first;
+      if (!mounted) return;
+      final target = await showDialog<String>(
+        context: context,
+        builder: (dialog) => SimpleDialog(
+          title: Text(l10n.chatForwardTo),
+          children: [
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialog, 'saved'),
+              child: Text(l10n.savedMessages),
+            ),
+            for (final chat in chats)
+              if (!chat.isSavedMessages &&
+                  (chat.type != ConversationType.channel ||
+                      ['owner', 'admin'].contains(chat.myRole)))
+                SimpleDialogOption(
+                  onPressed: () => Navigator.pop(dialog, chat.id),
+                  child: Text(chatTitle(l10n, chat)),
+                ),
+          ],
+        ),
+      );
+      if (target == null || !mounted) return;
+      final id = target == 'saved'
+          ? await repo.openDm(
+              ref.read(authControllerProvider).state.account!.id,
+            )
+          : target;
+      for (final messageId in messageIds) {
+        // The server copies the type and attachments from the source message.
+        await repo.sendMessage(id, forwardFrom: {'message_id': messageId});
+      }
+      if (mounted) setState(_selected.clear);
+    } catch (_) {
+      messenger.showSnackBar(SnackBar(content: Text(l10n.sharedMediaLoadError)));
+    }
+  }
+
+  Widget _selectionBar() => Material(
+    elevation: 2,
+    child: Directionality(
+      textDirection: TextDirection.ltr,
+      child: Row(
+        children: [
+          IconButton(
+            icon: const Icon(Icons.close_rounded),
+            onPressed: () => setState(_selected.clear),
+          ),
+          Text(
+            '${_selected.length}',
+            style: Theme.of(context).textTheme.titleMedium,
+          ),
+          const Spacer(),
+          IconButton(
+            icon: const Icon(Icons.visibility_outlined),
+            onPressed: _selected.length == 1
+                ? () => _openMessage(_selected.single)
+                : null,
+          ),
+          IconButton(
+            icon: const Icon(Icons.forward_rounded),
+            onPressed: () => unawaited(
+              _forward([
+                for (final item in _items.reversed)
+                  if (_selected.contains(item.messageId)) item.messageId,
+              ]),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+
   @override
   bool get wantKeepAlive => true;
 
@@ -232,7 +356,7 @@ class _GalleryTabState extends ConsumerState<_GalleryTab>
     if (_items.isEmpty) {
       return _GalleryMessage(icon: kind.icon, text: l10n.sharedMediaEmpty);
     }
-    return RefreshIndicator(
+    final gallery = RefreshIndicator(
       onRefresh: () => _start(reset: true),
       child: CustomScrollView(
         controller: _scroll,
@@ -264,6 +388,17 @@ class _GalleryTabState extends ConsumerState<_GalleryTab>
                   itemCount: group.items.length,
                   itemBuilder: (_, index) {
                     final item = group.items[index];
+                    if (kind == SharedMediaKind.audio && item.media != null) {
+                      return _AudioRow(
+                        key: ValueKey(item.key),
+                        item: item,
+                        selected: _selected.contains(item.messageId),
+                        onTap: () => _selected.isEmpty
+                            ? _play(item)
+                            : _toggle(item),
+                        onLongPress: () => _toggle(item),
+                      );
+                    }
                     return _ItemMenuRegion(
                       key: ValueKey(item.key),
                       onGoToMessage: () => _goToMessage(item),
@@ -276,6 +411,19 @@ class _GalleryTabState extends ConsumerState<_GalleryTab>
               ),
           ],
           SliverToBoxAdapter(child: _footer(l10n)),
+        ],
+      ),
+    );
+    if (kind != SharedMediaKind.audio) return gallery;
+    return PopScope(
+      canPop: _selected.isEmpty,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(_selected.clear);
+      },
+      child: Column(
+        children: [
+          if (_selected.isEmpty) const AudioPlayerBar() else _selectionBar(),
+          Expanded(child: gallery),
         ],
       ),
     );
@@ -549,6 +697,77 @@ class _KindBadge extends StatelessWidget {
         dimension: 44,
         child: AppIcon(icon, color: colors.onSecondaryContainer),
       ),
+    );
+  }
+}
+
+class _AudioRow extends ConsumerWidget {
+  const _AudioRow({
+    required this.item,
+    required this.selected,
+    required this.onTap,
+    required this.onLongPress,
+    super.key,
+  });
+
+  final SharedMediaItem item;
+  final bool selected;
+  final VoidCallback onTap;
+  final VoidCallback onLongPress;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final controller = ref.watch(audioPlayerProvider);
+    final media = item.media!;
+    // Tags are known after the first play; until then use "Artist - Title".
+    final file = (media.originalName ?? l10n.audio).replaceFirst(
+      RegExp(r'\.\w{2,4}$'),
+      '',
+    );
+    final dash = file.indexOf(' - ');
+    final tags = controller.tags[media.id];
+    final title =
+        tags?.title ?? (dash < 0 ? file : file.substring(dash + 3));
+    final artist =
+        tags?.artist ??
+        (dash < 0
+            ? (Localizations.localeOf(context).languageCode == 'fa'
+                  ? 'هنرمند ناشناس'
+                  : 'Unknown artist')
+            : file.substring(0, dash));
+    final duration = media.duration != null
+        ? Duration(seconds: media.duration!.round())
+        : controller.durations[media.id];
+    final cover = controller.covers[media.id];
+    final current = controller.isCurrent(media.id);
+    return ListTile(
+      selected: selected,
+      selectedTileColor: scheme.primaryContainer.withValues(alpha: 0.4),
+      onTap: onTap,
+      onLongPress: onLongPress,
+      leading: CircleAvatar(
+        radius: 24,
+        backgroundColor: scheme.primary,
+        foregroundImage: cover == null || selected ? null : MemoryImage(cover),
+        child: Icon(
+          selected
+              ? Icons.check_rounded
+              : current
+              ? Icons.graphic_eq_rounded
+              : Icons.play_arrow_rounded,
+          color: scheme.onPrimary,
+        ),
+      ),
+      title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
+      subtitle: Text(artist, maxLines: 1, overflow: TextOverflow.ellipsis),
+      trailing: duration == null
+          ? null
+          : Text(
+              '${duration.inMinutes}:${(duration.inSeconds % 60).toString().padLeft(2, '0')}',
+              textDirection: TextDirection.ltr,
+            ),
     );
   }
 }

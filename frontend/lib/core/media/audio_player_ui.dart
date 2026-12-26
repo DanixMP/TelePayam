@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -8,7 +9,7 @@ import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/core/media/audio_player.dart';
 import 'package:university_messenger/core/media/media_client.dart';
 import 'package:university_messenger/core/media/media_viewer.dart'
-    show MediaDownloadButton, formatMediaSize;
+    show formatMediaSize;
 import 'package:university_messenger/core/widgets/app_icon.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
@@ -40,7 +41,7 @@ String _formatAudioTime(Duration duration) {
 /// Compact music player pinned inside a chat or above the chat list.
 class AudioPlayerBar extends ConsumerWidget {
   const AudioPlayerBar({
-    this.padding = const EdgeInsets.fromLTRB(12, 8, 12, 8),
+    this.padding = const EdgeInsets.fromLTRB(8, 6, 8, 6),
     super.key,
   });
 
@@ -56,89 +57,226 @@ class AudioPlayerBar extends ConsumerWidget {
     final title = audioTrackTitle(l10n, track);
     final kindLabel = _audioKindLabel(l10n, voice: track.isVoice);
     final player = controller.player;
+    final theme = Theme.of(context);
     return Padding(
       padding: padding,
       child: Material(
-        color: scheme.surfaceContainerLow,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(AppRadius.surface),
-          side: BorderSide(color: scheme.outlineVariant),
-        ),
+        color: scheme.surfaceContainerHigh,
+        elevation: 2,
+        borderRadius: BorderRadius.circular(22),
         clipBehavior: Clip.antiAlias,
-        child: Padding(
-          padding: const EdgeInsetsDirectional.fromSTEB(10, 8, 6, 4),
+        child: InkWell(
+          onTap: () => showModalBottomSheet<void>(
+            context: context,
+            isScrollControlled: true,
+            useRootNavigator: true,
+            useSafeArea: true,
+            showDragHandle: true,
+            builder: (_) => const _AudioPlayerSheet(),
+          ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
               Row(
                 children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: scheme.primaryContainer,
-                      shape: BoxShape.circle,
+                  if (player == null)
+                    const SizedBox(
+                      width: 48,
+                      height: 44,
+                      child: Icon(Icons.more_horiz_rounded),
+                    )
+                  else
+                    ValueListenableBuilder<VideoPlayerValue>(
+                      valueListenable: player,
+                      builder: (context, value, _) => IconButton(
+                        color: scheme.primary,
+                        iconSize: 28,
+                        icon: Icon(
+                          value.isPlaying
+                              ? Icons.pause_rounded
+                              : Icons.play_arrow_rounded,
+                        ),
+                        onPressed: () => unawaited(controller.toggle()),
+                      ),
                     ),
-                    child: AppIcon(
-                      track.isVoice
-                          ? Icons.mic_rounded
-                          : Icons.graphic_eq_rounded,
-                      size: AppIconSize.md,
-                      color: scheme.onPrimaryContainer,
-                    ),
-                  ),
-                  const SizedBox(width: 10),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
-                      mainAxisSize: MainAxisSize.min,
                       children: [
                         Text(
                           title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.titleSmall
-                              ?.copyWith(fontWeight: FontWeight.w600),
+                          style: theme.textTheme.titleSmall,
                         ),
                         Text(
                           controller.hasError
                               ? l10n.mediaPlaybackUnavailable
-                              : '$kindLabel · ${formatMediaSize(l10n, track.size)}',
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: Theme.of(context).textTheme.bodySmall
-                              ?.copyWith(color: scheme.onSurfaceVariant),
+                              : kindLabel,
+                          style: theme.textTheme.bodySmall,
                         ),
                       ],
                     ),
                   ),
-                  _AudioPlayButton(
-                    loading: controller.isLoading,
-                    failed: controller.hasError,
-                    player: player,
-                    onPressed: controller.isLoading
-                        ? null
-                        : () => unawaited(controller.toggle()),
+                  TextButton(
+                    onPressed: () => unawaited(controller.cycleSpeed()),
+                    child: Text(
+                      '${controller.speed.toString().replaceAll('.0', '')}X',
+                    ),
                   ),
                   AppIconButton(
-                    size: 40,
+                    size: 36,
                     tooltip: l10n.mediaClosePlayer,
-                    icon: const AppIcon(
-                      Icons.close_rounded,
-                      size: AppIconSize.md,
-                    ),
+                    icon: const AppIcon(Icons.close_rounded),
                     onPressed: () => unawaited(controller.close()),
                   ),
                 ],
               ),
               if (player != null)
-                Padding(
-                  padding: const EdgeInsetsDirectional.fromSTEB(2, 2, 8, 0),
-                  child: _AudioProgress(controller: controller, player: player),
+                ValueListenableBuilder<VideoPlayerValue>(
+                  valueListenable: player,
+                  builder: (context, value, _) => Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: LinearProgressIndicator(
+                      minHeight: 2,
+                      value: value.duration.inMilliseconds == 0
+                          ? 0
+                          : value.position.inMilliseconds /
+                                value.duration.inMilliseconds,
+                    ),
+                  ),
                 ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+/// Full player: artwork, seek bar, transport controls and playlist.
+class _AudioPlayerSheet extends ConsumerWidget {
+  const _AudioPlayerSheet();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final controller = ref.watch(audioPlayerProvider);
+    final track = controller.track;
+    if (track == null) return const SizedBox.shrink();
+    final scheme = Theme.of(context).colorScheme;
+    final player = controller.player;
+    Color tint(bool on) => on ? scheme.primary : scheme.onSurfaceVariant;
+    return SizedBox(
+      height: MediaQuery.sizeOf(context).height * 0.85,
+      child: Column(
+        children: [
+          Expanded(
+            child: FutureBuilder<List<MediaResource>>(
+              future: controller.playlist(),
+              builder: (context, snapshot) => ListView(
+                children: [
+                  for (final item in snapshot.data ?? <MediaResource>[])
+                    ListTile(
+                      selected: controller.isCurrent(item.id),
+                      leading: _Cover(
+                        bytes: controller.covers[item.id],
+                        size: 44,
+                        fallback: controller.isCurrent(item.id)
+                            ? Icons.graphic_eq_rounded
+                            : Icons.play_arrow_rounded,
+                      ),
+                      title: Text(
+                        audioResourceTitle(l10n, item),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                      subtitle: Text(formatMediaSize(l10n, item.size)),
+                      onTap: () => unawaited(controller.toggleResource(item)),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const Divider(height: 1),
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    _Cover(
+                      bytes: controller.covers[track.mediaId],
+                      size: 56,
+                      fallback: track.isVoice
+                          ? Icons.mic_rounded
+                          : Icons.music_note_rounded,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        audioTrackTitle(l10n, track),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                    TextButton(
+                      onPressed: () => unawaited(controller.cycleSpeed()),
+                      child: Text(
+                        '${controller.speed.toString().replaceAll('.0', '')}X',
+                      ),
+                    ),
+                  ],
+                ),
+                if (player != null)
+                  _AudioProgress(controller: controller, player: player),
+                Directionality(
+                  textDirection: TextDirection.ltr,
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                    children: [
+                      IconButton(
+                        color: tint(controller.repeatMode > 0),
+                        icon: Icon(
+                          controller.repeatMode == 2
+                              ? Icons.repeat_one_rounded
+                              : Icons.repeat_rounded,
+                        ),
+                        onPressed: controller.cycleRepeat,
+                      ),
+                      IconButton(
+                        iconSize: 36,
+                        icon: const Icon(Icons.skip_previous_rounded),
+                        onPressed: () => unawaited(controller.skip(-1)),
+                      ),
+                      _AudioPlayButton(
+                        loading: controller.isLoading,
+                        failed: controller.hasError,
+                        player: player,
+                        size: 56,
+                        onPressed: controller.isLoading
+                            ? null
+                            : () => unawaited(controller.toggle()),
+                      ),
+                      IconButton(
+                        iconSize: 36,
+                        icon: const Icon(Icons.skip_next_rounded),
+                        onPressed: () => unawaited(controller.skip(1)),
+                      ),
+                      IconButton(
+                        color: tint(controller.shuffle),
+                        icon: const Icon(Icons.shuffle_rounded),
+                        onPressed: controller.toggleShuffle,
+                      ),
+                      _AudioMenu(controller: controller, track: track),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -160,79 +298,231 @@ class AudioAttachmentCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = context.l10n;
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
     final controller = ref.watch(audioPlayerProvider);
+    controller.known[resource.id] = resource;
     final current = controller.isCurrent(resource.id);
     final loading = current && controller.isLoading;
     final failed = current && controller.hasError;
     final player = current ? controller.player : null;
-    final title = audioResourceTitle(l10n, resource);
-    final kindLabel = _audioKindLabel(l10n, voice: resource.isVoice);
-    return Container(
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest.withValues(alpha: 0.55),
-        borderRadius: BorderRadius.circular(AppRadius.control),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.7)),
-      ),
-      padding: const EdgeInsetsDirectional.fromSTEB(6, 6, 4, 4),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Row(
-            children: [
-              _AudioPlayButton(
-                loading: loading,
-                failed: failed,
-                player: player,
-                size: 42,
-                onPressed: loading
-                    ? null
-                    : () => unawaited(controller.toggleResource(resource)),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.titleSmall
-                          ?.copyWith(fontWeight: FontWeight.w600),
+    final ink =
+        DefaultTextStyle.of(context).style.color ?? theme.colorScheme.onSurface;
+    final onInk = ink.computeLuminance() > 0.5
+        ? theme.colorScheme.primary
+        : Colors.white;
+    final total = resource.duration == null
+        ? null
+        : Duration(seconds: resource.duration!.round());
+    final small = theme.textTheme.bodySmall?.copyWith(
+      color: ink.withValues(alpha: 0.7),
+    );
+
+    Widget circle(bool playing) => Material(
+      color: ink,
+      shape: const CircleBorder(),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: loading
+            ? null
+            : () => unawaited(controller.toggleResource(resource)),
+        child: Ink(
+          width: 46,
+          height: 46,
+          decoration: controller.covers[resource.id] == null
+              ? null
+              : BoxDecoration(
+                  image: DecorationImage(
+                    image: MemoryImage(controller.covers[resource.id]!),
+                    fit: BoxFit.cover,
+                    colorFilter: const ColorFilter.mode(
+                      Colors.black38,
+                      BlendMode.darken,
                     ),
-                    Text(
-                      failed
-                          ? l10n.mediaPlaybackUnavailable
-                          : '$kindLabel · ${formatMediaSize(l10n, resource.size)}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: failed
-                            ? scheme.error
-                            : scheme.onSurfaceVariant,
+                  ),
+                ),
+          child: loading
+              ? Padding(
+                  padding: const EdgeInsets.all(13),
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: onInk,
+                  ),
+                )
+              : Icon(
+                  failed
+                      ? Icons.refresh_rounded
+                      : playing
+                      ? Icons.pause_rounded
+                      : Icons.play_arrow_rounded,
+                  color: controller.covers[resource.id] == null
+                      ? onInk
+                      : Colors.white,
+                  size: 30,
+                ),
+        ),
+      ),
+    );
+
+    Widget row(VideoPlayerValue? value) => Padding(
+      padding: const EdgeInsets.symmetric(vertical: 4),
+      child: Row(
+        children: [
+          circle(value?.isPlaying ?? false),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  audioResourceTitle(l10n, resource),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    color: ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (value != null && value.duration > Duration.zero) ...[
+                  Directionality(
+                    textDirection: TextDirection.ltr,
+                    child: SliderTheme(
+                      data: SliderTheme.of(context).copyWith(
+                        trackHeight: 2,
+                        thumbShape: const RoundSliderThumbShape(
+                          enabledThumbRadius: 5,
+                        ),
+                        overlayShape: SliderComponentShape.noOverlay,
+                      ),
+                      child: SizedBox(
+                        height: 16,
+                        child: Slider(
+                          activeColor: ink,
+                          inactiveColor: ink.withValues(alpha: 0.25),
+                          value:
+                              (value.position.inMilliseconds /
+                                      value.duration.inMilliseconds)
+                                  .clamp(0.0, 1.0),
+                          onChanged: (x) => unawaited(
+                            controller.seek(value.duration * x),
+                          ),
+                        ),
                       ),
                     ),
-                  ],
-                ),
-              ),
-              if (!compact)
-                MediaDownloadButton(
-                  key: ValueKey(resource.id),
-                  client: client,
-                  mediaId: resource.id,
-                  resource: resource,
-                ),
-            ],
-          ),
-          if (player != null)
-            Padding(
-              padding: const EdgeInsetsDirectional.fromSTEB(2, 2, 8, 0),
-              child: _AudioProgress(controller: controller, player: player),
+                  ),
+                  Text(
+                    '${_formatAudioTime(value.position)} / ${_formatAudioTime(value.duration)}',
+                    textDirection: TextDirection.ltr,
+                    style: small,
+                  ),
+                ] else
+                  Text(
+                    failed
+                        ? l10n.mediaPlaybackUnavailable
+                        : [
+                            if (total != null) _formatAudioTime(total),
+                            formatMediaSize(l10n, resource.size),
+                          ].join(' · '),
+                    style: small,
+                  ),
+              ],
             ),
+          ),
         ],
       ),
+    );
+
+    return player == null
+        ? row(null)
+        : ValueListenableBuilder<VideoPlayerValue>(
+            valueListenable: player,
+            builder: (context, value, _) => row(value),
+          );
+  }
+}
+
+class _Cover extends StatelessWidget {
+  const _Cover({
+    required this.bytes,
+    required this.size,
+    required this.fallback,
+  });
+
+  final Uint8List? bytes;
+  final double size;
+  final IconData fallback;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final icon = ColoredBox(
+      color: scheme.primaryContainer,
+      child: Icon(fallback, color: scheme.onPrimaryContainer),
+    );
+    return ClipRRect(
+      borderRadius: BorderRadius.circular(size / 5),
+      child: SizedBox.square(
+        dimension: size,
+        child: bytes == null
+            ? icon
+            : Image.memory(
+                bytes!,
+                fit: BoxFit.cover,
+                gaplessPlayback: true,
+                errorBuilder: (_, _, _) => icon,
+              ),
+      ),
+    );
+  }
+}
+
+class _AudioMenu extends ConsumerWidget {
+  const _AudioMenu({required this.controller, required this.track});
+
+  final AudioPlayerController controller;
+  final AudioTrack track;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
+    final fa = Localizations.localeOf(context).languageCode == 'fa';
+    final actions = controller.chatActions;
+    final inChat = actions != null && actions.isAlive();
+    return PopupMenuButton<String>(
+      icon: const Icon(Icons.more_vert_rounded),
+      onSelected: (choice) async {
+        final id = track.mediaId;
+        if (choice == 'save') {
+          final messenger = ScaffoldMessenger.maybeOf(context);
+          try {
+            await ref.read(mediaClientProvider).save(id);
+          } catch (_) {
+            messenger?.showSnackBar(
+              SnackBar(content: Text(l10n.mediaPlaybackUnavailable)),
+            );
+          }
+          return;
+        }
+        Navigator.of(context).pop();
+        if (choice == 'show') {
+          actions?.showInChat(id);
+        } else {
+          actions?.forward(id);
+        }
+      },
+      itemBuilder: (_) => [
+        PopupMenuItem(value: 'save', child: Text(fa ? 'ذخیره' : 'Save')),
+        PopupMenuItem(
+          value: 'show',
+          enabled: inChat,
+          child: Text(fa ? 'مشاهده در چت' : 'Show in chat'),
+        ),
+        PopupMenuItem(
+          value: 'forward',
+          enabled: inChat,
+          child: Text(l10n.chatForward),
+        ),
+      ],
     );
   }
 }
