@@ -1,10 +1,11 @@
 # TelePayam
 University-verified messenger for students, professors, and staff. This repository is a monorepo containing a FastAPI backend and a Flutter client.
 
-This README is the technical reference for contributors. Product and design context lives in [`PRODUCT.md`](PRODUCT.md), [`DESIGN.md`](DESIGN.md), [`BACKEND_PLAN.md`](BACKEND_PLAN.md), and [`FRONTEND_PLAN.md`](FRONTEND_PLAN.md). Component notes are in [`backend/README.md`](backend/README.md) and [`frontend/README.md`](frontend/README.md).
+This README is the technical reference for contributors. Component notes are in [`backend/README.md`](backend/README.md) and [`frontend/README.md`](frontend/README.md).
 
 ## Contents
 
+- [Features](#features)
 - [Architecture](#architecture)
 - [Repository layout](#repository-layout)
 - [Prerequisites](#prerequisites)
@@ -18,6 +19,18 @@ This README is the technical reference for contributors. Product and design cont
 - [Localization and code generation](#localization-and-code-generation)
 - [Security notes](#security-notes)
 - [Troubleshooting](#troubleshooting)
+
+## Features
+
+- **Identity:** OTP sign-in, student and professor registration, approval workflow, and device management.
+- **Messaging:** local-first sync, direct chats, groups and channels, replies, forwards, reactions, pins, polls, read receipts, and last-seen presence.
+- **Voice messages:** recording with a waveform and a per-user listened state.
+- **Chat list:** per-user pin and archive.
+- **Media:** attachments, shared-media browser, stickers, and GIFs.
+- **Profiles and privacy:** photo gallery, banner, birthday, and controls for presence, birthday, and profile media visibility.
+- **Settings:** English and Persian (default), light, dark, and custom themes, chat backgrounds, and media/storage management.
+- **Campus tools:** university service requests with ticket chat, reports and moderation, and an admin panel.
+- **Calls:** audio and video through LiveKit.
 
 ## Architecture
 
@@ -37,11 +50,11 @@ The backend is a modular monolith. Each domain under `backend/app/modules` owns 
 
 ### Backend modules
 
-`auth`, `users`, `approvals`, `conversations`, `messages`, `search`, `reports`, `services`, `media`, `stickers`, `calls`, `realtime`.
+`auth`, `users`, `approvals`, `admin_portal`, `conversations`, `messages`, `search`, `reports`, `services`, `media`, `stickers`, `calls`, `realtime`.
 
 ### Frontend features
 
-`auth`, `onboarding`, `registration`, `chats`, `communities`, `people`, `reports`, `services`, `calls`, `admin`. Shared code lives in `lib/core` (config, media, network, storage, utils, widgets), `lib/app` (app shell, router, providers, theme), and `lib/l10n` (English and Persian ARB files).
+`auth`, `onboarding`, `registration`, `chats`, `communities`, `people`, `reports`, `services`, `calls`, `admin`, `settings`. Shared code lives in `lib/core` (config, media, network, storage, utils, widgets), `lib/app` (app shell, router, providers, theme), and `lib/l10n` (English and Persian ARB files).
 
 ## Repository layout
 
@@ -72,10 +85,8 @@ The backend is a modular monolith. Each domain under `backend/app/modules` owns 
 │   ├── windows/                # Windows host project
 │   ├── l10n.yaml
 │   └── pubspec.yaml
-├── setup.ps1                   # Dedicated setup (Windows)
-├── setup.sh                    # Dedicated setup (macOS/Linux)
 ├── Run.bat                     # One-command run (Windows, local dev)
-└── *.md                        # Product, design, and plan documents
+└── README.md
 ```
 
 ## Prerequisites
@@ -89,43 +100,7 @@ The backend is a modular monolith. Each domain under `backend/app/modules` owns 
 
 ## Setup
 
-Use the dedicated setup entry point for your platform. It is idempotent and never overwrites an existing `backend/.env` or `backend/.venv`.
-
-### Windows (PowerShell)
-
-```powershell
-.\setup.ps1
-```
-
-If you have multiple Flutter installations, put the absolute path to your Flutter 3.47+ SDK folder (the folder containing `bin`) on the first line of `frontend/.flutter-sdk-path`. The frontend's `flutter.bat`, `Run.bat`, and `setup.ps1` use that SDK before looking on `PATH`.
-
-### macOS / Linux
-
-```bash
-chmod +x setup.sh
-./setup.sh
-```
-
-The script performs the following:
-
-1. Verifies Python 3.11+ is available.
-2. Creates `backend/.venv` if missing.
-3. Installs the backend in editable mode with dev extras (`pip install -e ".[dev]"`).
-4. Creates `backend/.env` with a SQLite database and freshly generated `JWT_SECRET`, `DATA_HMAC_KEY`, and `DATA_ENCRYPTION_KEY` values.
-5. Applies Alembic migrations (`alembic upgrade head`).
-6. Runs `flutter pub get` when a Flutter SDK is available.
-
-Optional flags:
-
-```powershell
-.\setup.ps1 -SkipFlutter -SkipMigrations
-```
-
-```bash
-./setup.sh --skip-flutter --skip-migrations
-```
-
-### Manual setup
+From the repository root:
 
 ```bash
 cd backend
@@ -140,13 +115,15 @@ cd ../frontend
 flutter pub get
 ```
 
-If you copy `.env.example` manually, the development defaults use SQLite and an in-process store. Keep `DATA_ENCRYPTION_KEY` empty in development; set a real Fernet key in production.
+The defaults in `.env.example` use SQLite, an in-process store, and `DEBUG=true`. Keep `DATA_ENCRYPTION_KEY` empty in development; set a real Fernet key in production.
+
+If you have multiple Flutter installations, put the absolute path to your Flutter 3.47+ SDK folder (the folder containing `bin`) on the first line of `frontend/.flutter-sdk-path`. `flutter.bat` and `Run.bat` use that SDK before looking on `PATH`.
 
 ## Running the app
 
 ### Windows all-in-one
 
-`Run.bat` resolves Flutter dependencies, applies migrations, starts the backend with reload on `http://127.0.0.1:8001`, starts `livekit-server --dev` when available, and launches the Flutter web client on `http://localhost:3000` with `API_BASE_URL` pointed at that backend. Override the ports with `TELEPAYAM_API_PORT` and `TELEPAYAM_WEB_PORT` before running it.
+Complete [Setup](#setup) first; `Run.bat` does not install backend dependencies. It resolves Flutter dependencies, applies migrations, starts the backend with reload on `http://127.0.0.1:8001`, starts `livekit-server --dev` when available, and launches the Flutter web client in Chrome on `http://127.0.0.1:3000` with `API_BASE_URL` pointed at that backend. Override the ports with `TELEPAYAM_API_PORT` and `TELEPAYAM_WEB_PORT` before running it.
 
 ```powershell
 .\Run.bat
@@ -266,6 +243,13 @@ Current revisions:
 | `0002_client_phase_3_7` | Client phases 3–7 contracts. |
 | `0003_super_admin` | Makes `09981080891` (`+989981080891`) the sole super admin. |
 | `0004_campus_notes` | Seeds the Campus Notes sticker pack and featured GIFs. |
+| `0005_user_presence` | Last-seen timestamp. |
+| `0006_profile_customization` | Profile photos, banner, birthday, and privacy preferences. |
+| `0007_single_message_reaction` | One reaction per user per message. |
+| `0008_message_read_receipts` | Per-message read receipts. |
+| `0009_member_archive` | Per-member conversation archive. |
+| `0010_member_pin` | Per-member conversation pin. |
+| `0011_voice_messages` | Voice note waveform and listened state. |
 
 SQLite is the local default and requires no services. To use PostgreSQL, set `DATABASE_URL=postgresql+asyncpg://...` and run migrations against it, or use Docker Compose. Re-run `alembic upgrade head` after pulling changes.
 
@@ -277,6 +261,8 @@ The super admin is the only role that can create admins. Admins approve student 
 - The WebSocket gateway is mounted at `/ws` and authenticated with `?token=<access-token>`.
 - The frame protocol is documented in [`backend/docs/websocket-protocol.md`](backend/docs/websocket-protocol.md): JSON frames with `type` and `data`, sequence-ordered messages per conversation, idempotent sends via `client_msg_id`, and sync-on-reconnect.
 - OTP request/verification lives in `app/modules/auth`. With `DEBUG=true`, the request response includes `development_code`; the console SMS provider also prints the code.
+- Voice notes are uploaded to `POST /api/v1/media` with `voice=true`, `duration` (up to 3600 seconds), and an optional `waveform` (up to 100 comma-separated values from 0 to 31). Accepted types are Ogg, MP4, WebM, and WAV audio.
+- `POST /api/v1/media/{media_id}/listened` marks a voice note as played and emits `media.listened` when another user listens to it.
 - Media downloads require access to a referencing conversation or an explicitly saved/shared item. Profile images must be owned uploads.
 
 ## Audio and video calls
@@ -329,7 +315,7 @@ flutter build web --dart-define=API_BASE_URL=http://localhost:8000/api/v1
 - Set independent high-entropy `JWT_SECRET`, `DATA_HMAC_KEY`, and `DATA_ENCRYPTION_KEY` values in production.
 - `DATA_ENCRYPTION_KEY` must be a Fernet key; keep it outside the database.
 - Message bodies, ticket messages, National IDs, report snapshots, and TOTP secrets are encrypted at rest.
-- The setup scripts generate development-only secrets. Do not reuse them in production.
+- The secrets in `.env.example` are development-only. Do not reuse them in production.
 - `gh`/CI secrets and production credentials must be injected through the deployment environment, not the repository.
 
 ## Troubleshooting
@@ -341,6 +327,7 @@ flutter build web --dart-define=API_BASE_URL=http://localhost:8000/api/v1
 | CORS errors in the browser | Add the frontend origin to `CORS_ORIGINS`, for example `["http://localhost:3000"]`. |
 | No SMS code in development | Look at the backend terminal (console provider), or read `development_code` from the OTP response with `DEBUG=true`. |
 | Calls fail to connect | Start `livekit-server --dev` and verify the three `LIVEKIT_*` settings. |
+| `Run.bat` reports missing backend dependencies or an outdated API | Complete [Setup](#setup), or free the port and set `TELEPAYAM_API_PORT`. |
 | Flutter Drift codegen fails | Use `dart run build_runner build --force-jit`. |
 | Android build cannot resolve artifacts | Ensure Google's Maven repository is reachable. |
 
