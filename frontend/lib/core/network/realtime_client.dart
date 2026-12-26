@@ -102,6 +102,11 @@ class RealtimeClient {
     'action': typing ? 'typing' : 'stopped',
   });
 
+  void sendRecording(String conversationId, bool recording) => send('typing', {
+    'conv': conversationId,
+    'action': recording ? 'recording' : 'stopped',
+  });
+
   void sendRead(String conversationId, int sequence) =>
       send('read', {'conv': conversationId, 'seq': sequence});
 

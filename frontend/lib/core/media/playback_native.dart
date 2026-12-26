@@ -40,6 +40,7 @@ Future<File> _writePlaybackFile(Uint8List bytes, String mime) async {
     'audio/mp4': 'm4a',
     'audio/mpeg': 'mp3',
     'audio/ogg': 'ogg',
+    'audio/webm': 'webm',
   }[mime];
   if (ext == null) throw const FormatException('Unsupported media format');
   final root = await getTemporaryDirectory();

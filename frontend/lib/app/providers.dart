@@ -52,7 +52,20 @@ final customChatBackgroundProvider = FutureProvider.autoDispose<Uint8List?>(
 );
 
 final audioPlayerProvider = ChangeNotifierProvider<AudioPlayerController>((ref) {
-  return AudioPlayerController(ref.watch(mediaClientProvider));
+  final controller = AudioPlayerController(ref.watch(mediaClientProvider));
+  StreamSubscription<RealtimeEvent>? events;
+  // Listening, not watching: a new socket must not recreate the player.
+  ref.listen<RealtimeClient>(realtimeClientProvider, (_, client) {
+    unawaited(events?.cancel());
+    events = client.events.listen((event) {
+      final data = event.data;
+      if (event.type == 'media.listened' && data is Map) {
+        controller.markHeard(data['media'].toString());
+      }
+    });
+  }, fireImmediately: true);
+  ref.onDispose(() => unawaited(events?.cancel()));
+  return controller;
 });
 
 final authRepositoryProvider = Provider<AuthRepository>((ref) {
@@ -200,6 +213,12 @@ final typingUsersProvider = StreamProvider.autoDispose
     .family<Set<String>, String>(
       (ref, conversationId) =>
           ref.watch(chatRepositoryProvider).watchTypingUsers(conversationId),
+    );
+
+final recordingUsersProvider = StreamProvider.autoDispose
+    .family<Set<String>, String>(
+      (ref, conversationId) =>
+          ref.watch(chatRepositoryProvider).watchRecordingUsers(conversationId),
     );
 
 final peerReadSequenceProvider = StreamProvider.autoDispose.family<int, String>(

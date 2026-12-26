@@ -35,6 +35,8 @@ class LocalFirstChatRepository implements ChatRepository {
   final bool _demoMode;
   final _typing = StreamController<Map<String, Set<String>>>.broadcast();
   final Map<String, Set<String>> _typingUsers = {};
+  final _recording = StreamController<Map<String, Set<String>>>.broadcast();
+  final Map<String, Set<String>> _recordingUsers = {};
   final _peerRead = StreamController<Map<String, int>>.broadcast();
   final _pinChanges =
       StreamController<
@@ -237,6 +239,12 @@ class LocalFirstChatRepository implements ChatRepository {
   Stream<Set<String>> watchTypingUsers(String conversationId) => _typing.stream
       .map((state) => state[conversationId] ?? const <String>{})
       .startWith(_typingUsers[conversationId] ?? const <String>{});
+
+  @override
+  Stream<Set<String>> watchRecordingUsers(String conversationId) => _recording
+      .stream
+      .map((state) => state[conversationId] ?? const <String>{})
+      .startWith(_recordingUsers[conversationId] ?? const <String>{});
 
   @override
   Stream<int> watchPeerReadSequence(String conversationId) => _peerRead.stream
@@ -938,6 +946,11 @@ class LocalFirstChatRepository implements ChatRepository {
     if (!_demoMode) _realtime?.sendTyping(conversationId, typing);
   }
 
+  @override
+  void setRecording(String conversationId, bool recording) {
+    if (!_demoMode) _realtime?.sendRecording(conversationId, recording);
+  }
+
   Future<void> _handleRealtimeEvent(RealtimeEvent event) async {
     if (event.type == 'connected') {
       final conversations = await _database
@@ -1060,19 +1073,29 @@ class LocalFirstChatRepository implements ChatRepository {
       final conversationId = data['conv'].toString();
       final userId = data['user'].toString();
       if (userId == _accountId()) return;
-      final users = _typingUsers.putIfAbsent(conversationId, () => <String>{});
-      if (data['action'] == 'stopped') {
-        users.remove(userId);
-      } else {
-        users.add(userId);
-        final key = '$conversationId:$userId';
-        _typingExpiry[key]?.cancel();
+      final typing = _typingUsers.putIfAbsent(conversationId, () => <String>{});
+      final recording = _recordingUsers.putIfAbsent(
+        conversationId,
+        () => <String>{},
+      );
+      void publish() {
+        _typing.add(Map.of(_typingUsers));
+        _recording.add(Map.of(_recordingUsers));
+      }
+
+      final key = '$conversationId:$userId';
+      _typingExpiry[key]?.cancel();
+      typing.remove(userId);
+      recording.remove(userId);
+      if (data['action'] != 'stopped') {
+        (data['action'] == 'recording' ? recording : typing).add(userId);
         _typingExpiry[key] = Timer(const Duration(seconds: 6), () {
-          users.remove(userId);
-          _typing.add(Map.of(_typingUsers));
+          typing.remove(userId);
+          recording.remove(userId);
+          publish();
         });
       }
-      _typing.add(Map.of(_typingUsers));
+      publish();
     }
   }
 
@@ -1740,6 +1763,7 @@ class LocalFirstChatRepository implements ChatRepository {
       timer.cancel();
     }
     await _typing.close();
+    await _recording.close();
     await _peerRead.close();
     await _pinChanges.close();
   }
