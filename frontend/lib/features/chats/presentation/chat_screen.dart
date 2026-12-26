@@ -30,6 +30,8 @@ import 'package:university_messenger/core/widgets/swm_icon.dart';
 import 'package:university_messenger/features/calls/calls_feature.dart';
 import 'package:university_messenger/features/chats/chat_strings.dart';
 import 'package:university_messenger/features/chats/domain/chat_models.dart';
+import 'package:university_messenger/features/chats/presentation/chat_activity.dart';
+import 'package:university_messenger/features/chats/presentation/drag_select.dart';
 import 'package:university_messenger/features/chats/presentation/chat_media_picker.dart';
 import 'package:university_messenger/features/chats/presentation/message_actions_menu.dart';
 import 'package:university_messenger/features/chats/presentation/message_receipts.dart';
@@ -68,6 +70,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
   final _scrollController = ScrollController();
   Timer? _typingTimer;
   var _typingSent = false;
+  var _typingSentAt = DateTime(0);
   var _didInitialScroll = false;
   String? _pendingMessageId;
   String? _lastVisibleMessageId;
@@ -294,11 +297,20 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
 
   void _onChanged(String value) {
     final repository = ref.read(chatRepositoryProvider);
-    if (value.trim().isNotEmpty && !_typingSent) {
+    _typingTimer?.cancel();
+    if (value.trim().isEmpty) {
+      if (_typingSent) repository.setTyping(widget.conversationId, false);
+      _typingSent = false;
+      return;
+    }
+    // Repeat while the person keeps writing: receivers expire it after 6s.
+    final now = DateTime.now();
+    if (!_typingSent ||
+        now.difference(_typingSentAt) >= const Duration(seconds: 4)) {
       _typingSent = true;
+      _typingSentAt = now;
       repository.setTyping(widget.conversationId, true);
     }
-    _typingTimer?.cancel();
     _typingTimer = Timer(const Duration(seconds: 3), () {
       if (_typingSent) {
         _typingSent = false;
@@ -1057,7 +1069,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
         : ReceiptsMode.none;
     final showReactions =
         chat?.type != ConversationType.channel && message.reactions.isNotEmpty;
-    final receipts = receiptsMode == ReceiptsMode.none
+    // Who reacted is for every member, also on other people's messages.
+    final receipts =
+        AppConfig.demoMode ||
+            (receiptsMode == ReceiptsMode.none && !showReactions)
         ? Future<MessageReceipts?>.value()
         : fetchMessageReceipts(ref.read(apiClientProvider).dio, message.id);
 
@@ -1242,6 +1257,18 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
 
   void _clearSelection() => setState(_selectedMessageIds.clear);
 
+  void _replaceSelection(Set<String> ids) {
+    if (_selectionBusy) return;
+    if (_selectedMessageIds.isEmpty && ids.isNotEmpty) {
+      _selectionFocusNode.requestFocus();
+    }
+    setState(() {
+      _selectedMessageIds
+        ..clear()
+        ..addAll(ids);
+    });
+  }
+
   Future<void> _runOnSelection(
     List<ChatMessage> messages,
     Future<void> Function(List<ChatMessage>, ValueChanged<String>) action,
@@ -1370,12 +1397,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
             .watch(peerReadSequenceProvider(widget.conversationId))
             .valueOrNull ??
         0;
-    final typing = ref
-        .watch(typingUsersProvider(widget.conversationId))
-        .valueOrNull;
-    final recording = ref
-        .watch(recordingUsersProvider(widget.conversationId))
-        .valueOrNull;
     final repository = ref.read(chatRepositoryProvider);
     final recordingChat = widget.conversationId;
     final isPeerChat =
@@ -1450,8 +1471,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
       conversation: conversation,
       showBack: true,
       onBack: () => context.canPop() ? context.pop() : context.go('/home'),
-      typing: typing?.isNotEmpty == true,
-      recording: recording?.isNotEmpty == true,
+      memberNames: _memberNames,
       onAudioCall: isPeerChat
           ? () => context.push(
               CallRoutes.outgoingLocation(
@@ -1691,6 +1711,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                       onRetry: ref.read(chatRepositoryProvider).retryMessage,
                       selectedMessageIds: _selectedMessageIds,
                       onSelect: _toggleSelection,
+                      onSelectionChanged: _replaceSelection,
                       onActions: (message, position) =>
                           _showMessageActions(message, position, conversation),
                       onReaction: _toggleReaction,
@@ -1800,8 +1821,7 @@ class _ChatHeader extends ConsumerWidget {
     required this.conversation,
     required this.showBack,
     required this.onBack,
-    required this.typing,
-    required this.recording,
+    this.memberNames = const {},
     this.onAudioCall,
     this.onVideoCall,
     this.onOpenProfile,
@@ -1811,8 +1831,7 @@ class _ChatHeader extends ConsumerWidget {
   final ChatConversation? conversation;
   final bool showBack;
   final VoidCallback onBack;
-  final bool typing;
-  final bool recording;
+  final Map<String, String> memberNames;
   final VoidCallback? onAudioCall;
   final VoidCallback? onVideoCall;
   final VoidCallback? onOpenProfile;
@@ -1828,25 +1847,28 @@ class _ChatHeader extends ConsumerWidget {
         ? null
         : ref.watch(presenceProvider.select((statuses) => statuses[peerId]));
     final peerOnline = peerStatus?.isOnline ?? chat?.peerIsOnline ?? false;
-    final subtitle = recording
-        ? (Localizations.localeOf(context).languageCode == 'fa'
-              ? 'در حال ضبط صدا…'
-              : 'Recording voice…')
-        : typing
-        ? l10n.typing
-        : switch (chat?.type) {
-            ConversationType.dm when !chat!.isSavedMessages =>
-              chatPresenceLabel(
-                l10n,
-                isOnline: peerOnline,
-                lastSeen: peerStatus == null
-                    ? chat.peerLastSeen
-                    : peerStatus.lastSeen,
-              ),
-            ConversationType.group ||
-            ConversationType.channel => l10n.membersCount(chat!.memberCount),
-            _ => null,
-          };
+    final subtitle = switch (chat?.type) {
+      ConversationType.dm when !chat!.isSavedMessages => chatPresenceLabel(
+        l10n,
+        isOnline: peerOnline,
+        lastSeen: peerStatus == null ? chat.peerLastSeen : peerStatus.lastSeen,
+      ),
+      ConversationType.group ||
+      ConversationType.channel => l10n.membersCount(chat!.memberCount),
+      _ => null,
+    };
+    final subtitleStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
+      color: Theme.of(context).colorScheme.onSurfaceVariant,
+    );
+    final idleSubtitle = subtitle == null
+        ? const SizedBox.shrink()
+        : Text(
+            subtitle,
+            textAlign: TextAlign.center,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: subtitleStyle,
+          );
     final avatar = chat?.type == ConversationType.dm && peerId != null
         ? PresenceAvatar(
             userId: peerId,
@@ -1898,20 +1920,20 @@ class _ChatHeader extends ConsumerWidget {
             textAlign: TextAlign.center,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: Theme.of(context).textTheme.titleMedium
-                ?.copyWith(fontWeight: FontWeight.w700),
+            style: Theme.of(
+              context,
+            ).textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
           ),
-          if (subtitle != null)
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: typing || recording
-                    ? Theme.of(context).colorScheme.primary
-                    : Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+          if (chat == null)
+            idleSubtitle
+          else
+            ChatActivityText(
+              conversationId: chat.id,
+              isGroup: chat.type != ConversationType.dm,
+              memberNames: memberNames,
+              style: subtitleStyle,
+              center: true,
+              idle: idleSubtitle,
             ),
         ],
       ),
@@ -2062,8 +2084,9 @@ class _PinnedMessagesPage extends ConsumerWidget {
             if (pins.hasValue)
               shadcn.SecondaryBadge(
                 child: Text(
-                  MaterialLocalizations.of(context)
-                      .formatDecimal(messages.length),
+                  MaterialLocalizations.of(
+                    context,
+                  ).formatDecimal(messages.length),
                 ),
               ),
           ],
@@ -2173,6 +2196,7 @@ class _MessageList extends StatelessWidget {
     required this.onRetry,
     required this.selectedMessageIds,
     required this.onSelect,
+    required this.onSelectionChanged,
     required this.onActions,
     required this.onReaction,
     required this.onReply,
@@ -2197,6 +2221,7 @@ class _MessageList extends StatelessWidget {
   final Future<void> Function(String) onRetry;
   final Set<String> selectedMessageIds;
   final ValueChanged<ChatMessage> onSelect;
+  final ValueChanged<Set<String>> onSelectionChanged;
   final void Function(ChatMessage, Rect) onActions;
   final void Function(ChatMessage, String) onReaction;
   final ValueChanged<ChatMessage>? onReply;
@@ -2208,7 +2233,7 @@ class _MessageList extends StatelessWidget {
       return Center(child: Text(context.l10n.noChatsBody));
     }
     final byId = {for (final message in messages) message.id: message};
-    return ListView.builder(
+    final list = ListView.builder(
       controller: controller,
       padding: const EdgeInsets.fromLTRB(14, 16, 14, 18),
       itemCount: messages.length + 1,
@@ -2236,31 +2261,34 @@ class _MessageList extends StatelessWidget {
           key: messageKeys.putIfAbsent(message.id, GlobalKey.new),
           children: [
             if (showDate) _DateSeparator(date: message.createdAt),
-            _MessageBubble(
-              message: message,
-              bubbleKey: bubbleKeys.putIfAbsent(message.id, GlobalKey.new),
-              peerReadSequence: peerReadSequence,
-              reply: byId[message.replyToId],
-              showReply:
-                  message.replyToId != null &&
-                  !deletedIds.contains(message.replyToId),
-              senderName: senderLabelFor(message),
-              replyName: byId[message.replyToId] == null
-                  ? null
-                  : replyLabelFor(byId[message.replyToId]!),
-              colorBySender: colorBySender,
-              mine: message.isMine(accountId),
-              selecting: selectedMessageIds.isNotEmpty,
-              selected: selectedMessageIds.contains(message.id),
-              onSelect: () => onSelect(message),
-              onActions: (position) => onActions(message, position),
-              onReaction: (emoji) => onReaction(message, emoji),
-              onReply: onReply == null ? null : () => onReply!(message),
-              onJumpToMessage: onJumpToMessage,
-              onVote: (index) => onVote(message.id, index),
-              onRetry: message.clientMessageId == null
-                  ? null
-                  : () => onRetry(message.clientMessageId!),
+            DragSelectItem(
+              id: message.id,
+              child: _MessageBubble(
+                message: message,
+                bubbleKey: bubbleKeys.putIfAbsent(message.id, GlobalKey.new),
+                peerReadSequence: peerReadSequence,
+                reply: byId[message.replyToId],
+                showReply:
+                    message.replyToId != null &&
+                    !deletedIds.contains(message.replyToId),
+                senderName: senderLabelFor(message),
+                replyName: byId[message.replyToId] == null
+                    ? null
+                    : replyLabelFor(byId[message.replyToId]!),
+                colorBySender: colorBySender,
+                mine: message.isMine(accountId),
+                selecting: selectedMessageIds.isNotEmpty,
+                selected: selectedMessageIds.contains(message.id),
+                onSelect: () => onSelect(message),
+                onActions: (position) => onActions(message, position),
+                onReaction: (emoji) => onReaction(message, emoji),
+                onReply: onReply == null ? null : () => onReply!(message),
+                onJumpToMessage: onJumpToMessage,
+                onVote: (index) => onVote(message.id, index),
+                onRetry: message.clientMessageId == null
+                    ? null
+                    : () => onRetry(message.clientMessageId!),
+              ),
             ),
           ],
         );
@@ -2268,6 +2296,16 @@ class _MessageList extends StatelessWidget {
             ? ExcludeSemantics(child: Opacity(opacity: 0, child: item))
             : item;
       },
+    );
+    return DragSelect(
+      // Only delivered messages can be selected.
+      ids: [
+        for (final message in messages)
+          if (message.delivery == MessageDelivery.sent) message.id,
+      ],
+      selected: selectedMessageIds,
+      onChanged: onSelectionChanged,
+      child: list,
     );
   }
 }
@@ -2597,6 +2635,21 @@ class _MessageBubbleSurface extends StatelessWidget {
       ],
     );
 
+    Widget reactionRow({TextDirection? textDirection}) => Wrap(
+      textDirection: textDirection,
+      spacing: 5,
+      runSpacing: 4,
+      children: [
+        for (final entry in message.reactions.entries)
+          _ReactionPill(
+            emoji: entry.key,
+            count: entry.value,
+            mine: message.myReaction == entry.key,
+            onTap: onReaction == null ? null : () => onReaction!(entry.key),
+          ),
+      ],
+    );
+
     final column = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -2626,8 +2679,9 @@ class _MessageBubbleSurface extends StatelessWidget {
               forwardedBy == null || forwardedBy.isEmpty
                   ? l10n.chatForwardedMessage
                   : l10n.chatForwardedFrom('\u2068$forwardedBy\u2069'),
-              style: Theme.of(context).textTheme.labelMedium
-                  ?.copyWith(color: scheme.primary),
+              style: Theme.of(
+                context,
+              ).textTheme.labelMedium?.copyWith(color: scheme.primary),
             ),
           ),
         if (message.poll != null)
@@ -2670,20 +2724,14 @@ class _MessageBubbleSurface extends StatelessWidget {
         ],
         if (message.reactions.isNotEmpty) ...[
           const SizedBox(height: 6),
-          Wrap(
-            spacing: 5,
-            runSpacing: 4,
-            children: [
-              for (final entry in message.reactions.entries)
-                _ReactionPill(
-                  emoji: entry.key,
-                  count: entry.value,
-                  mine: message.myReaction == entry.key,
-                  onTap: onReaction == null
-                      ? null
-                      : () => onReaction!(entry.key),
-                ),
-            ],
+          // Received messages only reserve the space here; the visible row
+          // is laid over it below so it can start from the left.
+          Visibility(
+            visible: mine,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: reactionRow(),
           ),
         ],
         if (!inlineTime) ...[
@@ -2695,6 +2743,28 @@ class _MessageBubbleSurface extends StatelessWidget {
     final stacked = Stack(
       children: [
         column,
+        if (!mine && message.reactions.isNotEmpty)
+          Positioned(
+            left: 0,
+            right: 0,
+            bottom: 0,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                reactionRow(textDirection: TextDirection.ltr),
+                // Same height as the time row underneath.
+                const SizedBox(height: 3),
+                Visibility(
+                  visible: false,
+                  maintainSize: true,
+                  maintainAnimation: true,
+                  maintainState: true,
+                  child: meta(),
+                ),
+              ],
+            ),
+          ),
         // Always the end side of the app, regardless of the message language.
         PositionedDirectional(bottom: 0, end: 0, child: meta()),
       ],
@@ -2818,7 +2888,6 @@ class _MessageInteractionState extends State<_MessageInteraction> {
           onSecondaryTapUp: widget.onSecondaryTap == null
               ? null
               : (_) => _run(widget.onSecondaryTap),
-          onLongPress: widget.onSelect,
           onHorizontalDragStart: canSwipe
               ? (_) => setState(() => _dragging = true)
               : null,
@@ -3064,8 +3133,9 @@ class _PollContent extends StatelessWidget {
         children: [
           Text(
             poll.question,
-            style: Theme.of(context).textTheme.titleSmall
-                ?.copyWith(fontWeight: FontWeight.w700),
+            style: Theme.of(
+              context,
+            ).textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
           ),
           const SizedBox(height: 8),
           for (var index = 0; index < poll.options.length; index++)
@@ -3142,8 +3212,9 @@ class _ReadOnlyComposer extends StatelessWidget {
                 child: Text(
                   channelReadOnlyNotice(context.l10n),
                   textAlign: TextAlign.center,
-                  style: Theme.of(context).textTheme.bodyMedium
-                      ?.copyWith(color: scheme.onSurfaceVariant),
+                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    color: scheme.onSurfaceVariant,
+                  ),
                 ),
               ),
             ],

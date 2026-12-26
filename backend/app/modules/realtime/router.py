@@ -9,7 +9,7 @@ from app.core.enums import AccountStatus
 from app.core.policy import require_conversation
 from app.core.security import decode_access_token, utcnow
 from app.core.store import get_store
-from app.db.models import Message, User
+from app.db.models import Message, MessageReadReceipt, User
 from app.db.session import SessionLocal
 from app.modules.calls import service as call_service
 from app.modules.calls.schemas import CallCreate
@@ -146,6 +146,15 @@ async def websocket_gateway(websocket: WebSocket) -> None:
                         advanced = bool(member and seq > member.last_read_seq)
                         if advanced:
                             member.last_read_seq = seq
+                            # Keeps the moment of reading, shown as "seen at".
+                            db.add(
+                                MessageReadReceipt(
+                                    conversation_id=conversation_id,
+                                    user_id=user.id,
+                                    up_to_seq=seq,
+                                    read_at=utcnow(),
+                                )
+                            )
                             await db.commit()
                     if advanced:
                         async with SessionLocal() as recipient_db:
@@ -169,6 +178,7 @@ async def websocket_gateway(websocket: WebSocket) -> None:
                     async with SessionLocal() as db:
                         db_user = await db.get(User, user.id)
                         await require_conversation(db, db_user, conversation_id, "read")
+                        actor_name = db_user.first_name or db_user.last_name or db_user.handle
                     async with SessionLocal() as recipient_db:
                         recipients = [
                             item
@@ -182,6 +192,7 @@ async def websocket_gateway(websocket: WebSocket) -> None:
                             "data": {
                                 "conv": str(conversation_id),
                                 "user": str(user.id),
+                                "name": actor_name,
                                 "action": data.get("action", "typing"),
                             },
                         },

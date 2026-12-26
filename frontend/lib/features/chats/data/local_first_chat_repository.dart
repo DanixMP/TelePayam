@@ -54,6 +54,7 @@ class LocalFirstChatRepository implements ChatRepository {
   /// realtime echoes must not overwrite their optimistic local state.
   final Set<String> _pendingMemberState = {};
   final Map<String, Timer> _typingExpiry = {};
+  final Map<String, String> _activityNames = {};
   final Map<String, int> _messageLimits = {};
   final Map<String, void Function()> _messageWindowRefresh = {};
   StreamSubscription<RealtimeEvent>? _realtimeSubscription;
@@ -235,16 +236,21 @@ class LocalFirstChatRepository implements ChatRepository {
     return controller.stream;
   }
 
+  // Each event is a fresh copy: the sets are mutated in place, so handing out
+  // the same instance would hide a second person joining.
   @override
   Stream<Set<String>> watchTypingUsers(String conversationId) => _typing.stream
-      .map((state) => state[conversationId] ?? const <String>{})
-      .startWith(_typingUsers[conversationId] ?? const <String>{});
+      .map((state) => Set.of(state[conversationId] ?? const <String>{}))
+      .startWith(Set.of(_typingUsers[conversationId] ?? const <String>{}));
 
   @override
   Stream<Set<String>> watchRecordingUsers(String conversationId) => _recording
       .stream
-      .map((state) => state[conversationId] ?? const <String>{})
-      .startWith(_recordingUsers[conversationId] ?? const <String>{});
+      .map((state) => Set.of(state[conversationId] ?? const <String>{}))
+      .startWith(Set.of(_recordingUsers[conversationId] ?? const <String>{}));
+
+  @override
+  String? activityName(String userId) => _activityNames[userId];
 
   @override
   Stream<int> watchPeerReadSequence(String conversationId) => _peerRead.stream
@@ -996,6 +1002,7 @@ class LocalFirstChatRepository implements ChatRepository {
         final chat = await _api.conversation(message.conversationId);
         await _storeConversations([chat]);
       }
+      _clearActivity(message.conversationId, message.senderId);
       await _storeMessages([message]);
       return;
     }
@@ -1083,12 +1090,18 @@ class LocalFirstChatRepository implements ChatRepository {
         _recording.add(Map.of(_recordingUsers));
       }
 
+      final name = data['name']?.toString();
+      if (name != null && name.isNotEmpty) _activityNames[userId] = name;
       final key = '$conversationId:$userId';
       _typingExpiry[key]?.cancel();
-      typing.remove(userId);
-      recording.remove(userId);
-      if (data['action'] != 'stopped') {
-        (data['action'] == 'recording' ? recording : typing).add(userId);
+      if (data['action'] == 'stopped') {
+        typing.remove(userId);
+        recording.remove(userId);
+      } else {
+        // Heartbeats keep the person's place in the list.
+        final isRecording = data['action'] == 'recording';
+        (isRecording ? typing : recording).remove(userId);
+        (isRecording ? recording : typing).add(userId);
         _typingExpiry[key] = Timer(const Duration(seconds: 6), () {
           typing.remove(userId);
           recording.remove(userId);
@@ -1096,6 +1109,16 @@ class LocalFirstChatRepository implements ChatRepository {
         });
       }
       publish();
+    }
+  }
+
+  void _clearActivity(String conversationId, String userId) {
+    _typingExpiry['$conversationId:$userId']?.cancel();
+    if (_typingUsers[conversationId]?.remove(userId) ?? false) {
+      _typing.add(Map.of(_typingUsers));
+    }
+    if (_recordingUsers[conversationId]?.remove(userId) ?? false) {
+      _recording.add(Map.of(_recordingUsers));
     }
   }
 
