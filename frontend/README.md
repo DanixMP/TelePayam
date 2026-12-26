@@ -1,6 +1,6 @@
 # University Messenger Frontend
 
-Flutter implementation of `../FRONTEND_PLAN.md`. Phases 0–7 include identity and account gating, local-first messaging, managed groups and channels, rich message actions and attachments, report-scoped moderation, university service requests and ticket chat, and LiveKit audio/video calls.
+Flutter client for TelePayam. It includes identity and account gating, local-first messaging, managed groups and channels, rich message actions and attachments, report-scoped moderation, university service requests and ticket chat, and LiveKit audio/video calls. It also provides voice messages, read receipts, chat pin and archive, profile customization and privacy controls, shared media, and appearance settings.
 
 The backend now supplies the matching conversation administration, realtime message mutation, moderation review-state, service timeline/result, and persisted call-session contracts. Group calls and native closed-app incoming-call presentation remain post-v1 work.
 
@@ -13,7 +13,7 @@ flutter pub get
 flutter run -d windows --dart-define=DEMO_MODE=true
 ```
 
-From the project root, `Run.bat` resolves Flutter dependencies, migrates and starts the FastAPI backend on port 8001, and launches the Flutter web client in Chrome on port 3000.
+From the project root, `Run.bat` resolves Flutter dependencies, migrates and starts the FastAPI backend on port 8001, and launches the Flutter web client in Chrome on port 3000. Install the backend dependencies first (see [Setup](../README.md#setup)).
 
 With the backend connected, sign in as an administrator using the SMS code to open the **Admin panel**. It is also available from the chat navigation menu. Both admin roles can approve student registrations. Only **09981080891**, the super admin, has **Add admin** for provisioning an unregistered mobile number.
 

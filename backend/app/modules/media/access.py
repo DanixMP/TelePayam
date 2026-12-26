@@ -1,13 +1,16 @@
 from sqlalchemy import or_, select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.enums import AccountStatus, MemberRole
 from app.core.errors import AppError
 from app.core.policy import require_conversation
+from app.core.security import utcnow
 from app.db.models import (
     Conversation,
     ConversationMember,
     Media,
+    MediaListen,
     Message,
     MessageAttachment,
     SavedGif,
@@ -28,6 +31,42 @@ async def is_library_media(db: AsyncSession, user: User, media: Media, kind: str
     if kind == "animation":
         return media.id in FEATURED_GIFS or bool(await db.get(SavedGif, (user.id, media.id)))
     return False
+
+
+async def is_listened(db: AsyncSession, user: User, media: Media) -> bool:
+    query = select(MediaListen.user_id).where(MediaListen.media_id == media.id)
+    if media.owner_id != user.id:
+        query = query.where(MediaListen.user_id == user.id)
+    return await db.scalar(query.limit(1)) is not None
+
+
+async def record_listen(db: AsyncSession, user: User, media: Media) -> bool:
+    """Remember that the viewer played a voice note; returns their new state."""
+    if media.owner_id == user.id:
+        # Playing your own note says nothing about the recipient, except in
+        # Saved messages, where there is nobody else to wait for.
+        chats = select(Message.conversation_id).join(
+            MessageAttachment, MessageAttachment.message_id == Message.id
+        )
+        others = await db.scalar(
+            select(ConversationMember.user_id)
+            .where(
+                ConversationMember.conversation_id.in_(
+                    chats.where(MessageAttachment.media_id == media.id)
+                ),
+                ConversationMember.user_id != user.id,
+            )
+            .limit(1)
+        )
+        if others is not None:
+            return await is_listened(db, user, media)
+    if not await db.get(MediaListen, (media.id, user.id)):
+        db.add(MediaListen(media_id=media.id, user_id=user.id, created_at=utcnow()))
+        try:
+            await db.commit()
+        except IntegrityError:
+            await db.rollback()  # A second device recorded it first.
+    return True
 
 
 async def can_download(db: AsyncSession, user: User, media: Media) -> bool:
