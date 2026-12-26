@@ -315,8 +315,10 @@ class AudioAttachmentCard extends ConsumerWidget {
         ? theme.colorScheme.primary
         : Colors.white;
     final total = resource.duration == null
-        ? null
+        ? controller.durations[resource.id]
         : Duration(seconds: resource.duration!.round());
+    // Keeps a Persian size label intact inside the left-to-right card.
+    final sizeLabel = '\u2068${formatMediaSize(l10n, resource.size)}\u2069';
     final small = theme.textTheme.bodySmall?.copyWith(
       color: ink.withValues(alpha: 0.7),
     );
@@ -414,8 +416,7 @@ class AudioAttachmentCard extends ConsumerWidget {
                     ),
                   ),
                   Text(
-                    '${_formatAudioTime(value.position)} / ${_formatAudioTime(value.duration)}',
-                    textDirection: TextDirection.ltr,
+                    '${_formatAudioTime(value.position)} / ${_formatAudioTime(value.duration)} · $sizeLabel',
                     style: small,
                   ),
                 ] else
@@ -424,7 +425,7 @@ class AudioAttachmentCard extends ConsumerWidget {
                         ? l10n.mediaPlaybackUnavailable
                         : [
                             if (total != null) _formatAudioTime(total),
-                            formatMediaSize(l10n, resource.size),
+                            sizeLabel,
                           ].join(' · '),
                     style: small,
                   ),
@@ -435,12 +436,16 @@ class AudioAttachmentCard extends ConsumerWidget {
       ),
     );
 
-    return player == null
-        ? row(null)
-        : ValueListenableBuilder<VideoPlayerValue>(
-            valueListenable: player,
-            builder: (context, value, _) => row(value),
-          );
+    // Cover first, then the text, whatever the app language is.
+    return Directionality(
+      textDirection: TextDirection.ltr,
+      child: player == null
+          ? row(null)
+          : ValueListenableBuilder<VideoPlayerValue>(
+              valueListenable: player,
+              builder: (context, value, _) => row(value),
+            ),
+    );
   }
 }
 

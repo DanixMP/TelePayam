@@ -12,6 +12,7 @@ from app.core.deps import ActiveUser, Db
 from app.core.errors import AppError
 from app.db.models import Media
 from app.modules.media.access import can_download, is_listened, record_listen
+from app.modules.media.duration import audio_duration
 from app.modules.media.schemas import ListenOut, MediaOut
 from app.modules.realtime.events import broadcast_users
 from app.modules.stickers.builtin import BUNDLED_FILES
@@ -109,6 +110,8 @@ async def upload_media(
     except Exception:
         destination.unlink(missing_ok=True)
         raise
+    if not voice and ALLOWED_TYPES[mime] == "audio":
+        seconds = audio_duration(destination, mime)
     media = Media(
         id=media_id,
         owner_id=user.id,
@@ -151,10 +154,22 @@ async def download_media(
 
 
 @router.get("/{media_id}/metadata", response_model=MediaOut)
-async def media_metadata(media_id: UUID, db: Db, user: ActiveUser):
+async def media_metadata(
+    media_id: UUID,
+    db: Db,
+    user: ActiveUser,
+    settings: Annotated[Settings, Depends(get_settings)],
+):
     media = await db.get(Media, media_id)
     if not media or not await can_download(db, user, media):
         raise AppError(404, "media_not_found", "Media was not found")
+    # Music uploaded before durations were stored gets one on first request.
+    if media.kind == "audio" and media.duration is None:
+        seconds = audio_duration(settings.media_root / media.path, media.mime)
+        if seconds:
+            media.duration = seconds
+            await db.commit()
+            await db.refresh(media)
     result = MediaOut.model_validate(media)
     if media.kind == "voice":
         result.listened = await is_listened(db, user, media)
