@@ -152,6 +152,16 @@ class MediaClient {
   }
 
   Future<MediaResource> metadata(String mediaId) async {
+    // A file's description never changes, so a downloaded one needs no request.
+    final local = await _cache?.read(mediaId);
+    if (local != null && local.data != null && local.originalName != null) {
+      final resource = _resourceFromEntry(local);
+      // Voice notes still ask: waveform and "listened" are not cached.
+      // Music asks until its duration is known.
+      if (!resource.isVoice && (!resource.isAudio || resource.duration != null)) {
+        return resource;
+      }
+    }
     try {
       final response = await _api.dio.get<Map<String, dynamic>>(
         '/media/$mediaId/metadata',
