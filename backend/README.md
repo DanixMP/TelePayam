@@ -1,8 +1,8 @@
 # University Messenger Backend
 
-The API supports frontend Phases 0–7: verified identity, local-first chat sync, group/channel administration, rich-message mutations and polls, scoped moderation, service workflows, and persisted LiveKit call signaling.
+The API supports frontend Phases 0–7: verified identity, local-first chat sync, group/channel administration, rich-message mutations and polls, scoped moderation, service workflows, and persisted LiveKit call signaling, plus presence, profile customization, read receipts, conversation pin and archive, shared media, and voice messages.
 
-FastAPI modular monolith implementing the identity, chat, moderation, service-ticket, media, sticker/GIF, realtime, and LiveKit authorization flows in `BACKEND_PLAN.md`.
+FastAPI modular monolith implementing the identity, chat, moderation, service-ticket, media, sticker/GIF, realtime, and LiveKit authorization flows.
 
 ## Local Development
 

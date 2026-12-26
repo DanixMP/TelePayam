@@ -11,6 +11,9 @@ abstract interface class ChatRepository {
   Stream<List<ChatMessage>> watchMessages(String conversationId);
   Stream<List<ChatMessage>> watchPinned(String conversationId);
   Stream<Set<String>> watchTypingUsers(String conversationId);
+
+  /// First name of someone seen typing or recording, if the server sent it.
+  String? activityName(String userId);
   Stream<int> watchPeerReadSequence(String conversationId);
 
   Future<void> initialize();
@@ -51,6 +54,8 @@ abstract interface class ChatRepository {
   Future<void> retryMessage(String clientMessageId);
   Future<void> markRead(String conversationId, int sequence);
   void setTyping(String conversationId, bool typing);
+  Stream<Set<String>> watchRecordingUsers(String conversationId);
+  void setRecording(String conversationId, bool recording);
 
   // Chat management
   Future<void> archiveConversation(String conversationId, bool archive);

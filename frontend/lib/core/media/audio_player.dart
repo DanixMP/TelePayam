@@ -60,10 +60,14 @@ class AudioPlayerController extends ChangeNotifier {
 
   /// Metadata of audio attachments already shown, by media id.
   final Map<String, MediaResource> known = {};
+
   /// Embedded covers of the tracks opened so far, by media id.
   final Map<String, Uint8List> covers = {};
   final Map<String, AudioTags> tags = {};
   final Map<String, Duration> durations = {};
+
+  /// Voice notes marked as listened since the app started.
+  final Set<String> listened = {};
 
   /// Chat callbacks for the playing track; null when its chat is unknown.
   ChatAudioActions? chatActions;
@@ -271,6 +275,9 @@ class AudioPlayerController extends ChangeNotifier {
       _loading = false;
       _failed = false;
       notifyListeners();
+      if (track.isVoice && !listened.contains(track.mediaId)) {
+        unawaited(_markListened(track.mediaId));
+      }
     } catch (_) {
       if (run != _run || _disposed) return;
       final source = _source;
@@ -282,6 +289,22 @@ class AudioPlayerController extends ChangeNotifier {
       _loading = false;
       _failed = true;
       notifyListeners();
+    }
+  }
+
+  /// The server says this voice note has been played.
+  void markHeard(String mediaId) {
+    if (!_disposed && listened.add(mediaId)) notifyListeners();
+  }
+
+  Future<void> _markListened(String mediaId) async {
+    try {
+      if (await _client.markListened(mediaId) && !_disposed) {
+        listened.add(mediaId);
+        notifyListeners();
+      }
+    } catch (_) {
+      // Offline: the next play tries again.
     }
   }
 

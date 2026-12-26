@@ -18,6 +18,8 @@ class MediaResource {
     this.width,
     this.height,
     this.duration,
+    this.waveform = const [],
+    this.listened = false,
   });
 
   factory MediaResource.fromJson(Map<String, dynamic> json) => MediaResource(
@@ -30,6 +32,10 @@ class MediaResource {
     width: (json['width'] as num?)?.toInt(),
     height: (json['height'] as num?)?.toInt(),
     duration: (json['duration'] as num?)?.toDouble(),
+    waveform: (json['waveform'] as List<dynamic>? ?? const [])
+        .map((item) => (item as num).toInt())
+        .toList(growable: false),
+    listened: json['listened'] == true,
   );
 
   final String id;
@@ -41,6 +47,13 @@ class MediaResource {
   final int? width;
   final int? height;
   final double? duration;
+
+  /// Voice notes only: loudness bars, each 0..31.
+  final List<int> waveform;
+
+  /// Voice notes only. For the sender: someone has played it; otherwise: the
+  /// signed-in person has.
+  final bool listened;
 
   bool get isImage =>
       mime.startsWith('image/') || kind == 'image' || kind == 'gif';
@@ -96,7 +109,59 @@ class MediaClient {
     return MediaResource.fromJson(response.data!);
   }
 
+  Future<MediaResource> uploadVoice({
+    required Uint8List bytes,
+    required String mime,
+    required double duration,
+    required List<int> waveform,
+  }) async {
+    if (bytes.isEmpty || bytes.length > 25 * 1024 * 1024) {
+      throw const ApiException(
+        'file_too_large',
+        'File must be non-empty and 25 MB or less',
+      );
+    }
+    final extension = switch (mime) {
+      'audio/ogg' => 'ogg',
+      'audio/webm' => 'webm',
+      'audio/wav' => 'wav',
+      _ => 'm4a',
+    };
+    final response = await _api.dio.post<Map<String, dynamic>>(
+      '/media',
+      data: FormData.fromMap({
+        'voice': 'true',
+        'duration': duration.toStringAsFixed(2),
+        'waveform': waveform.join(','),
+        'file': MultipartFile.fromBytes(
+          bytes,
+          filename: 'voice-${DateTime.now().millisecondsSinceEpoch}.$extension',
+          contentType: DioMediaType.parse(mime),
+        ),
+      }),
+    );
+    return MediaResource.fromJson(response.data!);
+  }
+
+  /// Returns whether the note now counts as listened for this person.
+  Future<bool> markListened(String mediaId) async {
+    final response = await _api.dio.post<Map<String, dynamic>>(
+      '/media/$mediaId/listened',
+    );
+    return response.data?['listened'] == true;
+  }
+
   Future<MediaResource> metadata(String mediaId) async {
+    // A file's description never changes, so a downloaded one needs no request.
+    final local = await _cache?.read(mediaId);
+    if (local != null && local.data != null && local.originalName != null) {
+      final resource = _resourceFromEntry(local);
+      // Voice notes still ask: waveform and "listened" are not cached.
+      // Music asks until its duration is known.
+      if (!resource.isVoice && (!resource.isAudio || resource.duration != null)) {
+        return resource;
+      }
+    }
     try {
       final response = await _api.dio.get<Map<String, dynamic>>(
         '/media/$mediaId/metadata',
@@ -155,7 +220,12 @@ class MediaClient {
 
   MediaResource _resourceFromEntry(CachedMediaEntry entry) => MediaResource(
     id: entry.id,
+    // The cache files voice notes under audio; the upload name tells them apart.
+    listened: true,
     kind: switch (entry.kind) {
+      MediaCacheKinds.audio
+          when entry.originalName?.startsWith('voice-') ?? false =>
+        'voice',
       MediaCacheKinds.profile || MediaCacheKinds.image => 'image',
       MediaCacheKinds.video => 'video',
       MediaCacheKinds.audio => 'audio',

@@ -290,6 +290,20 @@ class Media(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     blurhash: Mapped[str | None] = mapped_column(String(100))
     sha256: Mapped[str] = mapped_column(String(64), index=True)
     status: Mapped[str] = mapped_column(String(20), default="ready")
+    # Voice notes: up to 100 loudness bars, each 0..31.
+    waveform: Mapped[list | None] = mapped_column(JSON)
+
+
+class MediaListen(Base):
+    __tablename__ = "media_listens"
+
+    media_id: Mapped[UUID] = mapped_column(
+        ForeignKey("media.id", ondelete="CASCADE"), primary_key=True
+    )
+    user_id: Mapped[UUID] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), primary_key=True
+    )
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
 
 
 class MessageAttachment(Base):

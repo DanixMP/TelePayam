@@ -14,6 +14,8 @@ import 'package:university_messenger/core/widgets/app_tabs.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/chats/chat_strings.dart';
 import 'package:university_messenger/features/chats/domain/chat_models.dart';
+import 'package:university_messenger/features/chats/presentation/chat_activity.dart';
+import 'package:university_messenger/features/chats/presentation/drag_select.dart';
 import 'package:university_messenger/features/chats/presentation/chat_management.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/jalali_dates.dart';
@@ -294,8 +296,7 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
       }
     });
     final colors = Theme.of(context).colorScheme;
-    final canFindById =
-        searchOnly && authState.account?.role.canChat == true;
+    final canFindById = searchOnly && authState.account?.role.canChat == true;
 
     Widget buildList(
       AsyncValue<List<ChatConversation>> conversations, {
@@ -344,35 +345,48 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
           final headerCount = showArchived ? 1 : 0;
           return RefreshIndicator(
             onRefresh: ref.read(chatRepositoryProvider).refreshConversations,
-            child: ListView.builder(
-              key: category == null
-                  ? null
-                  : PageStorageKey<ChatCategory>(category),
-              // Adjacent pages can be visible at the same time.
-              primary: category == null ? null : false,
-              physics: const AlwaysScrollableScrollPhysics(),
-              itemCount: visible.length + headerCount,
-              itemBuilder: (context, index) {
-                if (showArchived && index == 0) {
-                  return _ArchivedRow(
-                    archived: archived,
-                    onTap: () => context.push('/home/archived'),
+            child: DragSelect(
+              ids: [for (final item in visible) item.id],
+              selected: _selected,
+              onChanged: (ids) => setState(() {
+                _selected
+                  ..clear()
+                  ..addAll(ids);
+              }),
+              child: ListView.builder(
+                key: category == null
+                    ? null
+                    : PageStorageKey<ChatCategory>(category),
+                // Adjacent pages can be visible at the same time.
+                primary: category == null ? null : false,
+                physics: const AlwaysScrollableScrollPhysics(),
+                itemCount: visible.length + headerCount,
+                itemBuilder: (context, index) {
+                  if (showArchived && index == 0) {
+                    return _ArchivedRow(
+                      archived: archived,
+                      onTap: () => context.push('/home/archived'),
+                    );
+                  }
+                  final item = visible[index - headerCount];
+                  return DragSelectItem(
+                    id: item.id,
+                    child: _ConversationTile(
+                      conversation: item,
+                      selected: widget.selectedConversationId == item.id,
+                      checked: _selected.contains(item.id),
+                      selectionMode: _selecting,
+                      showArchivedBadge: !archivedOnly,
+                      onTap: () => _selecting
+                          ? _toggleSelection(item.id)
+                          : widget.onSelected(item.id),
+                      onLongPress: () => _toggleSelection(item.id),
+                      onContextMenu: (position) =>
+                          _showContextMenu(item, position),
+                    ),
                   );
-                }
-                final item = visible[index - headerCount];
-                return _ConversationTile(
-                  conversation: item,
-                  selected: widget.selectedConversationId == item.id,
-                  checked: _selected.contains(item.id),
-                  selectionMode: _selecting,
-                  showArchivedBadge: !archivedOnly,
-                  onTap: () => _selecting
-                      ? _toggleSelection(item.id)
-                      : widget.onSelected(item.id),
-                  onLongPress: () => _toggleSelection(item.id),
-                  onContextMenu: (position) => _showContextMenu(item, position),
-                );
-              },
+                },
+              ),
             ),
           );
         },
@@ -523,10 +537,7 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
                           ToolbarAction(child: menu),
                       ],
                       title: ToolbarTitle(
-                        child: _InboxTitle(
-                          status: syncStatus,
-                          labels: l10n,
-                        ),
+                        child: _InboxTitle(status: syncStatus, labels: l10n),
                       ),
                       actions: [
                         if (widget.onUniversityServices
@@ -702,8 +713,9 @@ class _SelectionBar extends StatelessWidget {
                     count,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.titleLarge
-                        ?.copyWith(fontWeight: FontWeight.w800),
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
                 ),
               ),
@@ -869,120 +881,127 @@ class _ConversationTile extends StatelessWidget {
             ),
           );
 
+    // The finger gesture lives in DragSelect; this keeps the accessible action.
     return GestureDetector(
-      onLongPress: onLongPress,
       onSecondaryTapUp: (details) => onContextMenu(details.globalPosition),
-      child: ColoredBox(
-        // A faint tint sets the pinned block apart without adding chrome.
-        color: conversation.isPinned
-            ? scheme.onSurface.withValues(alpha: 0.04)
-            : Colors.transparent,
-        child: AppActionRow(
-          selected: selected || checked,
-          showCheck: false,
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.lg,
-            vertical: AppSpacing.md,
-          ),
-          leading: Stack(
-            clipBehavior: Clip.none,
-            children: [
-              avatar,
-              if (checked)
-                PositionedDirectional(
-                  end: -2,
-                  bottom: -2,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      color: scheme.primary,
-                      shape: BoxShape.circle,
-                      border: Border.all(color: scheme.surface, width: 2),
-                    ),
-                    child: Padding(
-                      padding: const EdgeInsets.all(2),
-                      child: AppIcon(
-                        Icons.check_rounded,
-                        size: AppIconSize.xs,
-                        color: scheme.onPrimary,
-                      ),
-                    ),
-                  ),
-                ),
-            ],
-          ),
-          title: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  chatTitle(l10n, conversation),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontWeight: FontWeight.w700),
-                ),
-              ),
-              if (conversation.isProfessorChannel) ...[
-                const SizedBox(width: 4),
-                AppIcon(
-                  Icons.verified_rounded,
-                  size: AppIconSize.sm,
-                  color: scheme.primary,
-                ),
-              ],
-              if (showArchivedBadge && conversation.isArchived) ...[
-                const SizedBox(width: 4),
-                AppIcon(
-                  Icons.archive_outlined,
-                  size: AppIconSize.sm,
-                  color: scheme.outline,
-                ),
-              ],
-            ],
-          ),
-          subtitle: Text(
-            chatPreview(l10n, conversation) ??
-                chatTypeLabel(l10n, conversation.type),
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-          ),
-          trailing: SizedBox(
-            width: 64,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.end,
+      child: Semantics(
+        onLongPress: onLongPress,
+        child: ColoredBox(
+          // A faint tint sets the pinned block apart without adding chrome.
+          color: conversation.isPinned
+              ? scheme.onSurface.withValues(alpha: 0.04)
+              : Colors.transparent,
+          child: AppActionRow(
+            selected: selected || checked,
+            showCheck: false,
+            padding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.lg,
+              vertical: AppSpacing.md,
+            ),
+            leading: Stack(
+              clipBehavior: Clip.none,
               children: [
-                if (conversation.lastMessageAt != null)
-                  Text(
-                    _relativeTime(context, conversation.lastMessageAt!),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                      color: conversation.unreadCount > 0
-                          ? scheme.primary
-                          : scheme.onSurfaceVariant,
-                    ),
-                  ),
-                const SizedBox(height: 6),
-                Row(
-                  mainAxisSize: MainAxisSize.min,
-                  spacing: 6,
-                  children: [
-                    if (conversation.isPinned)
-                      Semantics(
-                        label: l10n.chatPinned,
+                avatar,
+                if (checked)
+                  PositionedDirectional(
+                    end: -2,
+                    bottom: -2,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: scheme.primary,
+                        shape: BoxShape.circle,
+                        border: Border.all(color: scheme.surface, width: 2),
+                      ),
+                      child: Padding(
+                        padding: const EdgeInsets.all(2),
                         child: AppIcon(
-                          Icons.push_pin,
-                          size: AppIconSize.sm,
-                          color: scheme.onSurfaceVariant,
+                          Icons.check_rounded,
+                          size: AppIconSize.xs,
+                          color: scheme.onPrimary,
                         ),
                       ),
-                    if (conversation.unreadCount > 0)
-                      _CountBadge(count: conversation.unreadCount),
-                  ],
-                ),
+                    ),
+                  ),
               ],
             ),
+            title: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    chatTitle(l10n, conversation),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(fontWeight: FontWeight.w700),
+                  ),
+                ),
+                if (conversation.isProfessorChannel) ...[
+                  const SizedBox(width: 4),
+                  AppIcon(
+                    Icons.verified_rounded,
+                    size: AppIconSize.sm,
+                    color: scheme.primary,
+                  ),
+                ],
+                if (showArchivedBadge && conversation.isArchived) ...[
+                  const SizedBox(width: 4),
+                  AppIcon(
+                    Icons.archive_outlined,
+                    size: AppIconSize.sm,
+                    color: scheme.outline,
+                  ),
+                ],
+              ],
+            ),
+            subtitle: ChatActivityText(
+              conversationId: conversation.id,
+              isGroup: conversation.type != ConversationType.dm,
+              idle: Text(
+                chatPreview(l10n, conversation) ??
+                    chatTypeLabel(l10n, conversation.type),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            trailing: SizedBox(
+              width: 64,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  if (conversation.lastMessageAt != null)
+                    Text(
+                      _relativeTime(context, conversation.lastMessageAt!),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                        color: conversation.unreadCount > 0
+                            ? scheme.primary
+                            : scheme.onSurfaceVariant,
+                      ),
+                    ),
+                  const SizedBox(height: 6),
+                  Row(
+                    mainAxisSize: MainAxisSize.min,
+                    spacing: 6,
+                    children: [
+                      if (conversation.isPinned)
+                        Semantics(
+                          label: l10n.chatPinned,
+                          child: AppIcon(
+                            Icons.push_pin,
+                            size: AppIconSize.sm,
+                            color: scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      if (conversation.unreadCount > 0)
+                        _CountBadge(count: conversation.unreadCount),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            onPressed: onTap,
           ),
-          onPressed: onTap,
         ),
       ),
     );

@@ -267,8 +267,10 @@ class _MessageMenuLayerState extends State<_MessageMenuLayer> {
     final isDirect = widget.receiptsMode == ReceiptsMode.direct;
     // One row only: once somebody reacted, "seen" and "reactions" merge into
     // a single "2/7 Reactions" row; its detail card switches between both.
-    final combinedRow = canShowReactions && !isDirect && reactors.isNotEmpty;
-    final hasHeader = widget.receiptsMode != ReceiptsMode.none && !combinedRow;
+    // A private chat keeps its "seen at" row next to the reactions row.
+    final combinedRow = canShowReactions && reactors.isNotEmpty;
+    final hasHeader =
+        widget.receiptsMode != ReceiptsMode.none && (isDirect || !combinedRow);
     final hasReactionsRow =
         combinedRow ||
         (canShowReactions &&
