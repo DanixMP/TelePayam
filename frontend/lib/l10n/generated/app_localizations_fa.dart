@@ -733,6 +733,49 @@ class AppLocalizationsFa extends AppLocalizations {
   String get bannerPaper => 'کاغذ دفتر';
 
   @override
+  String get bannerSunset => 'غروب';
+
+  @override
+  String get bannerOcean => 'اقیانوس';
+
+  @override
+  String get bannerLavender => 'یاسی';
+
+  @override
+  String get bannerPreview => 'پیش‌نمایش زنده';
+
+  @override
+  String get bannerPresets => 'طرح‌های آماده';
+
+  @override
+  String get bannerPixelArt => 'پیکسل‌آرت';
+
+  @override
+  String get bannerPixelHint =>
+      'یک رنگ انتخاب کنید، سپس روی شبکه بزنید یا بکشید تا نقاشی کنید.';
+
+  @override
+  String get bannerSave => 'ذخیرهٔ بنر';
+
+  @override
+  String get bannerRedo => 'ازنو';
+
+  @override
+  String get bannerClearCanvas => 'پاک‌کردن بوم';
+
+  @override
+  String get bannerColorPalette => 'رنگ‌ها';
+
+  @override
+  String get bannerToolBrush => 'قلم‌مو';
+
+  @override
+  String get bannerToolEraser => 'پاک‌کن';
+
+  @override
+  String get bannerToolFill => 'پرکردن';
+
+  @override
   String get nextBirthday => 'تولد بعدی';
 
   @override

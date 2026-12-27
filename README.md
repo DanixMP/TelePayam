@@ -27,7 +27,7 @@ This README is the technical reference for contributors. Component notes are in 
 - **Voice messages:** recording with a waveform and a per-user listened state.
 - **Chat list:** per-user pin and archive.
 - **Media:** attachments, shared-media browser, stickers, and GIFs.
-- **Profiles and privacy:** photo gallery, banner, birthday, and controls for presence, birthday, and profile media visibility.
+- **Profiles and privacy:** photo gallery, Discord-style banner picker with presets, a 32×8 pixel-art editor, banner uploads, birthday, and controls for presence, birthday, and profile media visibility.
 - **Settings:** English and Persian (default), light, dark, and custom themes, chat backgrounds, and media/storage management.
 - **Campus tools:** university service requests with ticket chat, reports and moderation, and an admin panel.
 - **Calls:** audio and video through LiveKit.
@@ -250,6 +250,7 @@ Current revisions:
 | `0009_member_archive` | Per-member conversation archive. |
 | `0010_member_pin` | Per-member conversation pin. |
 | `0011_voice_messages` | Voice note waveform and listened state. |
+| `0012_pixel_banner` | Custom 32×8 pixel-art profile banners. |
 
 SQLite is the local default and requires no services. To use PostgreSQL, set `DATABASE_URL=postgresql+asyncpg://...` and run migrations against it, or use Docker Compose. Re-run `alembic upgrade head` after pulling changes.
 

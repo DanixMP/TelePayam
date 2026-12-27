@@ -112,6 +112,62 @@ async def test_legacy_avatar_banner_and_birthday_privacy(client, people, tmp_pat
     assert removed.json()["profile_photo_ids"] == [avatar]
 
 
+async def test_pixel_banner_saved_validated_and_shared(client, people):
+    owner, peer, _ = people
+    me = f"{API}/users/me"
+    chat_id = await open_dm(client, peer, owner)
+    profile = f"{API}/conversations/{chat_id}/peer-profile"
+    pixels = "0123456789abcdef" * 16
+
+    saved = await client.patch(me, headers=auth(owner), json={"banner_pixels": pixels})
+    assert saved.status_code == 200, saved.text
+    assert saved.json()["banner_pixels"] == pixels
+    assert saved.json()["banner_preset"] is None
+    assert saved.json()["banner_media_id"] is None
+    assert (await client.get(profile, headers=auth(peer))).json()["banner_pixels"] == pixels
+
+    for invalid in ("", "abc", "g" * 256, "A" * 256, pixels + "0"):
+        response = await client.patch(me, headers=auth(owner), json={"banner_pixels": invalid})
+        assert response.status_code == 422, invalid
+
+    conflict = await client.patch(
+        me,
+        headers=auth(owner),
+        json={"banner_preset": "sunset", "banner_pixels": pixels},
+    )
+    assert conflict.status_code == 422
+    assert (await client.get(me, headers=auth(owner))).json()["banner_pixels"] == pixels
+
+    preset = await client.patch(me, headers=auth(owner), json={"banner_preset": "sunset"})
+    assert preset.status_code == 200
+    assert preset.json()["banner_preset"] == "sunset"
+    assert preset.json()["banner_pixels"] is None
+    public = (await client.get(profile, headers=auth(peer))).json()
+    assert public["banner_preset"] == "sunset"
+    assert public["banner_pixels"] is None
+
+    await client.patch(me, headers=auth(owner), json={"banner_pixels": pixels})
+    hidden = await client.patch(
+        me, headers=auth(owner), json={"share_profile_media": False}
+    )
+    assert hidden.status_code == 200
+    public = (await client.get(profile, headers=auth(peer))).json()
+    assert public["banner_pixels"] is public["banner_preset"] is public["banner_media_id"] is None
+
+    cleared = await client.patch(
+        me,
+        headers=auth(owner),
+        json={"banner_media_id": None, "banner_preset": None, "banner_pixels": None},
+    )
+    assert cleared.status_code == 200
+    assert (
+        cleared.json()["banner_pixels"]
+        is cleared.json()["banner_preset"]
+        is cleared.json()["banner_media_id"]
+        is None
+    )
+
+
 async def test_concurrent_gallery_uploads_respect_limit(client, db, people):
     owner = people[0]
     photos = [

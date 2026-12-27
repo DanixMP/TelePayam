@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/core/media/media_thumbnail.dart';
 import 'package:university_messenger/core/storage/media_cache.dart';
+import 'package:university_messenger/features/people/banner_pixel_art.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
-import 'package:university_messenger/app/theme/app_metrics.dart';
 
 enum BannerPreset {
   blueHour(
@@ -25,7 +26,10 @@ enum BannerPreset {
     Color(0xFFE3BA9F),
   ),
   garden('garden', Color(0xFF2B4E48), Color(0xFF668778), Color(0xFFB7C3A1)),
-  paper('paper', Color(0xFFC6B596), Color(0xFFE0CFAD), Color(0xFFF1E9D8));
+  paper('paper', Color(0xFFC6B596), Color(0xFFE0CFAD), Color(0xFFF1E9D8)),
+  sunset('sunset', Color(0xFF7A2E4D), Color(0xFFD95D6A), Color(0xFFF6AE7A)),
+  ocean('ocean', Color(0xFF123B52), Color(0xFF2E7D9A), Color(0xFF7BC8D9)),
+  lavender('lavender', Color(0xFF4A3F78), Color(0xFF8E7CC3), Color(0xFFD8CCF0));
 
   const BannerPreset(this.id, this.base, this.band, this.edge);
 
@@ -43,30 +47,38 @@ enum BannerPreset {
     terracotta => l10n.bannerTerracotta,
     garden => l10n.bannerGarden,
     paper => l10n.bannerPaper,
+    sunset => l10n.bannerSunset,
+    ocean => l10n.bannerOcean,
+    lavender => l10n.bannerLavender,
   };
 }
 
 class ProfileBanner extends StatelessWidget {
-  const ProfileBanner({this.mediaId, this.preset, super.key});
+  const ProfileBanner({this.mediaId, this.preset, this.pixels, super.key});
 
   final String? mediaId;
   final BannerPreset? preset;
+  final String? pixels;
 
   @override
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
+    final art = BannerPixelArt.tryParse(pixels);
     return ClipRRect(
       borderRadius: BorderRadius.circular(AppRadius.surface),
       child: ColoredBox(
         color: colors.surfaceContainerHighest,
         child: SizedBox.expand(
-          child: switch ((mediaId, preset)) {
-            (final id?, _) => MediaThumbnail(
+          child: switch ((mediaId, preset, art)) {
+            (final id?, _, _) => MediaThumbnail(
               id,
               label: context.l10n.profileBanner,
               cacheCategory: MediaCacheKinds.profile,
             ),
-            (_, final style?) => CustomPaint(painter: _BannerBands(style)),
+            (_, final style?, _) => CustomPaint(painter: _BannerBands(style)),
+            (_, _, final art?) => CustomPaint(
+              painter: BannerPixelArtPainter(art.cells),
+            ),
             _ => null,
           },
         ),

@@ -19,7 +19,11 @@ Future<void> saveMyProfile(
   );
   final data = response.data!;
   if (changes != null) {
-    for (final key in const ['banner_media_id', 'banner_preset']) {
+    for (final key in const [
+      'banner_media_id',
+      'banner_preset',
+      'banner_pixels',
+    ]) {
       if (changes.containsKey(key) &&
           (!data.containsKey(key) || data[key] != changes[key])) {
         throw const ApiException(
@@ -48,6 +52,7 @@ class PeerProfile {
     : avatarId = json['avatar_id'] as String?,
       bannerMediaId = json['banner_media_id'] as String?,
       bannerPreset = json['banner_preset'] as String?,
+      bannerPixels = json['banner_pixels'] as String?,
       photoIds = List.unmodifiable(
         (json['profile_photo_ids'] as List?)?.whereType<String>() ?? const [],
       ),
@@ -65,6 +70,7 @@ class PeerProfile {
   final String? avatarId;
   final String? bannerMediaId;
   final String? bannerPreset;
+  final String? bannerPixels;
   final List<String> photoIds;
   final DateTime? birthday;
   final bool isOnline;

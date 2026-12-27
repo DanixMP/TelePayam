@@ -1316,6 +1316,90 @@ abstract class AppLocalizations {
   /// **'Notebook Paper'**
   String get bannerPaper;
 
+  /// No description provided for @bannerSunset.
+  ///
+  /// In en, this message translates to:
+  /// **'Sunset'**
+  String get bannerSunset;
+
+  /// No description provided for @bannerOcean.
+  ///
+  /// In en, this message translates to:
+  /// **'Ocean'**
+  String get bannerOcean;
+
+  /// No description provided for @bannerLavender.
+  ///
+  /// In en, this message translates to:
+  /// **'Lavender'**
+  String get bannerLavender;
+
+  /// No description provided for @bannerPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Live preview'**
+  String get bannerPreview;
+
+  /// No description provided for @bannerPresets.
+  ///
+  /// In en, this message translates to:
+  /// **'Presets'**
+  String get bannerPresets;
+
+  /// No description provided for @bannerPixelArt.
+  ///
+  /// In en, this message translates to:
+  /// **'Pixel art'**
+  String get bannerPixelArt;
+
+  /// No description provided for @bannerPixelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Pick a color, then tap or drag across the grid to paint.'**
+  String get bannerPixelHint;
+
+  /// No description provided for @bannerSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save banner'**
+  String get bannerSave;
+
+  /// No description provided for @bannerRedo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get bannerRedo;
+
+  /// No description provided for @bannerClearCanvas.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear canvas'**
+  String get bannerClearCanvas;
+
+  /// No description provided for @bannerColorPalette.
+  ///
+  /// In en, this message translates to:
+  /// **'Colors'**
+  String get bannerColorPalette;
+
+  /// No description provided for @bannerToolBrush.
+  ///
+  /// In en, this message translates to:
+  /// **'Brush'**
+  String get bannerToolBrush;
+
+  /// No description provided for @bannerToolEraser.
+  ///
+  /// In en, this message translates to:
+  /// **'Eraser'**
+  String get bannerToolEraser;
+
+  /// No description provided for @bannerToolFill.
+  ///
+  /// In en, this message translates to:
+  /// **'Fill'**
+  String get bannerToolFill;
+
   /// No description provided for @nextBirthday.
   ///
   /// In en, this message translates to:

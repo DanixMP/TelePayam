@@ -45,6 +45,7 @@ class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):
     additional_photo_ids: Mapped[list[str]] = mapped_column(JSON, default=list, server_default="[]")
     banner_media_id: Mapped[UUID | None] = mapped_column(Uuid)
     banner_preset: Mapped[str | None] = mapped_column(String(24))
+    banner_pixels: Mapped[str | None] = mapped_column(String(256))
     birthday: Mapped[date | None] = mapped_column(Date)
     hide_presence: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     share_birthday: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())

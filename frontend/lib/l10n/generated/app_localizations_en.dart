@@ -776,6 +776,49 @@ class AppLocalizationsEn extends AppLocalizations {
   String get bannerPaper => 'Notebook Paper';
 
   @override
+  String get bannerSunset => 'Sunset';
+
+  @override
+  String get bannerOcean => 'Ocean';
+
+  @override
+  String get bannerLavender => 'Lavender';
+
+  @override
+  String get bannerPreview => 'Live preview';
+
+  @override
+  String get bannerPresets => 'Presets';
+
+  @override
+  String get bannerPixelArt => 'Pixel art';
+
+  @override
+  String get bannerPixelHint =>
+      'Pick a color, then tap or drag across the grid to paint.';
+
+  @override
+  String get bannerSave => 'Save banner';
+
+  @override
+  String get bannerRedo => 'Redo';
+
+  @override
+  String get bannerClearCanvas => 'Clear canvas';
+
+  @override
+  String get bannerColorPalette => 'Colors';
+
+  @override
+  String get bannerToolBrush => 'Brush';
+
+  @override
+  String get bannerToolEraser => 'Eraser';
+
+  @override
+  String get bannerToolFill => 'Fill';
+
+  @override
   String get nextBirthday => 'Next birthday';
 
   @override

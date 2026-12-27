@@ -7,7 +7,17 @@ from pydantic import BaseModel, Field, field_validator, model_validator
 from app.core.security import utcnow
 from app.modules.common import PresenceUserPublic, UserSelf
 
-BannerPreset = Literal["blue_hour", "night_study", "terracotta", "garden", "paper"]
+BannerPreset = Literal[
+    "blue_hour", "night_study", "terracotta", "garden", "paper", "sunset", "ocean", "lavender"
+]
+BANNER_PIXEL_COLUMNS = 32
+BANNER_PIXEL_ROWS = 8
+BANNER_PIXEL_LENGTH = BANNER_PIXEL_COLUMNS * BANNER_PIXEL_ROWS
+_HEX_DIGITS = frozenset("0123456789abcdef")
+
+
+def is_valid_banner_pixels(value: str) -> bool:
+    return len(value) == BANNER_PIXEL_LENGTH and _HEX_DIGITS.issuperset(value)
 
 
 class StudentRegistration(BaseModel):
@@ -31,6 +41,7 @@ class ProfileUpdate(BaseModel):
     avatar_id: UUID | None = None
     banner_media_id: UUID | None = None
     banner_preset: BannerPreset | None = None
+    banner_pixels: str | None = Field(default=None, max_length=BANNER_PIXEL_LENGTH)
     birthday: date | None = None
     hide_presence: bool = False
     share_birthday: bool = False
@@ -43,10 +54,24 @@ class ProfileUpdate(BaseModel):
             raise ValueError("Birthday must be between 1900 and today")
         return value
 
+    @field_validator("banner_pixels")
+    @classmethod
+    def validate_banner_pixels(cls, value: str | None) -> str | None:
+        if value is not None and not is_valid_banner_pixels(value):
+            raise ValueError(
+                f"Banner pixels must be {BANNER_PIXEL_COLUMNS} by {BANNER_PIXEL_ROWS} "
+                "lowercase hexadecimal palette indices"
+            )
+        return value
+
     @model_validator(mode="after")
     def validate_banner(self):
-        if self.banner_media_id is not None and self.banner_preset is not None:
-            raise ValueError("Choose either a banner preset or a custom image")
+        chosen = sum(
+            value is not None
+            for value in (self.banner_media_id, self.banner_preset, self.banner_pixels)
+        )
+        if chosen > 1:
+            raise ValueError("Choose either a banner preset, pixel art, or a custom image")
         return self
 
 
@@ -54,6 +79,7 @@ class ProfileSelf(UserSelf):
     profile_photo_ids: list[UUID]
     banner_media_id: UUID | None
     banner_preset: BannerPreset | None
+    banner_pixels: str | None
     birthday: date | None
     hide_presence: bool
     share_birthday: bool
@@ -69,6 +95,7 @@ class PeerProfile(PresenceUserPublic):
     profile_photo_ids: list[UUID]
     banner_media_id: UUID | None
     banner_preset: BannerPreset | None
+    banner_pixels: str | None
     birthday: PublicBirthday | None
 
 

@@ -39,11 +39,12 @@ async def update_me(payload: ProfileUpdate, db: Db, user: CurrentUser):
         profile.set_profile_photos(user, ([avatar] if avatar else []) + [
             photo for photo in others if photo != avatar
         ])
-    if "banner_media_id" in changes or "banner_preset" in changes:
+    if any(key in changes for key in ("banner_media_id", "banner_preset", "banner_pixels")):
         if payload.banner_media_id is not None:
             await profile.require_profile_image(db, user, payload.banner_media_id, "invalid_banner")
         user.banner_media_id = changes.pop("banner_media_id", None)
         user.banner_preset = changes.pop("banner_preset", None)
+        user.banner_pixels = changes.pop("banner_pixels", None)
     for field, value in changes.items():
         setattr(user, field, value)
     await db.commit()

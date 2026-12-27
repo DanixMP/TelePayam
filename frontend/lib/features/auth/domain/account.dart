@@ -117,6 +117,7 @@ class ProfileDetails {
     this.photoIds = const [],
     this.bannerMediaId,
     this.bannerPreset,
+    this.bannerPixels,
     this.birthday,
     this.hidePresence = false,
     this.shareBirthday = false,
@@ -129,6 +130,7 @@ class ProfileDetails {
     ),
     bannerMediaId: json['banner_media_id'] as String?,
     bannerPreset: json['banner_preset'] as String?,
+    bannerPixels: json['banner_pixels'] as String?,
     birthday: DateTime.tryParse(json['birthday'] as String? ?? ''),
     hidePresence: json['hide_presence'] == true,
     shareBirthday: json['share_birthday'] == true,
@@ -138,6 +140,7 @@ class ProfileDetails {
   final List<String> photoIds;
   final String? bannerMediaId;
   final String? bannerPreset;
+  final String? bannerPixels;
   final DateTime? birthday;
   final bool hidePresence;
   final bool shareBirthday;
@@ -147,6 +150,7 @@ class ProfileDetails {
     'profile_photo_ids': photoIds,
     'banner_media_id': bannerMediaId,
     'banner_preset': bannerPreset,
+    'banner_pixels': bannerPixels,
     'birthday': birthday?.toIso8601String().split('T').first,
     'hide_presence': hidePresence,
     'share_birthday': shareBirthday,

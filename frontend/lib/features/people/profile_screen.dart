@@ -5,25 +5,26 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/core/config/app_config.dart';
 import 'package:university_messenger/core/media/media_thumbnail.dart';
 import 'package:university_messenger/core/media/media_viewer.dart';
 import 'package:university_messenger/core/storage/media_cache.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/inline_error.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/core/widgets/jalali_date_picker.dart';
 import 'package:university_messenger/features/chats/chat_strings.dart';
 import 'package:university_messenger/features/chats/domain/chat_models.dart';
+import 'package:university_messenger/features/people/banner_picker.dart';
 import 'package:university_messenger/features/people/profile_api.dart';
 import 'package:university_messenger/features/people/profile_banner.dart';
 import 'package:university_messenger/features/people/shared_media_api.dart';
 import 'package:university_messenger/features/people/shared_media_screen.dart';
 import 'package:university_messenger/l10n/jalali_dates.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
-import 'package:university_messenger/app/theme/app_metrics.dart';
-import 'package:university_messenger/core/widgets/app_icon.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -157,73 +158,59 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
     }
   }
 
-  Future<void> _chooseBanner({String? mediaId, BannerPreset? preset}) async {
+  Future<void> _chooseBanner({
+    String? mediaId,
+    BannerPreset? preset,
+    String? pixels,
+    String? avatarId,
+  }) async {
     final l10n = context.l10n;
-    final choice =
-        await showModalBottomSheet<({BannerPreset? preset, bool upload})>(
-          context: context,
-          showDragHandle: true,
-          useSafeArea: true,
-          isScrollControlled: true,
-          builder: (sheetContext) => SafeArea(
-            top: false,
-            child: ListView(
-              shrinkWrap: true,
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-              children: [
-                Padding(
-                  padding: const EdgeInsetsDirectional.only(
-                    start: 12,
-                    bottom: 8,
-                  ),
-                  child: Text(
-                    l10n.profileBanner,
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                ),
-                for (final option in BannerPreset.values)
-                  AppActionRow(
-                    leading: SizedBox(
-                      width: 56,
-                      height: 32,
-                      child: ProfileBanner(preset: option),
-                    ),
-                    title: Text(option.label(l10n)),
-                    selected: option == preset,
-                    onPressed: () => Navigator.pop(sheetContext, (
-                      preset: option,
-                      upload: false,
-                    )),
-                  ),
-                const shadcn.Divider(),
-                AppActionRow(
-                  leading: const AppIcon(Icons.file_upload_outlined),
-                  title: Text(l10n.uploadProfileBanner),
-                  onPressed: () =>
-                      Navigator.pop(sheetContext, (preset: null, upload: true)),
-                ),
-                if (mediaId != null || preset != null)
-                  AppActionRow(
-                    leading: const AppIcon(Icons.delete_outline),
-                    title: Text(l10n.removeProfileBanner),
-                    onPressed: () => Navigator.pop(sheetContext, (
-                      preset: null,
-                      upload: false,
-                    )),
-                  ),
-              ],
-            ),
-          ),
-        );
+    final choice = await showBannerPicker(
+      context,
+      mediaId: mediaId,
+      preset: preset,
+      pixels: pixels,
+      avatarId: avatarId,
+    );
     if (!mounted || choice == null) return;
-    await _update(() async {
-      final id = choice.upload ? await _uploadImage() : null;
-      if (!mounted || (choice.upload && id == null)) return;
-      await saveMyProfile(
-        ref,
-        changes: {'banner_media_id': id, 'banner_preset': choice.preset?.id},
-      );
-    }, choice.upload ? l10n.photoUpdateError : l10n.settingsSaveError);
+    await _update(
+      () async {
+        switch (choice.action) {
+          case BannerPickerAction.upload:
+            final id = await _uploadImage();
+            if (!mounted || id == null) return;
+            await saveMyProfile(
+              ref,
+              changes: {
+                'banner_media_id': id,
+                'banner_preset': null,
+                'banner_pixels': null,
+              },
+            );
+          case BannerPickerAction.remove:
+            await saveMyProfile(
+              ref,
+              changes: {
+                'banner_media_id': null,
+                'banner_preset': null,
+                'banner_pixels': null,
+              },
+            );
+          case BannerPickerAction.apply:
+            await saveMyProfile(
+              ref,
+              changes: {
+                'banner_media_id': null,
+                'banner_preset': choice.preset?.id,
+                'banner_pixels': choice.pixels,
+              },
+            );
+        }
+      },
+      choice.action == BannerPickerAction.upload
+          ? l10n.photoUpdateError
+          : l10n.settingsSaveError,
+    );
   }
 
   Future<void> _selectBirthday(DateTime? initial) async {
@@ -256,6 +243,7 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
     final profile = account.profile;
     final photoIds = account.profilePhotoIds;
     final preset = BannerPreset.fromId(profile.bannerPreset);
+    final pixels = profile.bannerPixels;
     final birthday = profile.birthday;
     return Scaffold(
       appBar: IslandAppBar(title: Text(l.myProfile)),
@@ -265,6 +253,7 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
             avatarId: account.avatarId,
             bannerMediaId: profile.bannerMediaId,
             bannerPreset: preset,
+            bannerPixels: pixels,
             name: account.displayName.isEmpty
                 ? account.phone
                 : account.displayName,
@@ -284,6 +273,8 @@ class _ProfileState extends ConsumerState<ProfileScreen> {
                   : () => _chooseBanner(
                       mediaId: profile.bannerMediaId,
                       preset: preset,
+                      pixels: pixels,
+                      avatarId: account.avatarId,
                     ),
               child: Text(l.changeProfileBanner),
             ),
@@ -406,6 +397,7 @@ class PeerProfileScreen extends ConsumerWidget {
                   avatarId: profile == null ? chat.avatarId : profile.avatarId,
                   bannerMediaId: profile?.bannerMediaId,
                   bannerPreset: BannerPreset.fromId(profile?.bannerPreset),
+                  bannerPixels: profile?.bannerPixels,
                   subtitle: chatPresenceLabel(
                     l10n,
                     isOnline:
@@ -760,6 +752,7 @@ class _ProfileIdentity extends StatelessWidget {
     this.avatarId,
     this.bannerMediaId,
     this.bannerPreset,
+    this.bannerPixels,
     this.textDirection,
     this.subtitle,
   });
@@ -768,6 +761,7 @@ class _ProfileIdentity extends StatelessWidget {
   final String? avatarId;
   final String? bannerMediaId;
   final BannerPreset? bannerPreset;
+  final String? bannerPixels;
   final TextDirection? textDirection;
   final String? subtitle;
 
@@ -784,6 +778,7 @@ class _ProfileIdentity extends StatelessWidget {
               child: ProfileBanner(
                 mediaId: bannerMediaId,
                 preset: bannerPreset,
+                pixels: bannerPixels,
               ),
             ),
           ),

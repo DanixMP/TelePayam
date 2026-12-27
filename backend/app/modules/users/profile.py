@@ -98,6 +98,7 @@ def peer_profile(user: User, viewer_id: UUID) -> PeerProfile:
         profile_photo_ids=photos if user.share_profile_media else photos[:1],
         banner_media_id=user.banner_media_id if user.share_profile_media else None,
         banner_preset=user.banner_preset if user.share_profile_media else None,
+        banner_pixels=user.banner_pixels if user.share_profile_media else None,
         birthday=(
             PublicBirthday(month=user.birthday.month, day=user.birthday.day)
             if user.share_birthday and user.birthday
