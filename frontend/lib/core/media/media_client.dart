@@ -2,6 +2,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:file_selector/file_selector.dart';
+import 'package:university_messenger/core/media/cover_art.dart';
 import 'package:university_messenger/core/media/media_save.dart';
 import 'package:university_messenger/core/network/api_client.dart';
 import 'package:university_messenger/core/network/api_exception.dart';
@@ -184,6 +185,24 @@ class MediaClient {
     } catch (_) {
       final cached = await _cache?.read(mediaId);
       if (cached != null) return _resourceFromEntry(cached);
+      rethrow;
+    }
+  }
+
+  /// The picture embedded in a music file, or null when it has none. A file
+  /// already on the device is read there; otherwise only the cover is fetched.
+  Future<Uint8List?> cover(String mediaId) async {
+    final data = (await _cache?.read(mediaId))?.data;
+    final local = data == null ? null : extractCoverArt(data);
+    if (local != null) return local;
+    try {
+      final response = await _api.dio.get<List<int>>(
+        '/media/$mediaId/cover',
+        options: Options(responseType: ResponseType.bytes),
+      );
+      return Uint8List.fromList(response.data!);
+    } on DioException catch (error) {
+      if (error.response?.statusCode == 404) return null;
       rethrow;
     }
   }

@@ -5,13 +5,14 @@ from uuid import UUID, uuid4
 
 import aiofiles
 from fastapi import APIRouter, Depends, File, Form, UploadFile
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 
 from app.core.config import Settings, get_settings
 from app.core.deps import ActiveUser, Db
 from app.core.errors import AppError
 from app.db.models import Media
 from app.modules.media.access import can_download, is_listened, record_listen
+from app.modules.media.cover import audio_cover
 from app.modules.media.duration import audio_duration
 from app.modules.media.schemas import ListenOut, MediaOut
 from app.modules.realtime.events import broadcast_users
@@ -151,6 +152,29 @@ async def download_media(
         filename=media.original_name,
         headers={"Cache-Control": "private, no-store"},
     )
+
+
+@router.get("/{media_id}/cover")
+async def media_cover(
+    media_id: UUID,
+    db: Db,
+    user: ActiveUser,
+    settings: Annotated[Settings, Depends(get_settings)],
+):
+    """The picture embedded in a music file, so clients need not download the track."""
+    media = await db.get(Media, media_id)
+    if not media or not await can_download(db, user, media):
+        raise AppError(404, "media_not_found", "Media was not found")
+    cover = None
+    if media.kind == "audio":
+        root = settings.media_root.resolve()
+        path = (root / media.path).resolve()
+        if root in path.parents:
+            cover = audio_cover(path, media.mime)
+    if not cover:
+        raise AppError(404, "cover_not_found", "This file has no cover")
+    picture, mime = cover
+    return Response(picture, media_type=mime, headers={"Cache-Control": "private, no-store"})
 
 
 @router.get("/{media_id}/metadata", response_model=MediaOut)

@@ -61,8 +61,11 @@ class AudioPlayerController extends ChangeNotifier {
   /// Metadata of audio attachments already shown, by media id.
   final Map<String, MediaResource> known = {};
 
-  /// Embedded covers of the tracks opened so far, by media id.
+  /// Embedded covers of the tracks shown or opened so far, by media id.
   final Map<String, Uint8List> covers = {};
+
+  /// Tracks whose cover was already asked for, with or without a result.
+  final Set<String> _coverRequests = {};
   final Map<String, AudioTags> tags = {};
   final Map<String, Duration> durations = {};
 
@@ -90,6 +93,21 @@ class AudioPlayerController extends ChangeNotifier {
     if (_track != null && ids.contains(_track!.mediaId)) {
       _queue = ids;
       chatActions = actions;
+    }
+  }
+
+  /// Fetches the cover of a music track once. Safe to call while building:
+  /// listeners are only told after the request has finished.
+  Future<void> loadCover(String mediaId) async {
+    if (covers.containsKey(mediaId) || !_coverRequests.add(mediaId)) return;
+    try {
+      final cover = await _client.cover(mediaId);
+      if (cover == null || _disposed) return;
+      covers[mediaId] = cover;
+      notifyListeners();
+    } catch (_) {
+      // Offline or a server error: a later build asks again.
+      _coverRequests.remove(mediaId);
     }
   }
 
@@ -136,6 +154,7 @@ class AudioPlayerController extends ChangeNotifier {
 
   void cycleRepeat() {
     _repeat = (_repeat + 1) % 3;
+    unawaited(_source?.player.setLooping(_repeat == 2));
     notifyListeners();
   }
 
@@ -268,6 +287,7 @@ class AudioPlayerController extends ChangeNotifier {
         return;
       }
       durations[track.mediaId] = source.player.value.duration;
+      await source.player.setLooping(_repeat == 2);
       source.player.addListener(_onPlayerChanged);
       await source.player.play();
       await source.player.setPlaybackSpeed(_speed);
@@ -317,7 +337,8 @@ class AudioPlayerController extends ChangeNotifier {
     } else if (!_completed && !_loading) {
       _completed = true;
       if (_repeat == 2) {
-        unawaited(player.seekTo(Duration.zero).then((_) => player.play()));
+        // Only reached when the platform ignores looping.
+        unawaited(_restart(player));
       } else {
         unawaited(skip(1, auto: true));
       }
@@ -325,6 +346,21 @@ class AudioPlayerController extends ChangeNotifier {
     if (player.value.hasError && !_failed) {
       _failed = true;
       notifyListeners();
+    }
+  }
+
+  Future<void> _restart(VideoPlayerController player) async {
+    try {
+      // On completion video_player pauses and seeks to the end by itself.
+      // Waiting for a pause of our own lets that finish first, so it cannot
+      // cancel the replay.
+      await player.pause();
+      if (_disposed || _source?.player != player) return;
+      await player.seekTo(Duration.zero);
+      if (_disposed || _source?.player != player) return;
+      await player.play();
+    } catch (_) {
+      // The source was closed while restarting.
     }
   }
 

@@ -56,6 +56,7 @@ class AudioPlayerBar extends ConsumerWidget {
     final controller = ref.watch(audioPlayerProvider);
     final track = controller.track;
     if (track == null) return const SizedBox.shrink();
+    if (!track.isVoice) unawaited(controller.loadCover(track.mediaId));
     final scheme = Theme.of(context).colorScheme;
     final title = audioTrackTitle(l10n, track);
     final kindLabel = _audioKindLabel(l10n, voice: track.isVoice);
@@ -102,6 +103,14 @@ class AudioPlayerBar extends ConsumerWidget {
                         onPressed: () => unawaited(controller.toggle()),
                       ),
                     ),
+                  if (controller.covers[track.mediaId] case final cover?) ...[
+                    _Cover(
+                      bytes: cover,
+                      size: 36,
+                      fallback: Icons.music_note_rounded,
+                    ),
+                    const SizedBox(width: 8),
+                  ],
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -167,6 +176,7 @@ class _AudioPlayerSheet extends ConsumerWidget {
     final controller = ref.watch(audioPlayerProvider);
     final track = controller.track;
     if (track == null) return const SizedBox.shrink();
+    if (!track.isVoice) unawaited(controller.loadCover(track.mediaId));
     final scheme = Theme.of(context).colorScheme;
     final player = controller.player;
     Color tint(bool on) => on ? scheme.primary : scheme.onSurfaceVariant;
@@ -182,12 +192,20 @@ class _AudioPlayerSheet extends ConsumerWidget {
                   for (final item in snapshot.data ?? <MediaResource>[])
                     ListTile(
                       selected: controller.isCurrent(item.id),
-                      leading: _Cover(
-                        bytes: controller.covers[item.id],
-                        size: 44,
-                        fallback: controller.isCurrent(item.id)
-                            ? Icons.graphic_eq_rounded
-                            : Icons.play_arrow_rounded,
+                      // Built lazily, so only rows on screen fetch a cover.
+                      leading: Builder(
+                        builder: (_) {
+                          if (!item.isVoice) {
+                            unawaited(controller.loadCover(item.id));
+                          }
+                          return _Cover(
+                            bytes: controller.covers[item.id],
+                            size: 44,
+                            fallback: controller.isCurrent(item.id)
+                                ? Icons.graphic_eq_rounded
+                                : Icons.play_arrow_rounded,
+                          );
+                        },
                       ),
                       title: Text(
                         audioResourceTitle(l10n, item),
@@ -305,6 +323,7 @@ class AudioAttachmentCard extends ConsumerWidget {
     final theme = Theme.of(context);
     final controller = ref.watch(audioPlayerProvider);
     controller.known[resource.id] = resource;
+    unawaited(controller.loadCover(resource.id));
     final current = controller.isCurrent(resource.id);
     final loading = current && controller.isLoading;
     final failed = current && controller.hasError;
@@ -340,6 +359,7 @@ class AudioAttachmentCard extends ConsumerWidget {
                   image: DecorationImage(
                     image: MemoryImage(controller.covers[resource.id]!),
                     fit: BoxFit.cover,
+                    onError: (_, _) {},
                     colorFilter: const ColorFilter.mode(
                       Colors.black38,
                       BlendMode.darken,
