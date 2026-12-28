@@ -400,13 +400,23 @@ class AudioAttachmentCard extends ConsumerWidget {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  audioResourceTitle(l10n, resource),
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: theme.textTheme.titleSmall?.copyWith(
-                    color: ink,
-                    fontWeight: FontWeight.w700,
+                // The name plays and pauses like the round button.
+                MouseRegion(
+                  cursor: SystemMouseCursors.click,
+                  child: GestureDetector(
+                    behavior: HitTestBehavior.opaque,
+                    onTap: loading
+                        ? null
+                        : () => unawaited(controller.toggleResource(resource)),
+                    child: Text(
+                      audioResourceTitle(l10n, resource),
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: ink,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
                   ),
                 ),
                 if (value != null && value.duration > Duration.zero) ...[
