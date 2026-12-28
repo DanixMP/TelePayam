@@ -18,6 +18,7 @@ import 'package:university_messenger/core/config/app_config.dart';
 import 'package:university_messenger/core/media/audio_player_ui.dart';
 import 'package:university_messenger/core/media/authenticated_media.dart';
 import 'package:university_messenger/core/media/media_thumbnail.dart';
+import 'package:university_messenger/core/media/message_attachments.dart';
 import 'package:university_messenger/core/media/voice_recorder.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/core/widgets/app_dialog.dart';
@@ -544,10 +545,26 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     });
   }
 
+  /// Music, files, photos, videos, GIFs and voice notes carry a caption.
+  /// Stickers do not, and a forwarded caption stays as its author wrote it.
+  bool _canCaption(ChatMessage message) =>
+      message.attachmentIds.isNotEmpty &&
+      message.type != 'sticker' &&
+      message.forwardFrom == null;
+
+  String _captionActionLabel(String? caption) {
+    final fa = Localizations.localeOf(context).languageCode == 'fa';
+    if (caption == null || caption.isEmpty) {
+      return fa ? 'افزودن کپشن' : 'Add caption';
+    }
+    return fa ? 'ویرایش کپشن' : 'Edit caption';
+  }
+
   Future<void> _send() async {
     final body = _messageController.text;
-    if (body.trim().isEmpty) return;
     final editing = _editing;
+    // An edited media message may be left without a caption; text may not.
+    if (body.trim().isEmpty && (editing?.attachmentIds.isEmpty ?? true)) return;
     final replyingTo = _replyingTo;
     _typingTimer?.cancel();
     _typingSent = false;
@@ -589,7 +606,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
 
   Future<void> _openMediaPicker() async {
     final chat = widget.conversationId;
-    final selection = await showChatMediaPicker(context);
+    final selection = await showChatMediaPicker(
+      context,
+      caption: _messageController.text,
+    );
     if (!mounted || widget.conversationId != chat || _editing != null) return;
     await _handlePick(chat, selection);
   }
@@ -602,8 +622,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
 
   Future<void> _handlePick(String chat, ChatPick? selection) async {
     switch (selection) {
-      case PickedFiles(:final files):
-        await _sendAttachments(files);
+      case PickedFiles(:final files, caption: final typed):
+        await _sendAttachments(files, typed);
       case PickedPoll():
         await _createPoll();
       case PickedEmoji(:final emoji):
@@ -645,11 +665,11 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     }
   }
 
-  Future<void> _sendAttachments(List<XFile> files) async {
+  Future<void> _sendAttachments(List<XFile> files, String typedCaption) async {
     if (_uploading || files.isEmpty) return;
     final chat = widget.conversationId;
     final draft = _messageController.text;
-    final caption = draft.trim();
+    final caption = typedCaption.trim();
     final reply = _replyingTo;
     setState(() => _uploading = true);
     try {
@@ -693,6 +713,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
       if (mounted && chat == widget.conversationId) {
         final l10n = context.l10n;
         _notice(localizedMediaError(l10n, error, l10n.chatUploadFailed));
+        // Do not lose a caption typed in the attachment sheet.
+        if (_editing == null && _messageController.text == draft) {
+          _messageController.text = typedCaption;
+        }
       }
     } finally {
       if (mounted) setState(() => _uploading = false);
@@ -1135,10 +1159,14 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
             onTap: () =>
                 _runChatAction(() => repository.setPinned(message.id, !pinned)),
           ),
-        if (mine && message.type == 'text' && _canReply(chat))
+        if (mine &&
+            _canReply(chat) &&
+            (message.type == 'text' || _canCaption(message)))
           MessageMenuAction(
             icon: Icons.edit_outlined,
-            label: l10n.edit,
+            label: message.type == 'text'
+                ? l10n.edit
+                : _captionActionLabel(body),
             onTap: () {
               setState(() {
                 _editing = message;
@@ -1860,14 +1888,28 @@ class _ChatHeader extends ConsumerWidget {
     final subtitleStyle = Theme.of(context).textTheme.bodySmall?.copyWith(
       color: Theme.of(context).colorScheme.onSurfaceVariant,
     );
+    Widget subtitleText(String text) => Text(
+      text,
+      textAlign: TextAlign.center,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      style: subtitleStyle,
+    );
     final idleSubtitle = subtitle == null
         ? const SizedBox.shrink()
-        : Text(
-            subtitle,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: subtitleStyle,
+        : chat?.type != ConversationType.dm
+        ? subtitleText(subtitle)
+        // "5 minutes ago" has to keep counting while the chat stays open.
+        : _MinuteTicker(
+            builder: () => subtitleText(
+              chatPresenceLabel(
+                l10n,
+                isOnline: peerOnline,
+                lastSeen: peerStatus == null
+                    ? chat!.peerLastSeen
+                    : peerStatus.lastSeen,
+              ),
+            ),
           );
     final avatar = chat?.type == ConversationType.dm && peerId != null
         ? PresenceAvatar(
@@ -2001,6 +2043,36 @@ class _ChatHeader extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// Rebuilds its child every minute. It owns its timer, so it can be removed and
+/// shown again (as the header does while the peer is typing) any number of times.
+class _MinuteTicker extends StatefulWidget {
+  const _MinuteTicker({required this.builder});
+
+  final Widget Function() builder;
+
+  @override
+  State<_MinuteTicker> createState() => _MinuteTickerState();
+}
+
+class _MinuteTickerState extends State<_MinuteTicker> {
+  late final Timer _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(minutes: 1), (_) => setState(() {}));
+  }
+
+  @override
+  void dispose() {
+    _timer.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => widget.builder();
 }
 
 class _PinnedMessageBar extends StatelessWidget {
@@ -2687,6 +2759,18 @@ class _MessageBubbleSurface extends StatelessWidget {
         if (message.poll != null)
           _PollContent(poll: message.poll!, onVote: onVote ?? (_) {})
         else ...[
+          if (message.attachmentIds.isNotEmpty) ...[
+            if (message.type == 'sticker' || message.type == 'voice')
+              ...message.attachmentIds.map(
+                (id) => _AttachmentContent(type: message.type, mediaId: id),
+              )
+            else
+              MessageAttachments(
+                ids: message.attachmentIds,
+                label: localizedMessageType(l10n, message.type),
+              ),
+            if (hasText) const SizedBox(height: 8),
+          ],
           if (hasText)
             Directionality(
               textDirection: bodyDirection,
@@ -2715,12 +2799,6 @@ class _MessageBubbleSurface extends StatelessWidget {
                     )
                   : Text(body, style: bodyStyle),
             ),
-          if (message.attachmentIds.isNotEmpty) ...[
-            if (hasText) const SizedBox(height: 8),
-            ...message.attachmentIds.map(
-              (id) => _AttachmentContent(type: message.type, mediaId: id),
-            ),
-          ],
         ],
         if (message.reactions.isNotEmpty) ...[
           const SizedBox(height: 6),
@@ -3582,7 +3660,11 @@ class _ComposerState extends State<_Composer> {
                 duration: duration,
                 curve: Curves.easeOutCubic,
                 alignment: AlignmentDirectional.centerStart,
-                child: hasText
+                child:
+                    hasText ||
+                        (widget.editing &&
+                            (widget.contextMessage?.attachmentIds.isNotEmpty ??
+                                false))
                     ? Padding(
                         padding: const EdgeInsetsDirectional.only(start: 8),
                         child: _SendButton(

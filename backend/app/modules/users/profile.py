@@ -1,4 +1,4 @@
-from datetime import UTC
+from datetime import UTC, datetime, timedelta
 from typing import Literal
 from uuid import UUID
 
@@ -58,13 +58,40 @@ async def change_profile_photo(
     return user
 
 
+# When the exact time must not be shown, ``last_seen`` carries one of these fixed
+# 1970 instants instead: an approximate range, as Telegram does. It travels (and
+# is cached) like any other time, and the app turns it into words.
+SEEN_RECENTLY = datetime(1970, 1, 1, 0, 0, 1, tzinfo=UTC)
+SEEN_WITHIN_WEEK = datetime(1970, 1, 1, 0, 0, 2, tzinfo=UTC)
+SEEN_WITHIN_MONTH = datetime(1970, 1, 1, 0, 0, 3, tzinfo=UTC)
+SEEN_LONG_AGO = datetime(1970, 1, 1, 0, 0, 4, tzinfo=UTC)
+
+
+def approximate_last_seen(seen: datetime | None) -> datetime:
+    if seen is None:
+        return SEEN_LONG_AGO
+    age = datetime.now(UTC) - seen
+    for days, marker in ((3, SEEN_RECENTLY), (7, SEEN_WITHIN_WEEK), (30, SEEN_WITHIN_MONTH)):
+        if age <= timedelta(days=days):
+            return marker
+    return SEEN_LONG_AGO
+
+
 def visible_presence(user: User, viewer_id: UUID | None = None) -> dict:
-    if user.status != AccountStatus.ACTIVE.value or (user.hide_presence and viewer_id != user.id):
-        return {"is_online": False, "last_seen": None}
+    if user.status != AccountStatus.ACTIVE.value:
+        return {"is_online": False, "last_seen": SEEN_LONG_AGO}
     seen = user.last_seen
+    if seen:
+        seen = seen.replace(tzinfo=seen.tzinfo or UTC)
+    if user.hide_presence and viewer_id != user.id:
+        online = manager.is_online(user.id)
+        return {
+            "is_online": False,
+            "last_seen": SEEN_RECENTLY if online else approximate_last_seen(seen),
+        }
     return {
         "is_online": manager.is_online(user.id),
-        "last_seen": seen.replace(tzinfo=seen.tzinfo or UTC) if seen else None,
+        "last_seen": seen or SEEN_LONG_AGO,
     }
 
 

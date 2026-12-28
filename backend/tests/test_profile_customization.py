@@ -255,29 +255,30 @@ async def test_hidden_presence_redacted_in_http_and_websocket(client, people):
             assert (
                 await client.patch(me, headers=auth(owner), json={"hide_presence": True})
             ).status_code == 200
+            recently = "1970-01-01T00:00:01Z"
             assert await receive_peer() == {
                 "type": "presence.update",
-                "data": {"user": owner_id, "is_online": False, "last_seen": None},
+                "data": {"user": owner_id, "is_online": False, "last_seen": "1970-01-01T00:00:01+00:00"},
             }
             inbox = (await client.get(f"{API}/conversations", headers=auth(peer))).json()
-            assert inbox[0]["peer_is_online"] is False and inbox[0]["peer_last_seen"] is None
+            assert inbox[0]["peer_is_online"] is False and inbox[0]["peer_last_seen"] == recently
             members = (await client.get(f"{chat}/members", headers=auth(peer))).json()
             member = next(item["user"] for item in members if item["user"]["id"] == owner_id)
-            assert member["is_online"] is False and member["last_seen"] is None
+            assert member["is_online"] is False and member["last_seen"] == recently
             for url in (f"{chat}/peer-profile", f"{API}/resolve/{owner.handle}"):
                 hidden = (await client.get(url, headers=auth(peer))).json()
-                assert hidden["is_online"] is False and hidden["last_seen"] is None
+                assert hidden["is_online"] is False and hidden["last_seen"] == recently
             found = (
                 await client.get(f"{API}/search", params={"q": owner.handle}, headers=auth(peer))
             ).json()[0]
-            assert found["is_online"] is False and found["last_seen"] is None
+            assert found["is_online"] is False and found["last_seen"] == recently
 
     async with websocket(owner) as receive_owner:
         assert (await receive_owner())["type"] == "presence.snapshot"
         async with websocket(peer) as receive_peer:
             assert await receive_peer() == {
                 "type": "presence.snapshot",
-                "data": {"users": [{"id": owner_id, "is_online": False, "last_seen": None}]},
+                "data": {"users": [{"id": owner_id, "is_online": False, "last_seen": "1970-01-01T00:00:01+00:00"}]},
             }
             assert (
                 await client.patch(me, headers=auth(owner), json={"hide_presence": False})
@@ -286,3 +287,18 @@ async def test_hidden_presence_redacted_in_http_and_websocket(client, people):
             assert shown["type"] == "presence.update"
             assert shown["data"]["is_online"] is True
             assert shown["data"]["last_seen"] is not None
+
+
+def test_hidden_last_seen_is_only_a_range():
+    from datetime import timedelta
+
+    from app.modules.users import profile
+
+    for days, marker in (
+        (1, profile.SEEN_RECENTLY),
+        (5, profile.SEEN_WITHIN_WEEK),
+        (20, profile.SEEN_WITHIN_MONTH),
+        (60, profile.SEEN_LONG_AGO),
+    ):
+        assert profile.approximate_last_seen(utcnow() - timedelta(days=days)) == marker
+    assert profile.approximate_last_seen(None) == profile.SEEN_LONG_AGO

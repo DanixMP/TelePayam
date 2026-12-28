@@ -147,7 +147,7 @@
   "online": "Online",
   "lastSeenAt": "Last seen: {time}",
   "@lastSeenAt": {"placeholders": {"time": {"type": "String"}}},
-  "lastSeenUnknown": "Last seen unavailable",
+  "lastSeenUnknown": "Last seen recently",
   "messageFailed": "Not sent · Tap to retry",
   "messageSending": "Sending",
   "edited": "edited",

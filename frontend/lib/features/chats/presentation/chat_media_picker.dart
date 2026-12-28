@@ -12,6 +12,7 @@ import 'package:university_messenger/core/widgets/inline_error.dart';
 import 'package:university_messenger/features/chats/chat_strings.dart';
 import 'package:university_messenger/features/chats/domain/chat_models.dart';
 import 'package:university_messenger/features/chats/domain/chat_repository.dart';
+import 'package:university_messenger/features/chats/presentation/attachment_preview.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
@@ -21,8 +22,9 @@ sealed class ChatPick {
 }
 
 class PickedFiles extends ChatPick {
-  const PickedFiles(this.files);
+  const PickedFiles(this.files, {this.caption = ''});
   final List<XFile> files;
+  final String caption;
 }
 
 class PickedEmoji extends ChatPick {
@@ -46,23 +48,31 @@ class PickedPoll extends ChatPick {
 
 /// The attachment menu opened by the paperclip in the composer: a row of
 /// round shortcuts (media, file, poll) with the staged files below.
-Future<ChatPick?> showChatMediaPicker(BuildContext context) =>
-    showModalBottomSheet<ChatPick>(
-      context: context,
-      useRootNavigator: true,
-      useSafeArea: true,
-      isScrollControlled: true,
-      showDragHandle: true,
-      sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
-          ? AnimationStyle.noAnimation
-          : null,
-      constraints: const BoxConstraints(maxWidth: 560),
-      builder: (context) =>
-          const SafeArea(top: false, child: _AttachmentsSheet()),
-    );
+Future<ChatPick?> showChatMediaPicker(
+  BuildContext context, {
+  String caption = '',
+}) => showModalBottomSheet<ChatPick>(
+  context: context,
+  useRootNavigator: true,
+  useSafeArea: true,
+  isScrollControlled: true,
+  showDragHandle: true,
+  sheetAnimationStyle: MediaQuery.disableAnimationsOf(context)
+      ? AnimationStyle.noAnimation
+      : null,
+  constraints: const BoxConstraints(maxWidth: 560),
+  builder: (context) => Padding(
+    // Keeps the caption field above the on-screen keyboard.
+    padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+    child: SafeArea(top: false, child: _AttachmentsSheet(caption: caption)),
+  ),
+);
 
 class _AttachmentsSheet extends StatefulWidget {
-  const _AttachmentsSheet();
+  const _AttachmentsSheet({required this.caption});
+
+  /// Text already typed in the composer; it starts out as the caption.
+  final String caption;
 
   @override
   State<_AttachmentsSheet> createState() => _AttachmentsSheetState();
@@ -75,8 +85,37 @@ class _AttachmentsSheetState extends State<_AttachmentsSheet> {
   static const _pollColor = Color(0xFFF39C34);
 
   final _files = <XFile>[];
+  late final _caption = TextEditingController(text: widget.caption);
   bool _browsing = false;
   String? _error;
+
+  @override
+  void dispose() {
+    _caption.dispose();
+    super.dispose();
+  }
+
+  Future<void> _preview() async {
+    final result = await openAttachmentPreview(
+      context,
+      files: List.of(_files),
+      caption: _caption.text,
+    );
+    if (result == null || !mounted) return;
+    if (result.send) {
+      Navigator.pop(
+        context,
+        PickedFiles(result.files, caption: result.caption),
+      );
+      return;
+    }
+    _caption.text = result.caption;
+    setState(() {
+      _files
+        ..clear()
+        ..addAll(result.files);
+    });
+  }
 
   Future<void> _browse({
     required bool mediaOnly,
@@ -126,13 +165,13 @@ class _AttachmentsSheetState extends State<_AttachmentsSheet> {
       if (!mounted || files.isEmpty) return;
       final paths = _files.map((file) => file.path).toSet();
       final added = files.where((file) => paths.add(file.path)).toList();
-      setState(() {
-        if (_files.length + added.length > 10) {
-          _error = context.l10n.chatAttachmentLimit;
-        } else {
-          _files.addAll(added);
-        }
-      });
+      if (_files.length + added.length > 10) {
+        setState(() => _error = context.l10n.chatAttachmentLimit);
+        return;
+      }
+      setState(() => _files.addAll(added));
+      // Photos and videos go straight to the preview page.
+      if (added.any(isVisualFile)) await _preview();
     } catch (_) {
       if (mounted) setState(() => _error = context.l10n.genericError);
     } finally {
@@ -229,6 +268,25 @@ class _AttachmentsSheetState extends State<_AttachmentsSheet> {
               ],
             ),
           ),
+          // Photos and videos get their caption on the preview page.
+          if (!_files.any(isVisualFile))
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+              child: TextField(
+                key: const ValueKey('attachment-caption'),
+                controller: _caption,
+                minLines: 1,
+                maxLines: 4,
+                maxLength: 20000,
+                textCapitalization: TextCapitalization.sentences,
+                decoration: InputDecoration(
+                  hintText: Localizations.localeOf(context).languageCode == 'fa'
+                      ? 'افزودن کپشن…'
+                      : 'Add a caption…',
+                  counterText: '',
+                ),
+              ),
+            ),
           Padding(
             padding: const EdgeInsetsDirectional.fromSTEB(16, 4, 16, 12),
             child: Align(
@@ -236,8 +294,12 @@ class _AttachmentsSheetState extends State<_AttachmentsSheet> {
               child: shadcn.PrimaryButton(
                 onPressed: _browsing
                     ? null
-                    : () =>
-                          Navigator.pop(context, PickedFiles(List.of(_files))),
+                    : _files.any(isVisualFile)
+                    ? _preview
+                    : () => Navigator.pop(
+                        context,
+                        PickedFiles(List.of(_files), caption: _caption.text),
+                      ),
                 leading: const AppIcon(
                   Icons.send_rounded,
                   size: AppIconSize.md,
