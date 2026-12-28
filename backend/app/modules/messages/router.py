@@ -14,6 +14,7 @@ from app.core.security import encrypt_text, utcnow
 from app.db.models import (
     ConversationMember,
     Message,
+    MessageAttachment,
     MessagePin,
     MessageReaction,
     MessageReadReceipt,
@@ -119,7 +120,15 @@ async def edit_message(
     await require_conversation(db, user, message.conversation_id, "send")
     if message.sender_id != user.id or message.deleted_at:
         raise AppError(403, "forbidden", "Only the sender can edit this message")
-    message.body_enc = encrypt_text(payload.body, settings)
+    has_text = bool(payload.body.strip())
+    if not has_text and not await db.scalar(
+        select(MessageAttachment.media_id)
+        .where(MessageAttachment.message_id == message.id)
+        .limit(1)
+    ):
+        raise AppError(422, "empty_message", "A message body or attachment is required")
+    # An empty edit removes the caption of a media message.
+    message.body_enc = encrypt_text(payload.body, settings) if has_text else None
     message.entities = payload.entities
     message.edited_at = utcnow()
     await db.commit()

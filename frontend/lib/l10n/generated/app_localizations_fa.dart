@@ -492,7 +492,7 @@ class AppLocalizationsFa extends AppLocalizations {
   }
 
   @override
-  String get lastSeenUnknown => 'آخرین بازدید نامشخص';
+  String get lastSeenUnknown => 'آخرین بازدید به تازگی';
 
   @override
   String get messageFailed => 'ارسال نشد · برای تلاش دوباره بزنید';

@@ -631,15 +631,20 @@ class LocalFirstChatRepository implements ChatRepository {
   @override
   Future<void> editMessage(String messageId, String body) async {
     final trimmed = body.trim();
-    if (trimmed.isEmpty) return;
+    // Only a media message may be edited down to nothing (caption removed).
+    final row = await (_database.select(
+      _database.messages,
+    )..where((row) => row.id.equals(messageId))).getSingleOrNull();
+    if (trimmed.isEmpty &&
+        (row == null || _messageFromRow(row).attachmentIds.isEmpty)) {
+      return;
+    }
     if (_demoMode) {
-      final row = await (_database.select(
-        _database.messages,
-      )..where((row) => row.id.equals(messageId))).getSingleOrNull();
       if (row != null) {
         await _storeMessages([
-          _messageFromRow(row)
-              .copyWith(body: trimmed, editedAt: DateTime.now()),
+          _messageFromRow(
+            row,
+          ).copyWith(body: trimmed, editedAt: DateTime.now()),
         ]);
       }
       return;
@@ -1494,8 +1499,9 @@ class LocalFirstChatRepository implements ChatRepository {
     attachmentIds: (jsonDecode(row.attachmentIds) as List)
         .map((item) => item.toString())
         .toList(),
-    reactions: Map<String, dynamic>.from(jsonDecode(row.reactionCounts) as Map)
-        .map((key, value) => MapEntry(key, (value as num).toInt())),
+    reactions: Map<String, dynamic>.from(
+      jsonDecode(row.reactionCounts) as Map,
+    ).map((key, value) => MapEntry(key, (value as num).toInt())),
     myReaction: row.myReaction,
     reactionVersion: row.reactionVersion,
     poll: row.poll == null

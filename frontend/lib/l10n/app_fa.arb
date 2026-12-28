@@ -145,7 +145,7 @@
   "online": "آنلاین",
   "lastSeenAt": "آخرین بازدید: {time}",
   "@lastSeenAt": {"placeholders": {"time": {"type": "String"}}},
-  "lastSeenUnknown": "آخرین بازدید نامشخص",
+  "lastSeenUnknown": "آخرین بازدید به تازگی",
   "messageFailed": "ارسال نشد · برای تلاش دوباره بزنید",
   "messageSending": "در حال ارسال",
   "edited": "ویرایش‌شده",

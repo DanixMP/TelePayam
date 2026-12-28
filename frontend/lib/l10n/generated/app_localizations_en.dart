@@ -497,7 +497,7 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String get lastSeenUnknown => 'Last seen unavailable';
+  String get lastSeenUnknown => 'Last seen recently';
 
   @override
   String get messageFailed => 'Not sent · Tap to retry';

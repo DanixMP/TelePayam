@@ -48,7 +48,7 @@ async def test_phone_directory_only_returns_an_exact_chat_contact(client, db):
             "title": "Mina",
             "avatar_id": None,
             "is_online": False,
-            "last_seen": None,
+            "last_seen": "1970-01-01T00:00:04Z",  # never online
         }
         assert by_id.json() == [response.json()]
     assert (await lookup("0912123")).status_code == 422
