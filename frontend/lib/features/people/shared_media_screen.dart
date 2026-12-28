@@ -740,7 +740,8 @@ class _AudioRow extends ConsumerWidget {
     final duration = media.duration != null
         ? Duration(seconds: media.duration!.round())
         : controller.durations[media.id];
-    final cover = controller.covers[media.id];
+    unawaited(controller.loadCover(media.id));
+    final cover = selected ? null : controller.covers[media.id];
     final current = controller.isCurrent(media.id);
     return ListTile(
       selected: selected,
@@ -750,14 +751,19 @@ class _AudioRow extends ConsumerWidget {
       leading: CircleAvatar(
         radius: 24,
         backgroundColor: scheme.primary,
-        foregroundImage: cover == null || selected ? null : MemoryImage(cover),
+        backgroundImage: cover == null ? null : MemoryImage(cover),
+        onBackgroundImageError: cover == null ? null : (_, _) {},
         child: Icon(
           selected
               ? Icons.check_rounded
               : current
               ? Icons.graphic_eq_rounded
               : Icons.play_arrow_rounded,
-          color: scheme.onPrimary,
+          color: cover == null ? scheme.onPrimary : Colors.white,
+          // Keeps the play state readable on a light cover.
+          shadows: cover == null
+              ? null
+              : const [Shadow(color: Colors.black87, blurRadius: 8)],
         ),
       ),
       title: Text(title, maxLines: 1, overflow: TextOverflow.ellipsis),
