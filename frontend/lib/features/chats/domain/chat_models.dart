@@ -120,6 +120,8 @@ class ChatConversation {
     this.lastMessageSequence,
     this.lastMessageBody,
     this.lastMessageType,
+    this.lastMessageSenderId,
+    this.lastMessageSenderName,
     this.lastMessageAt,
     this.lastMessageEditedAt,
     this.isSavedMessages = false,
@@ -148,6 +150,8 @@ class ChatConversation {
       lastMessageSequence: (json['last_message_seq'] as num?)?.toInt(),
       lastMessageBody: json['last_message_body'] as String?,
       lastMessageType: json['last_message_type'] as String?,
+      lastMessageSenderId: json['last_message_sender_id'] as String?,
+      lastMessageSenderName: json['last_message_sender_name'] as String?,
       lastMessageAt: _serverTime(json['last_message_at']),
       lastMessageEditedAt: _serverTime(json['last_message_edited_at']),
       description: json['description']?.toString(),
@@ -192,6 +196,8 @@ class ChatConversation {
   final int peerLastReadSequence;
   final String? lastMessageBody;
   final String? lastMessageType;
+  final String? lastMessageSenderId;
+  final String? lastMessageSenderName;
   final DateTime? lastMessageAt;
   final DateTime? lastMessageEditedAt;
   final bool isSavedMessages;
@@ -231,6 +237,8 @@ class ChatConversation {
     myRole: myRole,
     lastMessageBody: lastMessageBody,
     lastMessageType: lastMessageType,
+    lastMessageSenderId: lastMessageSenderId,
+    lastMessageSenderName: lastMessageSenderName,
     lastMessageAt: lastMessageAt,
     lastMessageEditedAt: lastMessageEditedAt,
     isSavedMessages: isSavedMessages,

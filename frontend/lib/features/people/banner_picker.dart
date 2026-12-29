@@ -653,7 +653,7 @@ class _PresetTile extends StatelessWidget {
                       overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
                         color: Colors.white,
-                        fontSize: 12.5,
+                        fontSize: AppTextSize.small,
                         fontWeight: FontWeight.w600,
                       ),
                     ),

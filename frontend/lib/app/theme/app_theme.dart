@@ -15,13 +15,13 @@ class AppTheme {
     sans: TextStyle(fontFamily: font.family),
     h1: const TextStyle(
       fontSize: 36,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w600,
       height: 1.15,
       letterSpacing: -0.8,
     ),
     h2: const TextStyle(
       fontSize: 28,
-      fontWeight: FontWeight.w800,
+      fontWeight: FontWeight.w600,
       height: 1.2,
       letterSpacing: -0.35,
     ),

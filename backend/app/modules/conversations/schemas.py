@@ -27,6 +27,8 @@ class ConversationOut(ORMModel):
     last_message_seq: int | None = None
     last_message_body: str | None = None
     last_message_type: str | None = None
+    last_message_sender_id: UUID | None = None
+    last_message_sender_name: str | None = None
     last_message_at: datetime | None = None
     last_message_edited_at: datetime | None = None
     my_role: str | None = None

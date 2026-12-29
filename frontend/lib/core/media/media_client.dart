@@ -74,6 +74,7 @@ class MediaClient {
   Future<MediaResource> upload(
     XFile file, {
     ProgressCallback? onProgress,
+    CancelToken? cancelToken,
   }) async {
     final length = await file.length();
     if (length <= 0 || length > 25 * 1024 * 1024) {
@@ -106,8 +107,38 @@ class MediaClient {
         ),
       }),
       onSendProgress: onProgress,
+      cancelToken: cancelToken,
     );
-    return MediaResource.fromJson(response.data!);
+    final resource = MediaResource.fromJson(response.data!);
+    await _remember(resource, file.readAsBytes);
+    return resource;
+  }
+
+  /// Keeps what was just sent, so its message shows without downloading it.
+  Future<void> _remember(
+    MediaResource resource,
+    Future<Uint8List> Function() read,
+  ) async {
+    final cache = _cache;
+    if (cache == null) return;
+    try {
+      await cache.store(
+        id: resource.id,
+        kind: MediaCacheKinds.fromMetadata(
+          kind: resource.kind,
+          mime: resource.mime,
+        ),
+        mime: resource.mime,
+        size: resource.size,
+        originalName: resource.originalName,
+        width: resource.width,
+        height: resource.height,
+        duration: resource.duration,
+        data: await read(),
+      );
+    } catch (_) {
+      // Only a shortcut: the upload itself succeeded.
+    }
   }
 
   Future<MediaResource> uploadVoice({
@@ -115,6 +146,8 @@ class MediaClient {
     required String mime,
     required double duration,
     required List<int> waveform,
+    ProgressCallback? onProgress,
+    CancelToken? cancelToken,
   }) async {
     if (bytes.isEmpty || bytes.length > 25 * 1024 * 1024) {
       throw const ApiException(
@@ -140,8 +173,12 @@ class MediaClient {
           contentType: DioMediaType.parse(mime),
         ),
       }),
+      onSendProgress: onProgress,
+      cancelToken: cancelToken,
     );
-    return MediaResource.fromJson(response.data!);
+    final resource = MediaResource.fromJson(response.data!);
+    await _remember(resource, () async => bytes);
+    return resource;
   }
 
   /// Returns whether the note now counts as listened for this person.

@@ -273,6 +273,7 @@ class _PickerMediaClient extends MediaClient {
   Future<MediaResource> upload(
     XFile file, {
     ProgressCallback? onProgress,
+    CancelToken? cancelToken,
   }) async {
     uploads.add(file.name);
     return MediaResource.fromJson({

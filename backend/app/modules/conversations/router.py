@@ -183,7 +183,12 @@ async def conversation_out(
                     preview_type = None
                 else:
                     preview_body, preview_type = last.type.title(), last.type
+                sender = await db.get(User, last.sender_id)
                 details.update(
+                    last_message_sender_id=last.sender_id,
+                    last_message_sender_name=(sender.first_name or sender.handle)
+                    if sender
+                    else None,
                     last_message_at=last.created_at,
                     last_message_edited_at=(
                         last.edited_at.replace(tzinfo=last.edited_at.tzinfo or UTC)

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
+import 'package:university_messenger/core/widgets/state_views.dart';
 import 'package:university_messenger/app/providers.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
@@ -88,29 +89,15 @@ class _EmptyCallHistory extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Scrollable so that pull to refresh still works.
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.all(32),
       children: [
-        SizedBox(height: MediaQuery.sizeOf(context).height * 0.16),
-        AppIcon(
-          Icons.call_outlined,
-          size: AppIconSize.display,
-          color: Theme.of(context).colorScheme.primary,
-        ),
-        const SizedBox(height: 20),
-        Text(
-          context.l10n.callNoCalls,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.titleLarge
-              ?.copyWith(fontWeight: FontWeight.w700),
-        ),
-        const SizedBox(height: 8),
-        Text(
-          context.l10n.callNoCallsBody,
-          textAlign: TextAlign.center,
-          style: Theme.of(context).textTheme.bodyMedium
-              ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+        SizedBox(height: MediaQuery.sizeOf(context).height * 0.12),
+        EmptyState(
+          icon: Icons.call_outlined,
+          title: context.l10n.callNoCalls,
+          body: context.l10n.callNoCallsBody,
         ),
       ],
     );

@@ -70,7 +70,7 @@ class AuthScaffold extends StatelessWidget {
             textAlign: centered ? TextAlign.center : TextAlign.start,
             style: theme.textTheme.headlineMedium?.copyWith(
               fontSize: titleSize,
-              fontWeight: FontWeight.w800,
+              fontWeight: FontWeight.w600,
               height: 1.35,
               letterSpacing: 0,
             ),
@@ -219,7 +219,7 @@ class _TopBar extends StatelessWidget {
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.titleMedium?.copyWith(
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
               Text(
@@ -396,7 +396,7 @@ class _BrandPanel extends StatelessWidget {
                                       style: theme.textTheme.titleLarge
                                           ?.copyWith(
                                             color: Colors.white,
-                                            fontWeight: FontWeight.w800,
+                                            fontWeight: FontWeight.w600,
                                           ),
                                     ),
                                     Text(
@@ -419,7 +419,7 @@ class _BrandPanel extends StatelessWidget {
                                 style: theme.textTheme.headlineMedium?.copyWith(
                                   color: Colors.white,
                                   fontSize: 34,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w600,
                                   height: 1.4,
                                   letterSpacing: 0,
                                 ),

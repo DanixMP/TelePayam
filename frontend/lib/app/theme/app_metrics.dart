@@ -62,3 +62,10 @@ class AppIconSize {
   /// Empty states, status screens and other hero glyphs.
   static const double display = 56;
 }
+
+/// The text sizes used outside the theme's own styles.
+abstract final class AppTextSize {
+  static const double caption = 11;
+  static const double small = 13;
+  static const double body = 16;
+}

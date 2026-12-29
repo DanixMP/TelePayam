@@ -1,3 +1,4 @@
+import 'package:university_messenger/core/widgets/list_skeleton.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -61,7 +62,7 @@ class SharedMediaScreen extends ConsumerWidget {
       body: SafeArea(
         top: false,
         child: switch (kinds) {
-          null => const Center(child: shadcn.CircularProgressIndicator()),
+          null => const ListSkeleton(),
           [] => _GalleryMessage(
             icon: Icons.perm_media_outlined,
             text: l10n.sharedMediaEmpty,
@@ -75,6 +76,25 @@ class SharedMediaScreen extends ConsumerWidget {
       ),
     );
   }
+}
+
+/// The gallery tabs, for embedding inside another page such as a profile.
+class SharedMediaTabs extends StatelessWidget {
+  const SharedMediaTabs({
+    required this.conversationId,
+    required this.kinds,
+    super.key,
+  });
+
+  final String conversationId;
+  final List<SharedMediaKind> kinds;
+
+  @override
+  Widget build(BuildContext context) => _GalleryTabs(
+    conversationId: conversationId,
+    kinds: kinds,
+    initialKind: null,
+  );
 }
 
 class _GalleryTabs extends StatelessWidget {
@@ -351,7 +371,7 @@ class _GalleryTabState extends ConsumerState<_GalleryTab>
               text: l10n.sharedMediaLoadError,
               onRetry: () => unawaited(_start(reset: true)),
             )
-          : const Center(child: shadcn.CircularProgressIndicator());
+          : const ListSkeleton();
     }
     if (_items.isEmpty) {
       return _GalleryMessage(icon: kind.icon, text: l10n.sharedMediaEmpty);
@@ -888,10 +908,16 @@ class _GalleryMessage extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           spacing: 12,
           children: [
-            AppIcon(
-              icon,
-              size: AppIconSize.display,
-              color: theme.colorScheme.onSurfaceVariant,
+            CircleAvatar(
+              radius: 48,
+              backgroundColor: theme.colorScheme.primary.withValues(
+                alpha: 0.12,
+              ),
+              child: AppIcon(
+                icon,
+                size: AppIconSize.display,
+                color: theme.colorScheme.primary,
+              ),
             ),
             Text(
               text,

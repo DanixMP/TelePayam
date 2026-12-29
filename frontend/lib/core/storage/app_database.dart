@@ -39,6 +39,8 @@ class Conversations extends Table {
   IntColumn get lastMessageSequence => integer().nullable()();
   TextColumn get lastMessageBody => text().nullable()();
   TextColumn get lastMessageType => text().nullable()();
+  TextColumn get lastMessageSenderId => text().nullable()();
+  TextColumn get lastMessageSenderName => text().nullable()();
   IntColumn get lastMessageAt => integer().nullable()();
   IntColumn get lastMessageEditedAt => integer().nullable()();
   BoolColumn get isProfessorChannel =>
@@ -227,7 +229,7 @@ class AppDatabase extends _$AppDatabase {
   AppDatabase([QueryExecutor? executor]) : super(executor ?? openAppDatabase());
 
   @override
-  int get schemaVersion => 11;
+  int get schemaVersion => 12;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -364,6 +366,16 @@ class AppDatabase extends _$AppDatabase {
       }
       if (from >= 2 && from < 10) {
         await migrator.addColumn(conversations, conversations.pinnedAt);
+      }
+      if (from >= 2 && from < 12) {
+        await migrator.addColumn(
+          conversations,
+          conversations.lastMessageSenderId,
+        );
+        await migrator.addColumn(
+          conversations,
+          conversations.lastMessageSenderName,
+        );
       }
       if (from < 11) {
         await migrator.createTable(cachedMedia);
