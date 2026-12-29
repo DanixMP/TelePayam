@@ -657,18 +657,26 @@ class _ChatCategoryBar extends StatelessWidget {
   Widget build(BuildContext context) => AppSwipeTabs(
     tabs: [
       for (final category in ChatCategory.values)
-        Row(
+        Column(
           mainAxisSize: MainAxisSize.min,
-          spacing: 6,
+          spacing: 2,
           children: [
-            Flexible(
-              child: Text(
-                category.label(labels),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
+            AppIcon(category.icon, size: AppIconSize.md),
+            Row(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 6,
+              children: [
+                Flexible(
+                  child: Text(
+                    category.label(labels),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+                if (_unread(category) > 0)
+                  _CountBadge(count: _unread(category)),
+              ],
             ),
-            if (_unread(category) > 0) _CountBadge(count: _unread(category)),
           ],
         ),
     ],
@@ -861,29 +869,6 @@ class _ConversationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    final name = chatTitle(l10n, conversation).trim();
-    final color = _avatarColor(conversation.id, scheme);
-    final fallback = Container(
-      width: 54,
-      height: 54,
-      alignment: Alignment.center,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [Color.lerp(color, Colors.white, 0.25)!, color],
-        ),
-      ),
-      child: Text(
-        name.isEmpty ? '?' : name.characters.first.toUpperCase(),
-        style: TextStyle(
-          color: color.computeLuminance() > 0.4 ? Colors.black : Colors.white,
-          fontSize: 20,
-          fontWeight: FontWeight.w600,
-        ),
-      ),
-    );
     final Widget avatar =
         conversation.type == ConversationType.dm && conversation.peerId != null
         ? PresenceAvatar(
@@ -891,12 +876,32 @@ class _ConversationTile extends StatelessWidget {
             id: conversation.avatarId,
             isOnline: conversation.peerIsOnline,
             radius: 27,
-            fallback: fallback,
+            fallback: CircleAvatar(
+              radius: 27,
+              backgroundColor: _avatarColor(conversation.id, scheme),
+              child: const AppIcon(
+                Icons.person_rounded,
+                size: AppIconSize.lg,
+                color: Colors.white,
+              ),
+            ),
           )
         : ContactAvatar(
             id: conversation.avatarId,
             radius: 27,
-            fallback: fallback,
+            fallback: CircleAvatar(
+              radius: 27,
+              backgroundColor: _avatarColor(conversation.id, scheme),
+              child: AppIcon(
+                switch (conversation.type) {
+                  ConversationType.channel => Icons.campaign_rounded,
+                  ConversationType.group => Icons.group_rounded,
+                  ConversationType.dm => Icons.person_rounded,
+                },
+                size: AppIconSize.lg,
+                color: Colors.white,
+              ),
+            ),
           );
 
     // The finger gesture lives in DragSelect; this keeps the accessible action.

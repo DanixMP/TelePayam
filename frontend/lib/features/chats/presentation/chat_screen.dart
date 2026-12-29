@@ -2408,7 +2408,6 @@ class _MessageList extends StatelessWidget {
                     : _SenderGutter(
                         show: tail,
                         avatarId: senderAvatars[message.senderId],
-                        name: senderLabelFor(message) ?? '',
                       ),
                 replyName: byId[message.replyToId] == null
                     ? null
@@ -2576,12 +2575,10 @@ class _SenderGutter extends StatelessWidget {
   const _SenderGutter({
     required this.show,
     required this.avatarId,
-    required this.name,
   });
 
   final bool show;
   final String? avatarId;
-  final String name;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -2594,9 +2591,9 @@ class _SenderGutter extends StatelessWidget {
               child: ContactAvatar(
                 id: avatarId,
                 radius: 16,
-                fallback: CircleAvatar(
+                fallback: const CircleAvatar(
                   radius: 16,
-                  child: Text(name.isEmpty ? '?' : name.characters.first),
+                  child: AppIcon(Icons.person_outline, size: AppIconSize.md),
                 ),
               ),
             ),

@@ -106,13 +106,9 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       leading: ContactAvatar(
                         id: account.avatarId,
                         radius: 32,
-                        fallback: CircleAvatar(
+                        fallback: const CircleAvatar(
                           radius: 32,
-                          child: Text(
-                            account.displayName.isEmpty
-                                ? '?'
-                                : account.displayName.characters.first,
-                          ),
+                          child: AppIcon(Icons.person_outline),
                         ),
                       ),
                       title: Text(
