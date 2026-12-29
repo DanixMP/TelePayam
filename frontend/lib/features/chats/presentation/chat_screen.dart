@@ -31,6 +31,7 @@ import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/core/widgets/swm_icon.dart';
 import 'package:university_messenger/features/calls/calls_feature.dart';
 import 'package:university_messenger/features/chats/chat_strings.dart';
+import 'package:university_messenger/features/chats/data/upload_queue.dart';
 import 'package:university_messenger/features/chats/domain/chat_models.dart';
 import 'package:university_messenger/features/chats/presentation/chat_activity.dart';
 import 'package:university_messenger/features/chats/presentation/drag_select.dart';
@@ -38,6 +39,7 @@ import 'package:university_messenger/features/chats/presentation/chat_media_pick
 import 'package:university_messenger/features/chats/presentation/message_actions_menu.dart';
 import 'package:university_messenger/features/chats/presentation/message_receipts.dart';
 import 'package:university_messenger/features/chats/presentation/send_transition.dart';
+import 'package:university_messenger/features/chats/presentation/upload_bubble.dart';
 import 'package:university_messenger/features/chats/presentation/voice_record_bar.dart';
 import 'package:university_messenger/features/communities/data/community_api.dart';
 import 'package:university_messenger/features/people/profile_screen.dart';
@@ -80,8 +82,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
   var _historyLoading = false;
   var _historyRun = 0;
   var _historyError = false;
-  var _uploading = false;
-  var _voiceUploads = 0;
   ChatMessage? _replyingTo;
   ChatMessage? _editing;
   final _selectedMessageIds = <String>{};
@@ -672,119 +672,156 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
   }
 
   Future<void> _sendAttachments(List<XFile> files, String typedCaption) async {
-    if (_uploading || files.isEmpty) return;
+    if (files.isEmpty) return;
     final chat = widget.conversationId;
-    final draft = _messageController.text;
     final caption = typedCaption.trim();
     final reply = _replyingTo;
-    setState(() => _uploading = true);
-    try {
-      final client = ref.read(mediaClientProvider);
-      final ids = <String>[];
-      String type = 'album';
-      for (final file in files) {
-        final media = await client.upload(file);
-        if (!mounted || chat != widget.conversationId) return;
-        ids.add(media.id);
-        if (files.length == 1) {
-          type = switch (media.kind) {
-            'gif' => 'animation',
-            'document' => 'file',
-            _ => media.kind,
-          };
-        }
-      }
-      await ref
-          .read(chatRepositoryProvider)
-          .sendMessage(
-            chat,
-            type: type,
-            body: caption.isEmpty ? null : caption,
-            attachmentIds: ids,
-            replyToId: reply?.id,
+    final client = ref.read(mediaClientProvider);
+    final queue = ref.read(uploadQueueProvider);
+    var type = 'album';
+    final items = <UploadItem>[];
+    for (final file in files) {
+      final kind = switch (file.name.split('.').last.toLowerCase()) {
+        'mp3' || 'm4a' || 'ogg' || 'oga' || 'opus' => 'audio',
+        'jpg' || 'jpeg' || 'png' || 'webp' || 'gif' => 'image',
+        'mp4' || 'webm' => 'video',
+        _ => 'file',
+      };
+      late final UploadItem item;
+      item = UploadItem(
+        name: file.name,
+        kind: kind,
+        length: file.length,
+        read: kind == 'image' || kind == 'audio' ? file.readAsBytes : null,
+        upload: (onProgress, cancel) async {
+          final media = await client.upload(
+            file,
+            onProgress: onProgress,
+            cancelToken: cancel,
           );
-      if (mounted && widget.conversationId == chat) {
-        if (_editing == null && _messageController.text == draft) {
-          _messageController.clear();
-          _typingTimer?.cancel();
-          _typingSent = false;
-          ref.read(chatRepositoryProvider).setTyping(chat, false);
-        }
-        setState(() {
-          if (_replyingTo == reply) _replyingTo = null;
-        });
-        _scrollToBottom();
-      }
-    } catch (error) {
-      if (mounted && chat == widget.conversationId) {
-        final l10n = context.l10n;
-        _notice(localizedMediaError(l10n, error, l10n.chatUploadFailed));
-        // Do not lose a caption typed in the attachment sheet.
-        if (_editing == null && _messageController.text == draft) {
-          _messageController.text = typedCaption;
-        }
-      }
-    } finally {
-      if (mounted) setState(() => _uploading = false);
+          // A single file takes the type the server detected.
+          if (files.length == 1) {
+            queue.setType(
+              item,
+              switch (media.kind) {
+                'gif' => 'animation',
+                'document' => 'file',
+                _ => media.kind,
+              },
+            );
+          }
+          return media.id;
+        },
+      );
+      items.add(item);
     }
+    if (items.length == 1 &&
+        (items.single.kind == 'image' || items.single.kind == 'video')) {
+      type = items.single.kind;
+    } else if (items.length == 1) {
+      type = items.single.kind == 'audio' ? 'audio' : 'file';
+    }
+    queue.add(
+      chatId: chat,
+      items: items,
+      type: type,
+      caption: caption,
+      replyToId: reply?.id,
+    );
+    // The caption now belongs to the pending message.
+    if (_editing == null) {
+      _messageController.clear();
+      _typingTimer?.cancel();
+      _typingSent = false;
+      ref.read(chatRepositoryProvider).setTyping(chat, false);
+    }
+    setState(() => _replyingTo = null);
+    _scrollToBottom();
   }
 
   void _sendVoice(VoiceRecording clip) {
-    final chat = widget.conversationId;
     final reply = _replyingTo;
     final client = ref.read(mediaClientProvider);
-    final repository = ref.read(chatRepositoryProvider);
-    final messenger = ScaffoldMessenger.of(context);
-    final l10n = context.l10n;
-    setState(() => _replyingTo = null);
-
-    // Everything is captured up front, so leaving the chat does not lose the
-    // recording, and a failed upload can be retried.
-    Future<void> deliver() async {
-      if (mounted) setState(() => _voiceUploads++);
-      try {
-        final String mediaId;
-        try {
-          final media = await client.uploadVoice(
-            bytes: clip.bytes,
-            mime: clip.mime,
-            duration: clip.duration,
-            waveform: clip.waveform,
-          );
-          mediaId = media.id;
-        } catch (error) {
-          messenger.showSnackBar(
-            SnackBar(
-              content: Text(
-                localizedMediaError(l10n, error, l10n.chatUploadFailed),
-              ),
-              duration: const Duration(seconds: 10),
-              action: SnackBarAction(
-                label: l10n.retry,
-                onPressed: () => unawaited(deliver()),
-              ),
-            ),
-          );
-          return;
-        }
-        // A failure from here on is shown on the message bubble itself.
-        await repository.sendMessage(
-          chat,
+    final seconds = clip.duration.round();
+    final title = Localizations.localeOf(context).languageCode == 'fa'
+        ? 'پیام صوتی'
+        : 'Voice message';
+    ref
+        .read(uploadQueueProvider)
+        .add(
+          chatId: widget.conversationId,
           type: 'voice',
-          attachmentIds: [mediaId],
           replyToId: reply?.id,
+          items: [
+            UploadItem(
+              name:
+                  '$title ${seconds ~/ 60}:'
+                  '${(seconds % 60).toString().padLeft(2, '0')}',
+              kind: 'voice',
+              duration: clip.duration,
+              waveform: clip.waveform,
+              length: () async => clip.bytes.length,
+              upload: (onProgress, cancel) async {
+                final media = await client.uploadVoice(
+                  bytes: clip.bytes,
+                  mime: clip.mime,
+                  duration: clip.duration,
+                  waveform: clip.waveform,
+                  onProgress: onProgress,
+                  cancelToken: cancel,
+                );
+                return media.id;
+              },
+            ),
+          ],
         );
-        if (mounted && chat == widget.conversationId) _scrollToBottom();
-      } catch (error) {
-        if (mounted) {
-          _notice(localizedApiError(context.l10n, apiErrorCode(error)));
-        }
-      } finally {
-        if (mounted) setState(() => _voiceUploads--);
-      }
-    }
+    setState(() => _replyingTo = null);
+    _scrollToBottom();
+  }
 
-    unawaited(deliver());
+  /// The message as it will look, drawn by the same surface as sent ones.
+  Widget _pendingBubble(UploadJob job, List<ChatMessage> history) {
+    final reply = history.where((m) => m.id == job.replyToId).firstOrNull;
+    return Padding(
+      key: ValueKey('upload-${job.id}'),
+      padding: const EdgeInsets.only(bottom: 8),
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: _MessageBubbleSurface(
+          message: ChatMessage(
+            id: 'upload-${job.id}',
+            conversationId: job.chatId,
+            senderId: '',
+            type: job.type,
+            body: job.caption.isEmpty ? null : job.caption,
+            replyToId: job.replyToId,
+            attachmentIds: ['upload-${job.id}'],
+            createdAt: job.createdAt,
+            delivery: MessageDelivery.sending,
+          ),
+          attachments: UploadAttachments(
+            job: job,
+            onCancel: () => _cancelUpload(job.id),
+            onRetry: () => ref.read(uploadQueueProvider).retry(job.id),
+          ),
+          peerReadSequence: 0,
+          reply: reply,
+          showReply: job.replyToId != null,
+          senderName: null,
+          replyName: null,
+          colorBySender: false,
+          mine: true,
+        ),
+      ),
+    );
+  }
+
+  void _cancelUpload(int id) {
+    final job = ref.read(uploadQueueProvider).cancel(id);
+    // Give a typed caption back instead of losing it.
+    if (job != null && _editing == null && _messageController.text.isEmpty) {
+      _messageController.text = job.caption;
+    }
   }
 
   void _notice(String text) =>
@@ -1465,6 +1502,16 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
             },
           ),
         );
+    // A job is hidden as soon as its message is in the history.
+    final uploads = [
+      for (final job
+          in ref.watch(uploadQueueProvider).jobsFor(widget.conversationId))
+        if (job.mediaIds.length != job.items.length ||
+            !ordered.any(
+              (m) => job.mediaIds.every(m.attachmentIds.contains),
+            ))
+          job,
+    ];
     final selecting = _selectedMessageIds.isNotEmpty;
     final selectedMessages = selecting
         ? (messages.valueOrNull ?? const <ChatMessage>[])
@@ -1722,6 +1769,10 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                     _sendAnimationTargetId = sendAnimationTargetId;
                     return _MessageList(
                       messages: visible,
+                      pending: [
+                        for (final job in uploads)
+                          _pendingBubble(job, ordered),
+                      ],
                       hiddenClientMessageId: _sendAnimationPending
                           ? _sendAnimationClientId
                           : null,
@@ -1797,8 +1848,6 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
               onAttach: _openMediaPicker,
               onToggleEmoji: _togglePanel,
               emojiOpen: _panelOpen,
-              busy: _uploading,
-              sendingVoice: _voiceUploads > 0,
               sessionId: widget.conversationId,
               onRecordStart: _pauseAudioForRecording,
               onVoice: _sendVoice,
@@ -2282,6 +2331,7 @@ class _PinnedMessagesPage extends ConsumerWidget {
 class _MessageList extends StatelessWidget {
   const _MessageList({
     required this.messages,
+    required this.pending,
     required this.hiddenClientMessageId,
     required this.deletedIds,
     required this.peerReadSequence,
@@ -2306,6 +2356,9 @@ class _MessageList extends StatelessWidget {
   });
 
   final List<ChatMessage> messages;
+
+  /// Bubbles of attachments still uploading, shown after the history.
+  final List<Widget> pending;
 
   /// Kept in the layout but invisible while the send animation is in flight.
   final String? hiddenClientMessageId;
@@ -2332,7 +2385,7 @@ class _MessageList extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (messages.isEmpty && deletedIds.isEmpty) {
+    if (messages.isEmpty && deletedIds.isEmpty && pending.isEmpty) {
       final scheme = Theme.of(context).colorScheme;
       return Center(
         child: Container(
@@ -2362,8 +2415,11 @@ class _MessageList extends StatelessWidget {
     final list = ListView.builder(
       controller: controller,
       padding: const EdgeInsets.fromLTRB(14, 16, 14, 18),
-      itemCount: messages.length + 1,
+      itemCount: messages.length + 1 + pending.length,
       itemBuilder: (context, index) {
+        if (index > messages.length) {
+          return pending[index - messages.length - 1];
+        }
         if (index == 0) {
           return Center(
             child: ConstrainedBox(
@@ -2408,6 +2464,7 @@ class _MessageList extends StatelessWidget {
                     : _SenderGutter(
                         show: tail,
                         avatarId: senderAvatars[message.senderId],
+                        name: senderLabelFor(message) ?? '',
                       ),
                 replyName: byId[message.replyToId] == null
                     ? null
@@ -2575,10 +2632,12 @@ class _SenderGutter extends StatelessWidget {
   const _SenderGutter({
     required this.show,
     required this.avatarId,
+    required this.name,
   });
 
   final bool show;
   final String? avatarId;
+  final String name;
 
   @override
   Widget build(BuildContext context) => Padding(
@@ -2591,9 +2650,9 @@ class _SenderGutter extends StatelessWidget {
               child: ContactAvatar(
                 id: avatarId,
                 radius: 16,
-                fallback: const CircleAvatar(
+                fallback: CircleAvatar(
                   radius: 16,
-                  child: AppIcon(Icons.person_outline, size: AppIconSize.md),
+                  child: Text(name.isEmpty ? '?' : name.characters.first),
                 ),
               ),
             ),
@@ -2831,6 +2890,7 @@ class _MessageBubbleSurface extends StatelessWidget {
     this.onJumpToMessage,
     this.onReaction,
     this.onVote,
+    this.attachments,
   });
 
   final ChatMessage message;
@@ -2844,6 +2904,9 @@ class _MessageBubbleSurface extends StatelessWidget {
   final ValueChanged<String>? onJumpToMessage;
   final ValueChanged<String>? onReaction;
   final ValueChanged<int>? onVote;
+
+  /// Replaces the stored attachments while they are still uploading.
+  final Widget? attachments;
 
   @override
   Widget build(BuildContext context) {
@@ -3041,7 +3104,9 @@ class _MessageBubbleSurface extends StatelessWidget {
           _PollContent(poll: message.poll!, onVote: onVote ?? (_) {})
         else ...[
           if (message.attachmentIds.isNotEmpty) ...[
-            if (message.type == 'sticker' || message.type == 'voice')
+            if (attachments case final pending?)
+              pending
+            else if (message.type == 'sticker' || message.type == 'voice')
               ...message.attachmentIds.map(
                 (id) => _AttachmentContent(type: message.type, mediaId: id),
               )
@@ -3644,13 +3709,11 @@ class _Composer extends StatefulWidget {
     required this.onAttach,
     required this.onToggleEmoji,
     required this.emojiOpen,
-    required this.busy,
     required this.contextMessage,
     required this.contextTitle,
     required this.editing,
     required this.onCancelContext,
     required this.sessionId,
-    required this.sendingVoice,
     required this.onRecordStart,
     required this.onVoice,
     required this.onRecordingChanged,
@@ -3668,7 +3731,6 @@ class _Composer extends StatefulWidget {
   final VoidCallback onAttach;
   final VoidCallback onToggleEmoji;
   final bool emojiOpen;
-  final bool busy;
   final ChatMessage? contextMessage;
 
   /// Name shown on the reply strip; falls back to the generic "Reply".
@@ -3679,7 +3741,6 @@ class _Composer extends StatefulWidget {
 
   /// The conversation; a recording never carries over to another one.
   final String sessionId;
-  final bool sendingVoice;
   final VoidCallback onRecordStart;
   final ValueChanged<VoiceRecording> onVoice;
   final ValueChanged<bool> onRecordingChanged;
@@ -3780,7 +3841,7 @@ class _ComposerState extends State<_Composer> {
     if (composing.isValid && !composing.isCollapsed) {
       return KeyEventResult.ignored;
     }
-    if (event is KeyDownEvent && !widget.busy) widget.onSend();
+    if (event is KeyDownEvent) widget.onSend();
     return KeyEventResult.handled;
   }
 
@@ -3950,7 +4011,7 @@ class _ComposerState extends State<_Composer> {
                                 ),
                                 AppIconButton(
                                   tooltip: l10n.attach,
-                                  onPressed: widget.busy || widget.editing
+                                  onPressed: widget.editing
                                       ? null
                                       : widget.onAttach,
                                   icon: SwmIcon(
@@ -3996,7 +4057,6 @@ class _ComposerState extends State<_Composer> {
                         child: _SendButton(
                           key: widget.sendButtonKey,
                           editing: widget.editing,
-                          busy: widget.busy,
                           onPressed: widget.onSend,
                         ),
                       )
@@ -4032,8 +4092,6 @@ class _ComposerState extends State<_Composer> {
               alignment: Alignment.topCenter,
               child: contextStrip,
             ),
-            if (widget.busy || widget.sendingVoice)
-              const shadcn.LinearProgressIndicator(minHeight: 2),
             bar,
             AnimatedSize(
               duration: duration,
@@ -4050,18 +4108,15 @@ class _ComposerState extends State<_Composer> {
   }
 }
 
-/// Round send button; shows a check mark while a message is being edited and
-/// a small spinner while an upload is in flight.
+/// Round send button; shows a check mark while a message is being edited.
 class _SendButton extends StatelessWidget {
   const _SendButton({
     super.key,
     required this.editing,
-    required this.busy,
     required this.onPressed,
   });
 
   final bool editing;
-  final bool busy;
   final VoidCallback onPressed;
 
   @override
@@ -4072,36 +4127,28 @@ class _SendButton extends StatelessWidget {
       message: label,
       child: Semantics(
         button: true,
-        enabled: !busy,
+        enabled: true,
         label: label,
         excludeSemantics: true,
-        onTap: busy ? null : onPressed,
+        onTap: onPressed,
         child: Material(
           color: scheme.primary,
           shape: const CircleBorder(),
           clipBehavior: Clip.antiAlias,
           child: InkWell(
-            onTap: busy ? null : onPressed,
+            onTap: onPressed,
             child: SizedBox.square(
               dimension: 48,
               child: Center(
-                child: busy
-                    ? SizedBox.square(
-                        dimension: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: scheme.onPrimary,
-                        ),
-                      )
-                    : AnimatedSwitcher(
-                        duration: const Duration(milliseconds: 150),
-                        child: SwmIcon(
-                          editing ? 'check' : 'send-1',
-                          key: ValueKey(editing),
-                          size: AppIconSize.lg,
-                          color: scheme.onPrimary,
-                        ),
-                      ),
+                child: AnimatedSwitcher(
+                  duration: const Duration(milliseconds: 150),
+                  child: SwmIcon(
+                    editing ? 'check' : 'send-1',
+                    key: ValueKey(editing),
+                    size: AppIconSize.lg,
+                    color: scheme.onPrimary,
+                  ),
+                ),
               ),
             ),
           ),

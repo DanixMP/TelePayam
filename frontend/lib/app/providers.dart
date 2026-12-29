@@ -20,6 +20,7 @@ import 'package:university_messenger/features/auth/presentation/auth_controller.
 import 'package:university_messenger/features/chats/chat_strings.dart';
 import 'package:university_messenger/features/chats/data/chat_api.dart';
 import 'package:university_messenger/features/chats/data/local_first_chat_repository.dart';
+import 'package:university_messenger/features/chats/data/upload_queue.dart';
 import 'package:university_messenger/features/chats/domain/chat_models.dart';
 import 'package:university_messenger/features/chats/domain/chat_repository.dart';
 import 'package:university_messenger/l10n/generated/app_localizations.dart';
@@ -165,6 +166,32 @@ final chatRepositoryProvider = Provider.autoDispose<ChatRepository>((ref) {
   );
   ref.onDispose(repository.dispose);
   return repository;
+});
+
+/// Rebuilt, cancelling its uploads, when the account changes. Kept alive while
+/// anything is still uploading.
+final uploadQueueProvider = ChangeNotifierProvider.autoDispose<UploadQueue>((
+  ref,
+) {
+  final repository = ref.watch(chatRepositoryProvider);
+  KeepAliveLink? link;
+  return UploadQueue(
+    send: (job) => repository.sendMessage(
+      job.chatId,
+      type: job.type,
+      body: job.caption.isEmpty ? null : job.caption,
+      replyToId: job.replyToId,
+      attachmentIds: job.mediaIds,
+    ),
+    onBusyChanged: (busy) {
+      if (busy) {
+        link ??= ref.keepAlive();
+      } else {
+        link?.close();
+        link = null;
+      }
+    },
+  );
 });
 
 final chatInitializationProvider = FutureProvider.autoDispose<void>(
