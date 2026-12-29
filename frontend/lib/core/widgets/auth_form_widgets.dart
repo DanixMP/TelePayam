@@ -558,7 +558,7 @@ class AuthPrimaryButton extends StatelessWidget {
             borderRadius: BorderRadius.circular(AppRadius.control),
           ),
           textStyle: theme.textTheme.labelLarge?.copyWith(
-            fontSize: 16,
+            fontSize: AppTextSize.body,
             fontWeight: FontWeight.w700,
           ),
         ),
@@ -618,7 +618,7 @@ class AuthSecondaryButton extends StatelessWidget {
           borderRadius: BorderRadius.circular(AppRadius.control),
         ),
         textStyle: theme.textTheme.labelLarge?.copyWith(
-          fontSize: 15,
+          fontSize: AppTextSize.body,
           fontWeight: FontWeight.w600,
         ),
       ),

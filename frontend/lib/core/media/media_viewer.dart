@@ -25,6 +25,7 @@ Future<void> openMediaViewer(
   MediaResource? resource,
   Uint8List? imageBytes,
   String? cacheCategory,
+  Object? heroTag,
 }) {
   final reduceMotion = MediaQuery.disableAnimationsOf(context);
   return Navigator.of(context, rootNavigator: true).push<void>(
@@ -47,6 +48,7 @@ Future<void> openMediaViewer(
         resource: resource,
         imageBytes: imageBytes,
         cacheCategory: cacheCategory,
+        heroTag: heroTag,
         scale: animation.drive(
           Tween(
             begin: reduceMotion ? 1.0 : 0.92,
@@ -59,7 +61,9 @@ Future<void> openMediaViewer(
 }
 
 class _MediaViewer extends StatefulWidget {
+  final Object? heroTag;
   const _MediaViewer({
+    this.heroTag,
     required this.title,
     required this.client,
     required this.mediaId,
@@ -172,7 +176,11 @@ class _MediaViewerState extends State<_MediaViewer> {
     final theme = Theme.of(context);
     if (media == null || media.isImage) {
       if (widget.imageBytes case final bytes?) {
-        return _ZoomableImage(bytes: bytes, label: widget.title);
+        return _ZoomableImage(
+          bytes: bytes,
+          label: widget.title,
+          heroTag: widget.heroTag,
+        );
       }
       return FutureBuilder(
         future: _image ??= _loadBytes(),
@@ -239,7 +247,8 @@ class _MediaViewerState extends State<_MediaViewer> {
 }
 
 class _ZoomableImage extends StatefulWidget {
-  const _ZoomableImage({required this.bytes, required this.label});
+  final Object? heroTag;
+  const _ZoomableImage({this.heroTag, required this.bytes, required this.label});
 
   final Uint8List bytes;
   final String label;
@@ -277,7 +286,11 @@ class _ZoomableImageState extends State<_ZoomableImage> {
             transformationController: _zoom,
             maxScale: 5,
             child: SizedBox.expand(
-              child: Image.memory(
+              child: HeroMode(
+                enabled: widget.heroTag != null,
+                child: Hero(
+                  tag: widget.heroTag ?? widget,
+                  child: Image.memory(
                 widget.bytes,
                 fit: BoxFit.contain,
                 semanticLabel: widget.label,
@@ -287,6 +300,8 @@ class _ZoomableImageState extends State<_ZoomableImage> {
                     textAlign: TextAlign.center,
                   ),
                 ),
+                ),
+              ),
               ),
             ),
           ),

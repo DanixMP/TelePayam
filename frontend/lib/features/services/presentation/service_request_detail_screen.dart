@@ -1,3 +1,4 @@
+import 'package:university_messenger/core/widgets/list_skeleton.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -122,7 +123,7 @@ class _ServiceRequestDetailScreenState
         top: false,
         child: detail.when(
           loading: () =>
-              const Center(child: shadcn.CircularProgressIndicator()),
+              const ListSkeleton(),
           error: (error, _) => ServiceErrorState(
             title: context.l10n.serviceLoadRequestError,
             error: error,

@@ -1,3 +1,4 @@
+import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'dart:math' as math;
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -184,7 +185,7 @@ class _PreviewPageState extends State<_PreviewPage> {
                   backgroundColor: entry.selected ? primary : Colors.white24,
                   child: Text(
                     entry.selected ? '$number' : '',
-                    style: const TextStyle(color: Colors.white, fontSize: 13),
+                    style: const TextStyle(color: Colors.white, fontSize: AppTextSize.small),
                   ),
                 ),
               ),

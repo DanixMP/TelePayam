@@ -11,7 +11,6 @@ import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/swm_icon.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/calls/calls_feature.dart';
-import 'package:university_messenger/features/people/profile_screen.dart';
 import 'package:university_messenger/features/services/services_routes.dart';
 import 'package:university_messenger/features/settings/settings_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
@@ -62,12 +61,6 @@ class MainShell extends ConsumerWidget {
         label: l10n.settings,
         icon: 'settings',
         selectedIcon: 'settings',
-      ),
-      (
-        path: ProfileScreen.path,
-        label: l10n.profile,
-        icon: 'user-1',
-        selectedIcon: 'user-2',
       ),
     ];
     final selectedIndex = destinations.indexWhere(
@@ -255,9 +248,34 @@ class _NavigationIsland extends StatelessWidget {
       children: [
         for (var index = 0; index < destinations.length; index++)
           Expanded(
-            child: _NavigationItem(
-              destination: destinations[index],
-              selected: selectedIndex == index,
+            child: Column(
+              children: [
+                _NavigationItem(
+                  destination: destinations[index],
+                  selected: selectedIndex == index,
+                ),
+                // The icon button above already carries the semantics.
+                GestureDetector(
+                  excludeFromSemantics: true,
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => context.go(destinations[index].path),
+                  child: ExcludeSemantics(
+                    child: Text(
+                      destinations[index].label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textScaler: TextScaler.noScaling,
+                      style: TextStyle(
+                        fontSize: AppTextSize.caption,
+                        height: 1.3,
+                        color: selectedIndex == index
+                            ? colors.primary
+                            : colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
       ],
@@ -284,7 +302,9 @@ class _NavigationIsland extends StatelessWidget {
               enabled: !highContrast,
               filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
               child: ColoredBox(
-                color: colors.surfaceContainerLow,
+                color: colors.surfaceContainerLow.withValues(
+                  alpha: highContrast ? 1 : 0.78,
+                ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.sm,
@@ -295,7 +315,7 @@ class _NavigationIsland extends StatelessWidget {
                     container: true,
                     explicitChildNodes: true,
                     child: SizedBox(
-                      height: 48,
+                      height: 64,
                       child: LayoutBuilder(
                         builder: (context, constraints) {
                           final cellWidth =
@@ -315,7 +335,7 @@ class _NavigationIsland extends StatelessWidget {
                                   start: (position + 0.5) * cellWidth - 24,
                                   width: 48,
                                   top: 0,
-                                  bottom: 0,
+                                  height: 48,
                                   child: DecoratedBox(
                                     key: const ValueKey('navigation-indicator'),
                                     decoration: BoxDecoration(

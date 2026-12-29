@@ -1,3 +1,4 @@
+import 'package:university_messenger/core/widgets/list_skeleton.dart';
 import 'dart:async';
 
 import 'package:file_selector/file_selector.dart';
@@ -89,6 +90,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
   final Map<String, GlobalKey> _messageKeys = {};
   final Map<String, GlobalKey> _bubbleKeys = {};
   Map<String, String> _memberNames = const {};
+  Map<String, String?> _memberAvatars = const {};
   String? _memberNamesFor;
   var _memberNamesLoaded = false;
   var _memberNamesRun = 0;
@@ -215,6 +217,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
     _selectedMessageIds.clear();
     _selectionBusy = false;
     _memberNames = const {};
+    _memberAvatars = const {};
     _memberNamesFor = null;
     _memberNamesLoaded = false;
     _memberNamesRun++;
@@ -249,6 +252,9 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
       setState(() {
         _memberNames = {
           for (final member in members) member.user.id: member.user.displayName,
+        };
+        _memberAvatars = {
+          for (final member in members) member.user.id: member.user.avatarId,
         };
         _memberNamesLoaded = true;
       });
@@ -1537,7 +1543,8 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
           children: [
             header,
             if (selecting)
-              IslandAppBar(
+              _Appear(
+              child: IslandAppBar(
                 title: Text(
                   context.l10n.chatSelectedCount(_selectedMessageIds.length),
                 ),
@@ -1577,6 +1584,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                     ),
                 ],
               ),
+              ),
           ],
         ),
         const AudioPlayerBar(),
@@ -1613,7 +1621,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
               ChatBackdrop(
                 child: messages.when(
                   loading: () =>
-                      const Center(child: shadcn.CircularProgressIndicator()),
+                      const ListSkeleton(bubbles: true),
                   error: (_, _) =>
                       Center(child: Text(context.l10n.genericError)),
                   data: (items) {
@@ -1730,6 +1738,7 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                       colorBySender:
                           conversation?.type == ConversationType.group,
                       senderLabelFor: senderLabelFor,
+                      senderAvatars: _memberAvatars,
                       replyLabelFor: replyLabelFor,
                       onLoadEarlier: () => _runChatAction(
                         () => ref
@@ -1759,6 +1768,12 @@ class _ChatScreenState extends ConsumerState<ChatScreen>
                 right: 12,
                 bottom: 12,
                 child: _ScrollToBottomButton(
+                  key: ValueKey(widget.conversationId),
+                  incoming: [
+                    for (final item in messages.valueOrNull ?? const [])
+                      if (!item.isMine(myId) && item.deletedAt == null)
+                        item.sequence ?? 0,
+                  ],
                   controller: _scrollController,
                   onPressed: _scrollToLatest,
                 ),
@@ -1890,7 +1905,7 @@ class _ChatHeader extends ConsumerWidget {
     );
     Widget subtitleText(String text) => Text(
       text,
-      textAlign: TextAlign.center,
+      textAlign: TextAlign.start,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
       style: subtitleStyle,
@@ -1955,11 +1970,11 @@ class _ChatHeader extends ConsumerWidget {
       onTap: openDetails,
       child: Column(
         mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.center,
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
             title,
-            textAlign: TextAlign.center,
+            textAlign: TextAlign.start,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: Theme.of(
@@ -1974,7 +1989,7 @@ class _ChatHeader extends ConsumerWidget {
               isGroup: chat.type != ConversationType.dm,
               memberNames: memberNames,
               style: subtitleStyle,
-              center: true,
+              center: false,
               idle: idleSubtitle,
             ),
         ],
@@ -1991,9 +2006,10 @@ class _ChatHeader extends ConsumerWidget {
           ),
         ),
       ),
-      child: CenteredToolbar(
-        stackWhenNarrow: true,
-        leading: [
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 8),
+        child: Row(
+        children: [
           if (showBack) ToolbarAction(child: AppBackButton(onPressed: onBack)),
           if (openDetails == null)
             avatarIsland
@@ -2004,33 +2020,46 @@ class _ChatHeader extends ConsumerWidget {
                   : l10n.chatConversationInfo,
               child: avatarIsland,
             ),
-        ],
-        title: openDetails == null
-            ? identity
-            : Tooltip(
-                message: onOpenProfile != null
-                    ? l10n.viewProfile
-                    : l10n.chatConversationInfo,
-                child: identity,
-              ),
-        actions: [
-          if (onAudioCall != null)
+          Expanded(
+            child: Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: openDetails == null
+                  ? identity
+                  : Tooltip(
+                      message: onOpenProfile != null
+                          ? l10n.viewProfile
+                          : l10n.chatConversationInfo,
+                      child: identity,
+                    ),
+            ),
+          ),
+          if (onAudioCall != null || onVideoCall != null)
             ToolbarAction(
-              child: AppIconButton(
-                onPressed: onAudioCall,
-                tooltip: l10n.callAudioCall,
-                icon: const AppIcon(Icons.call_outlined),
+              child: PopupMenuButton<VoidCallback>(
+                tooltip: l10n.chatMoreActions,
+                icon: const AppIcon(Icons.more_vert_rounded),
+                onSelected: (action) => action(),
+                itemBuilder: (context) => [
+                  for (final (action, icon, label) in [
+                    (onAudioCall, Icons.call_outlined, l10n.callAudioCall),
+                    (onVideoCall, Icons.videocam_outlined, l10n.callVideoCall),
+                  ])
+                    if (action != null)
+                      PopupMenuItem<VoidCallback>(
+                        value: action,
+                        child: Row(
+                          spacing: 12,
+                          children: [
+                            AppIcon(icon, size: AppIconSize.md),
+                            Text(label),
+                          ],
+                        ),
+                      ),
+                ],
               ),
             ),
-          if (onVideoCall != null)
-            ToolbarAction(
-              child: AppIconButton(
-                onPressed: onVideoCall,
-                tooltip: l10n.callVideoCall,
-                icon: const AppIcon(Icons.videocam_outlined),
-              ),
-            ),
         ],
+        ),
       ),
     );
     if (onOpenProfile != null || onInfo == null) return bar;
@@ -2172,7 +2201,7 @@ class _PinnedMessagesPage extends ConsumerWidget {
               ),
             )
           : !pins.hasValue
-          ? const Center(child: shadcn.CircularProgressIndicator())
+          ? const ListSkeleton()
           : messages.isEmpty
           ? Center(child: Text(l10n.chatNoPinned))
           : ListView.separated(
@@ -2263,6 +2292,7 @@ class _MessageList extends StatelessWidget {
     required this.accountId,
     required this.colorBySender,
     required this.senderLabelFor,
+    required this.senderAvatars,
     required this.replyLabelFor,
     required this.onLoadEarlier,
     required this.onRetry,
@@ -2288,6 +2318,7 @@ class _MessageList extends StatelessWidget {
   final String? accountId;
   final bool colorBySender;
   final String? Function(ChatMessage) senderLabelFor;
+  final Map<String, String?> senderAvatars;
   final String? Function(ChatMessage) replyLabelFor;
   final Future<void> Function() onLoadEarlier;
   final Future<void> Function(String) onRetry;
@@ -2302,7 +2333,30 @@ class _MessageList extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (messages.isEmpty && deletedIds.isEmpty) {
-      return Center(child: Text(context.l10n.noChatsBody));
+      final scheme = Theme.of(context).colorScheme;
+      return Center(
+        child: Container(
+          margin: const EdgeInsets.all(32),
+          padding: const EdgeInsets.all(20),
+          constraints: const BoxConstraints(maxWidth: 280),
+          decoration: BoxDecoration(
+            color: scheme.surface.withValues(alpha: 0.92),
+            borderRadius: BorderRadius.circular(AppRadius.surface),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            spacing: 12,
+            children: [
+              AppIcon(
+                Icons.forum_outlined,
+                size: AppIconSize.display,
+                color: scheme.primary,
+              ),
+              Text(context.l10n.noChatsBody, textAlign: TextAlign.center),
+            ],
+          ),
+        ),
+      );
     }
     final byId = {for (final message in messages) message.id: message};
     final list = ListView.builder(
@@ -2326,6 +2380,9 @@ class _MessageList extends StatelessWidget {
         final showDate =
             previous == null ||
             !DateUtils.isSameDay(previous.createdAt, message.createdAt);
+        final next = index < messages.length ? messages[index] : null;
+        final joinTop = previous != null && _sameGroup(previous, message);
+        final tail = next == null || !_sameGroup(message, next);
         final hidden =
             hiddenClientMessageId != null &&
             message.clientMessageId == hiddenClientMessageId;
@@ -2343,7 +2400,16 @@ class _MessageList extends StatelessWidget {
                 showReply:
                     message.replyToId != null &&
                     !deletedIds.contains(message.replyToId),
-                senderName: senderLabelFor(message),
+                senderName: joinTop ? null : senderLabelFor(message),
+                joinTop: joinTop,
+                tail: tail,
+                gutter: !colorBySender || message.isMine(accountId)
+                    ? null
+                    : _SenderGutter(
+                        show: tail,
+                        avatarId: senderAvatars[message.senderId],
+                        name: senderLabelFor(message) ?? '',
+                      ),
                 replyName: byId[message.replyToId] == null
                     ? null
                     : replyLabelFor(byId[message.replyToId]!),
@@ -2364,12 +2430,17 @@ class _MessageList extends StatelessWidget {
             ),
           ],
         );
-        return hidden
-            ? ExcludeSemantics(child: Opacity(opacity: 0, child: item))
-            : item;
+        if (hidden) {
+          return ExcludeSemantics(child: Opacity(opacity: 0, child: item));
+        }
+        final justArrived =
+            !message.isMine(accountId) &&
+            DateTime.now().difference(message.createdAt).inSeconds < 3 &&
+            !MediaQuery.disableAnimationsOf(context);
+        return justArrived ? _Appear(child: item) : item;
       },
     );
-    return DragSelect(
+    final select = DragSelect(
       // Only delivered messages can be selected.
       ids: [
         for (final message in messages)
@@ -2379,7 +2450,84 @@ class _MessageList extends StatelessWidget {
       onChanged: onSelectionChanged,
       child: list,
     );
+    return _FloatingDate(
+      messages: messages,
+      messageKeys: messageKeys,
+      child: select,
+    );
   }
+}
+
+/// Keeps the day of the topmost visible message on screen while scrolling.
+class _FloatingDate extends StatefulWidget {
+  const _FloatingDate({
+    required this.messages,
+    required this.messageKeys,
+    required this.child,
+  });
+
+  final List<ChatMessage> messages;
+  final Map<String, GlobalKey> messageKeys;
+  final Widget child;
+
+  @override
+  State<_FloatingDate> createState() => _FloatingDateState();
+}
+
+class _FloatingDateState extends State<_FloatingDate> {
+  DateTime? _date;
+  Timer? _hide;
+
+  bool _onScroll(ScrollUpdateNotification notification) {
+    if (notification.depth != 0) return false;
+    final box = context.findRenderObject()! as RenderBox;
+    final top = box.localToGlobal(Offset.zero).dy;
+    for (final message in widget.messages) {
+      final item = widget.messageKeys[message.id]?.currentContext
+          ?.findRenderObject();
+      if (item is! RenderBox || !item.attached) continue;
+      if (item.localToGlobal(Offset.zero).dy + item.size.height <= top) {
+        continue;
+      }
+      _hide?.cancel();
+      _hide = Timer(const Duration(milliseconds: 1200), () {
+        if (mounted) setState(() => _date = null);
+      });
+      if (_date == null || !DateUtils.isSameDay(_date, message.createdAt)) {
+        setState(() => _date = message.createdAt);
+      }
+      break;
+    }
+    return false;
+  }
+
+  @override
+  void dispose() {
+    _hide?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Stack(
+    fit: StackFit.expand,
+    children: [
+      NotificationListener<ScrollUpdateNotification>(
+        onNotification: _onScroll,
+        child: widget.child,
+      ),
+      if (_date case final date?)
+        Positioned(
+          top: 0,
+          left: 0,
+          right: 0,
+          child: IgnorePointer(
+            child: ExcludeSemantics(
+              child: Center(child: _DateSeparator(date: date)),
+            ),
+          ),
+        ),
+    ],
+  );
 }
 
 class _DateSeparator extends StatelessWidget {
@@ -2423,12 +2571,105 @@ class _DateSeparator extends StatelessWidget {
   };
 }
 
-BorderRadius _bubbleRadius(bool mine) => BorderRadius.only(
-  topLeft: const Radius.circular(AppRadius.bubble),
-  topRight: const Radius.circular(AppRadius.bubble),
-  bottomLeft: Radius.circular(mine ? AppRadius.bubble : AppRadius.bubbleTail),
-  bottomRight: Radius.circular(mine ? AppRadius.bubbleTail : AppRadius.bubble),
-);
+/// Sender avatar next to the last bubble of a group, or an equal-width gap.
+class _SenderGutter extends StatelessWidget {
+  const _SenderGutter({
+    required this.show,
+    required this.avatarId,
+    required this.name,
+  });
+
+  final bool show;
+  final String? avatarId;
+  final String name;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.only(right: 6),
+    child: SizedBox(
+      width: 32,
+      child: !show
+          ? null
+          : ExcludeSemantics(
+              child: ContactAvatar(
+                id: avatarId,
+                radius: 16,
+                fallback: CircleAvatar(
+                  radius: 16,
+                  child: Text(name.isEmpty ? '?' : name.characters.first),
+                ),
+              ),
+            ),
+    ),
+  );
+}
+
+/// Scales the composer's trailing button in when it replaces the other one.
+class _PopIn extends StatelessWidget {
+  const _PopIn({required this.padding, required this.child, super.key});
+
+  final EdgeInsetsGeometry padding;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: padding,
+    child: TweenAnimationBuilder<double>(
+      tween: Tween(begin: 0.6, end: 1),
+      duration: MediaQuery.disableAnimationsOf(context)
+          ? Duration.zero
+          : const Duration(milliseconds: 200),
+      curve: Curves.easeOutBack,
+      child: child,
+      builder: (context, scale, child) =>
+          Transform.scale(scale: scale, child: child),
+    ),
+  );
+}
+
+/// Short fade and rise used when something new appears.
+class _Appear extends StatelessWidget {
+  const _Appear({required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => TweenAnimationBuilder<double>(
+    tween: Tween(begin: 0, end: 1),
+    duration: MediaQuery.disableAnimationsOf(context)
+        ? Duration.zero
+        : const Duration(milliseconds: 200),
+    curve: Curves.easeOutCubic,
+    child: child,
+    builder: (context, t, child) => Opacity(
+      opacity: t,
+      child: Transform.translate(offset: Offset(0, 8 * (1 - t)), child: child),
+    ),
+  );
+}
+
+/// Consecutive messages of one sender, close in time, read as one block.
+bool _sameGroup(ChatMessage a, ChatMessage b) =>
+    a.senderId == b.senderId &&
+    DateUtils.isSameDay(a.createdAt, b.createdAt) &&
+    b.createdAt.difference(a.createdAt).inMinutes < 5;
+
+BorderRadius _bubbleRadius(
+  bool mine, {
+  bool joinTop = false,
+  bool tail = true,
+}) {
+  const full = Radius.circular(AppRadius.bubble);
+  const joined = Radius.circular(6);
+  final top = joinTop ? joined : full;
+  final bottom = tail ? const Radius.circular(AppRadius.bubbleTail) : joined;
+  return BorderRadius.only(
+    topLeft: mine ? full : top,
+    topRight: mine ? top : full,
+    bottomLeft: mine ? full : bottom,
+    bottomRight: mine ? bottom : full,
+  );
+}
 
 class _MessageBubble extends StatelessWidget {
   const _MessageBubble({
@@ -2438,6 +2679,9 @@ class _MessageBubble extends StatelessWidget {
     required this.showReply,
     this.reply,
     this.senderName,
+    this.joinTop = false,
+    this.tail = true,
+    this.gutter,
     this.replyName,
     this.colorBySender = false,
     required this.mine,
@@ -2458,6 +2702,11 @@ class _MessageBubble extends StatelessWidget {
   final ChatMessage? reply;
   final bool showReply;
   final String? senderName;
+  final bool joinTop;
+  final bool tail;
+
+  /// Avatar column beside received group messages.
+  final Widget? gutter;
   final String? replyName;
   final bool colorBySender;
   final bool mine;
@@ -2477,7 +2726,7 @@ class _MessageBubble extends StatelessWidget {
     final l10n = context.l10n;
     final failed = message.delivery == MessageDelivery.failed;
     final sent = message.delivery == MessageDelivery.sent;
-    final radius = _bubbleRadius(mine);
+    final radius = _bubbleRadius(mine, joinTop: joinTop, tail: tail);
     final alignment = mine ? Alignment.centerRight : Alignment.centerLeft;
     final surface = _MessageBubbleSurface(
       key: bubbleKey,
@@ -2486,6 +2735,8 @@ class _MessageBubble extends StatelessWidget {
       reply: reply,
       showReply: showReply,
       senderName: senderName,
+      joinTop: joinTop,
+      tail: tail,
       replyName: replyName,
       colorBySender: colorBySender,
       mine: mine,
@@ -2499,7 +2750,19 @@ class _MessageBubble extends StatelessWidget {
       ignoring: selecting,
       child: Padding(
         padding: EdgeInsets.only(bottom: sent ? 0 : 5),
-        child: selecting ? ExcludeFocus(child: surface) : surface,
+        child: gutter == null
+            ? (selecting ? ExcludeFocus(child: surface) : surface)
+            : Row(
+                textDirection: TextDirection.ltr,
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  gutter!,
+                  Flexible(
+                    child: selecting ? ExcludeFocus(child: surface) : surface,
+                  ),
+                ],
+              ),
       ),
     );
     final indicator = Padding(
@@ -2545,7 +2808,7 @@ class _MessageBubble extends StatelessWidget {
         ),
         // Space between consecutive messages (sent bubbles have no bottom
         // margin of their own, so the menu anchor stays exactly on the bubble).
-        if (sent) const SizedBox(height: 6),
+        if (sent) SizedBox(height: tail ? 8 : 2),
       ],
     );
   }
@@ -2554,6 +2817,8 @@ class _MessageBubble extends StatelessWidget {
 /// The visual bubble itself, shared by the chat list and the send animation so
 /// the flying bubble is a pixel-identical copy of the real message.
 class _MessageBubbleSurface extends StatelessWidget {
+  final bool joinTop;
+  final bool tail;
   const _MessageBubbleSurface({
     super.key,
     required this.message,
@@ -2561,6 +2826,8 @@ class _MessageBubbleSurface extends StatelessWidget {
     required this.reply,
     required this.showReply,
     required this.senderName,
+    this.joinTop = false,
+    this.tail = true,
     required this.replyName,
     required this.colorBySender,
     required this.mine,
@@ -2589,7 +2856,7 @@ class _MessageBubbleSurface extends StatelessWidget {
     final forwardedBy = message.forwardFrom?['name']?.toString();
     final failed = message.delivery == MessageDelivery.failed;
     final bubbleColor = ChatBackdrop.bubbleColor(context, mine: mine);
-    final radius = _bubbleRadius(mine);
+    final radius = _bubbleRadius(mine, joinTop: joinTop, tail: tail);
     final hasText = body != null && body.isNotEmpty;
     final bodyDirection = hasText ? _textDirection(body) : TextDirection.ltr;
     final bodyStyle = TextStyle(
@@ -2622,7 +2889,7 @@ class _MessageBubbleSurface extends StatelessWidget {
           text: message.editedAt != null
               ? '$timeLabel · ${l10n.edited}'
               : timeLabel,
-          style: const TextStyle(fontSize: 11),
+          style: const TextStyle(fontSize: AppTextSize.caption),
         ),
         textDirection: TextDirection.ltr,
         textScaler: scaler,
@@ -2661,7 +2928,7 @@ class _MessageBubbleSurface extends StatelessWidget {
         if (failed)
           Text(
             l10n.messageFailed,
-            style: TextStyle(color: scheme.onErrorContainer, fontSize: 11),
+            style: TextStyle(color: scheme.onErrorContainer, fontSize: AppTextSize.caption),
           )
         else ...[
           Text(
@@ -2671,13 +2938,13 @@ class _MessageBubbleSurface extends StatelessWidget {
                 context,
               ),
             ),
-            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 11),
+            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: AppTextSize.caption),
           ),
           if (message.editedAt != null) ...[
             const SizedBox(width: 4),
             Text(
               '· ${l10n.edited}',
-              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 11),
+              style: TextStyle(color: scheme.onSurfaceVariant, fontSize: AppTextSize.caption),
             ),
           ],
           if (mine) ...[
@@ -2707,6 +2974,20 @@ class _MessageBubbleSurface extends StatelessWidget {
       ],
     );
 
+    // Photos and videos without a caption carry the time on the picture.
+    final mediaOnly =
+        !failed &&
+        !hasText &&
+        message.poll == null &&
+        message.reactions.isEmpty &&
+        message.attachmentIds.isNotEmpty &&
+        const {'image', 'photo', 'video'}.contains(message.type);
+    final fullBleed =
+        mediaOnly &&
+        senderName == null &&
+        !showReply &&
+        message.forwardFrom == null;
+
     Widget reactionRow({TextDirection? textDirection}) => Wrap(
       textDirection: textDirection,
       spacing: 5,
@@ -2725,12 +3006,15 @@ class _MessageBubbleSurface extends StatelessWidget {
     final column = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        // Only reserves the space; the visible name is laid over it below so
+        // it can start from the left in both app directions.
         if (senderName != null)
-          _SenderName(
-            senderName!,
-            color: colorBySender
-                ? _senderColor(scheme, message.senderId)
-                : scheme.primary,
+          Visibility(
+            visible: false,
+            maintainSize: true,
+            maintainAnimation: true,
+            maintainState: true,
+            child: _SenderName(senderName!, color: scheme.primary),
           ),
         if (showReply)
           _ReplyQuote(
@@ -2812,7 +3096,7 @@ class _MessageBubbleSurface extends StatelessWidget {
             child: reactionRow(),
           ),
         ],
-        if (!inlineTime) ...[
+        if (!inlineTime && !mediaOnly) ...[
           const SizedBox(height: 3),
           ExcludeSemantics(child: Opacity(opacity: 0, child: meta())),
         ],
@@ -2821,6 +3105,21 @@ class _MessageBubbleSurface extends StatelessWidget {
     final stacked = Stack(
       children: [
         column,
+        if (senderName != null)
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: _SenderName(
+                senderName!,
+                color: colorBySender
+                    ? _senderColor(scheme, message.senderId)
+                    : scheme.primary,
+              ),
+            ),
+          ),
         if (!mine && message.reactions.isNotEmpty)
           Positioned(
             left: 0,
@@ -2844,7 +3143,34 @@ class _MessageBubbleSurface extends StatelessWidget {
             ),
           ),
         // Always the end side of the app, regardless of the message language.
-        PositionedDirectional(bottom: 0, end: 0, child: meta()),
+        if (!mediaOnly)
+          PositionedDirectional(bottom: 0, end: 0, child: meta())
+        else
+          PositionedDirectional(
+            bottom: 6,
+            end: 6,
+            child: IgnorePointer(
+              child: DecoratedBox(
+                decoration: BoxDecoration(
+                  color: Colors.black54,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 6,
+                    vertical: 2,
+                  ),
+                  child: ColorFiltered(
+                    colorFilter: const ColorFilter.mode(
+                      Colors.white,
+                      BlendMode.srcIn,
+                    ),
+                    child: meta(),
+                  ),
+                ),
+              ),
+            ),
+          ),
       ],
     );
 
@@ -2852,7 +3178,9 @@ class _MessageBubbleSurface extends StatelessWidget {
       constraints: BoxConstraints(
         maxWidth: MediaQuery.sizeOf(context).width.clamp(280, 760) * 0.72,
       ),
-      padding: const EdgeInsets.fromLTRB(11, 7, 10, 6),
+      padding: fullBleed
+          ? const EdgeInsets.all(3)
+          : const EdgeInsets.fromLTRB(11, 7, 10, 6),
       decoration: BoxDecoration(
         color: failed ? scheme.errorContainer : bubbleColor,
         borderRadius: radius,
@@ -3104,7 +3432,7 @@ class _SenderName extends StatelessWidget {
           overflow: TextOverflow.ellipsis,
           style: TextStyle(
             color: color,
-            fontSize: 13.5,
+            fontSize: AppTextSize.small,
             fontWeight: FontWeight.w600,
             height: 1.25,
           ),
@@ -3166,7 +3494,7 @@ class _ReplyQuote extends StatelessWidget {
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
                                 color: nameColor,
-                                fontSize: 13,
+                                fontSize: AppTextSize.small,
                                 fontWeight: FontWeight.w600,
                                 height: 1.25,
                               ),
@@ -3178,7 +3506,7 @@ class _ReplyQuote extends StatelessWidget {
                           overflow: TextOverflow.ellipsis,
                           style: TextStyle(
                             color: scheme.onSurface.withValues(alpha: 0.82),
-                            fontSize: 13,
+                            fontSize: AppTextSize.small,
                             height: 1.3,
                           ),
                         ),
@@ -3665,7 +3993,8 @@ class _ComposerState extends State<_Composer> {
                         (widget.editing &&
                             (widget.contextMessage?.attachmentIds.isNotEmpty ??
                                 false))
-                    ? Padding(
+                    ? _PopIn(
+                        key: const ValueKey('send'),
                         padding: const EdgeInsetsDirectional.only(start: 8),
                         child: _SendButton(
                           key: widget.sendButtonKey,
@@ -3676,7 +4005,8 @@ class _ComposerState extends State<_Composer> {
                       )
                     : widget.editing
                     ? const SizedBox.shrink()
-                    : Padding(
+                    : _PopIn(
+                        key: const ValueKey('mic'),
                         padding: const EdgeInsetsDirectional.only(start: 8),
                         child: VoiceButton(
                           recorder: _recorder,
@@ -3810,14 +4140,27 @@ TextDirection _textDirection(String value) =>
 
 /// Round "scroll to latest" button shown once the list is scrolled away from
 /// the newest message.
-class _ScrollToBottomButton extends StatelessWidget {
+class _ScrollToBottomButton extends StatefulWidget {
   const _ScrollToBottomButton({
+    super.key,
+    required this.incoming,
     required this.controller,
     required this.onPressed,
   });
 
   final ScrollController controller;
   final VoidCallback onPressed;
+
+  /// Sequence numbers of the messages received in this conversation.
+  final List<int> incoming;
+
+  @override
+  State<_ScrollToBottomButton> createState() => _ScrollToBottomButtonState();
+}
+
+class _ScrollToBottomButtonState extends State<_ScrollToBottomButton> {
+  /// Newest message that was on screen before the user scrolled away.
+  int? _seen;
 
   static const _showAfter = 240.0;
 
@@ -3832,12 +4175,16 @@ class _ScrollToBottomButton extends StatelessWidget {
         ? Duration.zero
         : const Duration(milliseconds: 160);
     return ListenableBuilder(
-      listenable: controller,
+      listenable: widget.controller,
       builder: (context, _) {
+        final controller = widget.controller;
         final visible =
             controller.hasClients &&
             controller.position.hasContentDimensions &&
             controller.position.extentAfter > _showAfter;
+        final latest = widget.incoming.fold(0, (a, b) => a > b ? a : b);
+        if (!visible || _seen == null) _seen = latest;
+        final unread = widget.incoming.where((n) => n > _seen!).length;
         return IgnorePointer(
           ignoring: !visible,
           child: AnimatedOpacity(
@@ -3853,14 +4200,21 @@ class _ScrollToBottomButton extends StatelessWidget {
                 excludeSemantics: true,
                 child: Tooltip(
                   message: label,
-                  child: Material(
+                  child: Badge(
+                    isLabelVisible: unread > 0,
+                    label: Text(
+                      MaterialLocalizations.of(context).formatDecimal(unread),
+                    ),
+                    backgroundColor: scheme.primary,
+                    textColor: scheme.onPrimary,
+                    child: Material(
                     color: scheme.surfaceContainerHigh,
                     elevation: 4,
                     shadowColor: Colors.black54,
                     shape: const CircleBorder(),
                     clipBehavior: Clip.antiAlias,
                     child: InkWell(
-                      onTap: onPressed,
+                      onTap: widget.onPressed,
                       child: SizedBox(
                         width: 44,
                         height: 44,
@@ -3870,6 +4224,7 @@ class _ScrollToBottomButton extends StatelessWidget {
                           color: scheme.onSurface,
                         ),
                       ),
+                    ),
                     ),
                   ),
                 ),

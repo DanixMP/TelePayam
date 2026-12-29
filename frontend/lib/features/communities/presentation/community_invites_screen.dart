@@ -1,3 +1,4 @@
+import 'package:university_messenger/core/widgets/list_skeleton.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -196,7 +197,7 @@ class _CommunityInvitesScreenState
   Widget _buildBody() {
     final l10n = context.l10n;
     if (_loading && _invites == null) {
-      return const Center(child: shadcn.CircularProgressIndicator());
+      return const ListSkeleton();
     }
     if (_error != null && _invites == null) {
       return CommunityStateMessage(

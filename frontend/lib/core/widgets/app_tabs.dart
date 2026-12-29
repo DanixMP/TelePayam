@@ -160,7 +160,7 @@ class _TabItem extends StatelessWidget {
       selected: selected,
       child: SizedBox(
         width: width,
-        height: 58,
+        height: 44,
         child: InkWell(
           onTap: onTap,
           borderRadius: BorderRadius.zero,

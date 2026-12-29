@@ -303,7 +303,7 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
       ChatCategory? category,
     }) {
       return conversations.when(
-        loading: () => const Center(child: shadcn.CircularProgressIndicator()),
+        loading: () => const _ListSkeleton(),
         error: (_, _) =>
             _ListNotice(icon: Icons.cloud_off_rounded, title: l10n.syncError),
         data: (items) {
@@ -369,7 +369,7 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
                     );
                   }
                   final item = visible[index - headerCount];
-                  return DragSelectItem(
+                  final tile = DragSelectItem(
                     id: item.id,
                     child: _ConversationTile(
                       conversation: item,
@@ -385,6 +385,7 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
                           _showContextMenu(item, position),
                     ),
                   );
+                  return tile;
                 },
               ),
             ),
@@ -473,7 +474,7 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: Theme.of(context).textTheme.titleLarge
-                              ?.copyWith(fontWeight: FontWeight.w800),
+                              ?.copyWith(fontWeight: FontWeight.w600),
                         ),
                       ),
                     )
@@ -567,7 +568,7 @@ class _ChatListPaneState extends ConsumerState<ChatListPane> {
             if (searchOnly || archivedOnly)
               const shadcn.Divider()
             else
-              _ChatCategoryBar(labels: l10n),
+              _ChatCategoryBar(labels: l10n, chats: allChats),
             if (!searchOnly &&
                 !archivedOnly &&
                 widget.selectedConversationId == null)
@@ -622,7 +623,7 @@ class _InboxTitle extends StatelessWidget {
       overflow: TextOverflow.ellipsis,
       style: Theme.of(
         context,
-      ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w800),
+      ).textTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w600),
     );
     if (status == _InboxSyncStatus.ready) return text;
     return Row(
@@ -640,7 +641,15 @@ class _InboxTitle extends StatelessWidget {
 }
 
 class _ChatCategoryBar extends StatelessWidget {
-  const _ChatCategoryBar({required this.labels});
+  const _ChatCategoryBar({required this.labels, required this.chats});
+
+  final List<ChatConversation> chats;
+
+  /// Unarchived chats of [category] that have unread messages.
+  int _unread(ChatCategory category) => chats
+      .where((chat) => !chat.isArchived && chat.unreadCount > 0)
+      .where(category == ChatCategory.all ? (_) => true : category.matches)
+      .length;
 
   final AppLocalizations labels;
 
@@ -648,12 +657,18 @@ class _ChatCategoryBar extends StatelessWidget {
   Widget build(BuildContext context) => AppSwipeTabs(
     tabs: [
       for (final category in ChatCategory.values)
-        Column(
+        Row(
           mainAxisSize: MainAxisSize.min,
-          spacing: 2,
+          spacing: 6,
           children: [
-            AppIcon(category.icon, size: AppIconSize.md),
-            Text(category.label(labels), maxLines: 1),
+            Flexible(
+              child: Text(
+                category.label(labels),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            if (_unread(category) > 0) _CountBadge(count: _unread(category)),
           ],
         ),
     ],
@@ -714,7 +729,7 @@ class _SelectionBar extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                      fontWeight: FontWeight.w800,
+                      fontWeight: FontWeight.w600,
                     ),
                   ),
                 ),
@@ -846,6 +861,29 @@ class _ConversationTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final scheme = Theme.of(context).colorScheme;
+    final name = chatTitle(l10n, conversation).trim();
+    final color = _avatarColor(conversation.id, scheme);
+    final fallback = Container(
+      width: 54,
+      height: 54,
+      alignment: Alignment.center,
+      decoration: BoxDecoration(
+        shape: BoxShape.circle,
+        gradient: LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [Color.lerp(color, Colors.white, 0.25)!, color],
+        ),
+      ),
+      child: Text(
+        name.isEmpty ? '?' : name.characters.first.toUpperCase(),
+        style: TextStyle(
+          color: color.computeLuminance() > 0.4 ? Colors.black : Colors.white,
+          fontSize: 20,
+          fontWeight: FontWeight.w600,
+        ),
+      ),
+    );
     final Widget avatar =
         conversation.type == ConversationType.dm && conversation.peerId != null
         ? PresenceAvatar(
@@ -853,32 +891,12 @@ class _ConversationTile extends StatelessWidget {
             id: conversation.avatarId,
             isOnline: conversation.peerIsOnline,
             radius: 27,
-            fallback: CircleAvatar(
-              radius: 27,
-              backgroundColor: _avatarColor(conversation.id, scheme),
-              child: const AppIcon(
-                Icons.person_rounded,
-                size: AppIconSize.lg,
-                color: Colors.white,
-              ),
-            ),
+            fallback: fallback,
           )
         : ContactAvatar(
             id: conversation.avatarId,
             radius: 27,
-            fallback: CircleAvatar(
-              radius: 27,
-              backgroundColor: _avatarColor(conversation.id, scheme),
-              child: AppIcon(
-                switch (conversation.type) {
-                  ConversationType.channel => Icons.campaign_rounded,
-                  ConversationType.group => Icons.group_rounded,
-                  ConversationType.dm => Icons.person_rounded,
-                },
-                size: AppIconSize.lg,
-                color: Colors.white,
-              ),
-            ),
+            fallback: fallback,
           );
 
     // The finger gesture lives in DragSelect; this keeps the accessible action.
@@ -938,7 +956,7 @@ class _ConversationTile extends StatelessWidget {
                   const SizedBox(width: 4),
                   AppIcon(
                     Icons.verified_rounded,
-                    size: AppIconSize.sm,
+                    size: AppIconSize.xs,
                     color: scheme.primary,
                   ),
                 ],
@@ -946,7 +964,7 @@ class _ConversationTile extends StatelessWidget {
                   const SizedBox(width: 4),
                   AppIcon(
                     Icons.archive_outlined,
-                    size: AppIconSize.sm,
+                    size: AppIconSize.xs,
                     color: scheme.outline,
                   ),
                 ],
@@ -955,29 +973,112 @@ class _ConversationTile extends StatelessWidget {
             subtitle: ChatActivityText(
               conversationId: conversation.id,
               isGroup: conversation.type != ConversationType.dm,
-              idle: Text(
-                chatPreview(l10n, conversation) ??
-                    chatTypeLabel(l10n, conversation.type),
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
+              idle: Consumer(
+                builder: (context, ref, _) {
+                  final myId = ref
+                      .watch(authControllerProvider)
+                      .state
+                      .account
+                      ?.id;
+                  final preview = chatPreview(l10n, conversation);
+                  final senderId = conversation.lastMessageSenderId;
+                  final mine = senderId != null && senderId == myId;
+                  final name = conversation.lastMessageSenderName;
+                  final showName =
+                      preview != null &&
+                      !mine &&
+                      name != null &&
+                      conversation.type == ConversationType.group;
+                  return Row(
+                    spacing: 4,
+                    children: [
+                      Expanded(
+                        child: Text.rich(
+                          TextSpan(
+                            children: [
+                              if (showName)
+                                TextSpan(
+                                  text: '$name: ',
+                                  style: TextStyle(color: scheme.primary),
+                                ),
+                              TextSpan(
+                                text:
+                                    preview ??
+                                    chatTypeLabel(l10n, conversation.type),
+                              ),
+                            ],
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                    ],
+                  );
+                },
               ),
             ),
             trailing: SizedBox(
-              width: 64,
+              width: 80,
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   if (conversation.lastMessageAt != null)
-                    Text(
-                      _relativeTime(context, conversation.lastMessageAt!),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                        color: conversation.unreadCount > 0
-                            ? scheme.primary
-                            : scheme.onSurfaceVariant,
-                      ),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      spacing: 3,
+                      children: [
+                        Consumer(
+                          builder: (context, ref, _) {
+                            final myId = ref
+                                .watch(authControllerProvider)
+                                .state
+                                .account
+                                ?.id;
+                            final senderId = conversation.lastMessageSenderId;
+                            if (senderId == null ||
+                                senderId != myId ||
+                                conversation.type != ConversationType.dm ||
+                                conversation.isSavedMessages) {
+                              return const SizedBox.shrink();
+                            }
+                            final sequence = conversation.lastMessageSequence;
+                            // Read receipts are kept by the repository, not in
+                            // the stored conversation row.
+                            final peerRead =
+                                ref
+                                    .watch(
+                                      peerReadSequenceProvider(conversation.id),
+                                    )
+                                    .valueOrNull ??
+                                0;
+                            return AppIcon(
+                              sequence == null
+                                  ? Icons.schedule_rounded
+                                  : peerRead >= sequence ||
+                                        conversation.peerLastReadSequence >=
+                                            sequence
+                                  ? Icons.done_all_rounded
+                                  : Icons.done_rounded,
+                              size: AppIconSize.xs,
+                              color: scheme.primary,
+                            );
+                          },
+                        ),
+                        Flexible(
+                          child: Text(
+                            _relativeTime(context, conversation.lastMessageAt!),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context).textTheme.labelSmall
+                                ?.copyWith(
+                                  color: conversation.unreadCount > 0
+                                      ? scheme.primary
+                                      : scheme.onSurfaceVariant,
+                                ),
+                          ),
+                        ),
+                      ],
                     ),
                   const SizedBox(height: 6),
                   Row(
@@ -989,7 +1090,7 @@ class _ConversationTile extends StatelessWidget {
                           label: l10n.chatPinned,
                           child: AppIcon(
                             Icons.push_pin,
-                            size: AppIconSize.sm,
+                            size: AppIconSize.xs,
                             color: scheme.onSurfaceVariant,
                           ),
                         ),
@@ -1016,20 +1117,26 @@ class _CountBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // A fixed height keeps one digit a circle; longer counts become a pill.
     return Container(
-      constraints: const BoxConstraints(minWidth: 22, minHeight: 22),
-      padding: const EdgeInsets.symmetric(horizontal: 6),
-      alignment: Alignment.center,
+      height: 20,
+      constraints: const BoxConstraints(minWidth: 20),
+      padding: const EdgeInsets.symmetric(horizontal: 5),
       decoration: BoxDecoration(
         color: scheme.primary,
-        borderRadius: BorderRadius.circular(AppRadius.control),
+        borderRadius: BorderRadius.circular(10),
       ),
-      child: Text(
-        MaterialLocalizations.of(context).formatDecimal(count),
-        style: TextStyle(
-          color: scheme.onPrimary,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
+      child: Center(
+        widthFactor: 1,
+        child: Text(
+          MaterialLocalizations.of(context).formatDecimal(count),
+          maxLines: 1,
+          style: TextStyle(
+            color: scheme.onPrimary,
+            fontSize: AppTextSize.caption,
+            height: 1,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
     );
@@ -1085,6 +1192,47 @@ class _ArchivedRow extends StatelessWidget {
   }
 }
 
+/// Placeholder rows shaped like conversations while the inbox loads.
+class _ListSkeleton extends StatelessWidget {
+  const _ListSkeleton();
+
+  @override
+  Widget build(BuildContext context) {
+    final color = Theme.of(context).colorScheme.surfaceContainerHighest;
+    Widget bar(double width) => Container(
+      width: width,
+      height: 12,
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(6),
+      ),
+    );
+    return ExcludeSemantics(
+      child: ListView.builder(
+        physics: const NeverScrollableScrollPhysics(),
+        itemCount: 8,
+        itemBuilder: (context, index) => Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: AppSpacing.md,
+          ),
+          child: Row(
+            spacing: AppSpacing.md,
+            children: [
+              CircleAvatar(radius: 27, backgroundColor: color),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                spacing: 10,
+                children: [bar(120), bar(index.isEven ? 200 : 160)],
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _ListNotice extends StatelessWidget {
   const _ListNotice({required this.icon, required this.title, this.body});
 
@@ -1100,10 +1248,16 @@ class _ListNotice extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AppIcon(
-              icon,
-              size: AppIconSize.display,
-              color: Theme.of(context).colorScheme.primary,
+            CircleAvatar(
+              radius: 48,
+              backgroundColor: Theme.of(
+                context,
+              ).colorScheme.primary.withValues(alpha: 0.12),
+              child: AppIcon(
+                icon,
+                size: AppIconSize.display,
+                color: Theme.of(context).colorScheme.primary,
+              ),
             ),
             const SizedBox(height: 16),
             Text(title, textAlign: TextAlign.center),

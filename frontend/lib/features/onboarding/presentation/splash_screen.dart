@@ -34,7 +34,7 @@ class SplashScreen extends ConsumerWidget {
                       Text(
                         l10n.updating,
                         style: theme.textTheme.headlineSmall?.copyWith(
-                          fontWeight: FontWeight.w800,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ],

@@ -319,12 +319,20 @@ class _TileState extends ConsumerState<_Tile> {
           title: resource.originalName ?? '',
           resource: resource,
           imageBytes: bytes,
+          heroTag: this,
         ),
         child: Stack(
           fit: StackFit.expand,
           children: [
             if (bytes != null)
-              Image.memory(bytes, fit: BoxFit.cover, gaplessPlayback: true)
+              Hero(
+                tag: this,
+                child: Image.memory(
+                  bytes,
+                  fit: BoxFit.cover,
+                  gaplessPlayback: true,
+                ),
+              )
             else
               const ColoredBox(color: Colors.black87),
             if (player != null)
@@ -358,7 +366,7 @@ class _TileState extends ConsumerState<_Tile> {
                       '${length.inMinutes}:'
                       '${(length.inSeconds % 60).toString().padLeft(2, '0')}',
                       textDirection: TextDirection.ltr,
-                      style: const TextStyle(color: Colors.white, fontSize: 11),
+                      style: const TextStyle(color: Colors.white, fontSize: AppTextSize.caption),
                     ),
                   ),
                 ),

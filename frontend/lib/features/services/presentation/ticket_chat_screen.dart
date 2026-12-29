@@ -1,3 +1,4 @@
+import 'package:university_messenger/core/widgets/list_skeleton.dart';
 import 'dart:math' as math;
 
 import 'package:file_selector/file_selector.dart';
@@ -125,7 +126,7 @@ class _TicketChatScreenState extends ConsumerState<TicketChatScreen> {
               child: ChatBackdrop(
                 child: messages.when(
                   loading: () =>
-                      const Center(child: shadcn.CircularProgressIndicator()),
+                      const ListSkeleton(),
                   error: (error, _) => ServiceErrorState(
                     title: l10n.serviceLoadMessagesError,
                     error: error,
