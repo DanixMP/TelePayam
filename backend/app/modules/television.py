@@ -157,3 +157,35 @@ async def segment(video_id: UUID, quality: str, filename: str, db: Db, ticket: s
     if not file.is_file():
         raise HTTPException(404)
     return FileResponse(file, media_type="video/mp2t", headers=headers)
+
+
+@router.get("/vod/{video_id}/{name}.m3u8")
+async def vod_playlist(video_id: UUID, name: str, db: Db, ticket: str):
+    await authorize(db, ticket)
+    if await db.get(TvVideo, video_id) is None:
+        raise HTTPException(404)
+    if name not in {"master", "360p", "480p", "720p"}:
+        raise HTTPException(404)
+    root = media / str(video_id)
+    file = root / "master.m3u8" if name == "master" else root / name / "index.m3u8"
+    if not file.is_file():
+        raise HTTPException(404)
+    import asyncio
+
+    body = await asyncio.to_thread(file.read_text)
+    lines = []
+    for line in body.splitlines():
+        if line and not line.startswith("#"):
+            if name == "master":
+                quality = line.replace("\\", "/").split("/")[0]
+                if quality not in {"360p", "480p", "720p"}:
+                    raise HTTPException(502)
+                line = f"{quality}.m3u8?ticket={ticket}"
+            else:
+                if not re.fullmatch(r"seg_\d{5,}\.ts", line):
+                    raise HTTPException(502)
+                line = f"../../media/{video_id}/{name}/{line}?ticket={ticket}"
+        lines.append(line)
+    return Response(
+        "\n".join(lines) + "\n", media_type="application/vnd.apple.mpegurl", headers=headers
+    )

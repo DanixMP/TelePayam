@@ -10,6 +10,7 @@ import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/core/widgets/swm_icon.dart';
 import 'package:university_messenger/features/calls/calls_feature.dart';
+import 'package:university_messenger/features/television/tv_library.dart';
 import 'package:university_messenger/features/television/tv_player.dart';
 import 'package:university_messenger/features/television/tv_programming.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
@@ -33,6 +34,8 @@ class _TelevisionScreenState extends ConsumerState<TelevisionScreen> {
   bool _guideFailed = false;
   int _request = 0;
   int _guideRequest = 0;
+  String? _videoId;
+  String? _videoTitle;
   Timer? _renewal;
   Timer? _refresh;
 
@@ -93,7 +96,12 @@ class _TelevisionScreenState extends ConsumerState<TelevisionScreen> {
     try {
       final response = await ref.read(apiClientProvider).post('/tv/playback');
       if (!mounted || request != _request) return;
-      final path = response.data!['path'] as String;
+      var path = response.data!['path'] as String;
+      if (_videoId != null)
+        path = path.replaceFirst(
+          '/tv/master.m3u8',
+          '/tv/vod/$_videoId/master.m3u8',
+        );
       setState(() {
         _stream = Uri.parse('${AppConfig.apiBaseUrl}$path');
         _loading = false;
@@ -179,7 +187,7 @@ class _TelevisionScreenState extends ConsumerState<TelevisionScreen> {
                               AspectRatio(aspectRatio: 16 / 9, child: player),
                               const SizedBox(height: AppSpacing.lg),
                               Text(
-                                l10n.tvChannel,
+                                _videoTitle ?? l10n.tvChannel,
                                 style: Theme.of(context).textTheme.titleMedium,
                               ),
                               const SizedBox(height: AppSpacing.md),
@@ -216,6 +224,23 @@ class _TelevisionScreenState extends ConsumerState<TelevisionScreen> {
                                 ),
                               if (guide?.current != null)
                                 TvOnAir(programming: guide!),
+                              const SizedBox(height: AppSpacing.xl),
+                              TvLibrary(
+                                onVideo: (id, title) {
+                                  _videoId = id;
+                                  _videoTitle = title;
+                                  _play();
+                                },
+                              ),
+                              if (_videoId != null)
+                                TextButton(
+                                  onPressed: () {
+                                    _videoId = null;
+                                    _videoTitle = null;
+                                    _play();
+                                  },
+                                  child: Text(l10n.tvChannel),
+                                ),
                             ],
                           );
                           if (guide == null || guide.upcoming.isEmpty) {
