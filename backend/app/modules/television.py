@@ -1,11 +1,12 @@
-"""Opt-in local HLS playback experiment for one prerecorded channel."""
+"""Authenticated HLS gateway for the local university channel."""
 
 import os
-import time
+import re
 from datetime import timedelta
 from pathlib import Path
 from uuid import UUID
 
+import httpx
 import jwt
 from fastapi import APIRouter, HTTPException, Response
 from fastapi.responses import FileResponse
@@ -16,13 +17,15 @@ from app.core.security import decode_access_token, utcnow
 from app.db.models import User
 
 router = APIRouter(prefix="/tv", tags=["television"])
-sample = Path(__file__).resolve().parents[2] / "var" / "tv-sample"
+default_data = Path(__file__).resolve().parents[2] / "var" / "tv-engine"
+media = Path(os.getenv("TV_DATA_DIR", default_data)) / "media"
 headers = {"Cache-Control": "private, no-store"}
-segment_count = 15
+playlists = {"master.m3u8", "360p.m3u8", "480p.m3u8", "720p.m3u8"}
+segment_path = re.compile(r"/media/([a-f0-9-]{36})/(360p|480p|720p)/(seg_\d{5,}\.ts)")
 
 
 def require_sample():
-    if os.getenv("TV_SAMPLE") != "1" or not (sample / "sample.m3u8").is_file():
+    if os.getenv("TV_SAMPLE") != "1":
         raise HTTPException(404)
 
 
@@ -41,7 +44,7 @@ async def playback(user: ActiveUser, response: Response):
         algorithm="HS256",
     )
     response.headers.update(headers)
-    return {"path": f"/tv/sample.m3u8?ticket={ticket}"}
+    return {"path": f"/tv/master.m3u8?ticket={ticket}"}
 
 
 async def authorize(db: Db, ticket: str):
@@ -59,32 +62,44 @@ async def authorize(db: Db, ticket: str):
     await get_active_user(user)
 
 
-@router.get("/sample.m3u8")
-async def playlist(db: Db, ticket: str):
+async def engine_playlist(name: str) -> str:
+    port = int(os.getenv("TV_PORT", "8090"))
+    try:
+        async with httpx.AsyncClient(timeout=3, trust_env=False) as client:
+            response = await client.get(f"http://127.0.0.1:{port}/{name}")
+            response.raise_for_status()
+    except httpx.HTTPError as exc:
+        raise HTTPException(503, "TV channel unavailable") from exc
+    return response.text
+
+
+@router.get("/{name}.m3u8")
+async def playlist(name: str, db: Db, ticket: str):
     await authorize(db, ticket)
-    # The sample is exactly 15 aligned four-second segments. The wall clock
-    # determines the same sliding window for every viewer, including after restart.
-    first = int(time.time()) // 4 - 5
-    lines = [
-        "#EXTM3U",
-        "#EXT-X-VERSION:3",
-        "#EXT-X-TARGETDURATION:4",
-        f"#EXT-X-MEDIA-SEQUENCE:{first}",
-        f"#EXT-X-DISCONTINUITY-SEQUENCE:{first // segment_count}",
-    ]
-    for sequence in range(first, first + 6):
-        index = sequence % segment_count
-        if index == 0 and sequence != first:
-            lines.append("#EXT-X-DISCONTINUITY")
-        lines.extend(["#EXTINF:4.000,", f"{index}.ts?ticket={ticket}"])
+    filename = f"{name}.m3u8"
+    if filename not in playlists:
+        raise HTTPException(404)
+    lines = []
+    for line in (await engine_playlist(filename)).splitlines():
+        if line and not line.startswith("#"):
+            if line in playlists:
+                line = f"{line}?ticket={ticket}"
+            elif segment_path.fullmatch(line):
+                line = f"{line.lstrip('/')}?ticket={ticket}"
+            else:
+                raise HTTPException(502, "Unexpected TV playlist entry")
+        lines.append(line)
     return Response(
         "\n".join(lines) + "\n", media_type="application/vnd.apple.mpegurl", headers=headers
     )
 
 
-@router.get("/{index}.ts")
-async def segment(index: int, db: Db, ticket: str):
+@router.get("/media/{video_id}/{quality}/{filename}")
+async def segment(video_id: UUID, quality: str, filename: str, db: Db, ticket: str):
     await authorize(db, ticket)
-    if not 0 <= index < segment_count:
+    if not segment_path.fullmatch(f"/media/{video_id}/{quality}/{filename}"):
         raise HTTPException(404)
-    return FileResponse(sample / f"{index}.ts", media_type="video/mp2t", headers=headers)
+    file = media / str(video_id) / quality / filename
+    if not file.is_file():
+        raise HTTPException(404)
+    return FileResponse(file, media_type="video/mp2t", headers=headers)

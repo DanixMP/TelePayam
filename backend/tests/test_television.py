@@ -9,9 +9,20 @@ from app.modules import television
 
 async def test_playback_requires_active_account(client, db, monkeypatch, tmp_path):
     monkeypatch.setenv("TV_SAMPLE", "1")
-    monkeypatch.setattr(television, "sample", tmp_path)
-    monkeypatch.setattr(television.time, "time", lambda: 1_800_000_004)
-    (tmp_path / "sample.m3u8").touch()
+    monkeypatch.setattr(television, "media", tmp_path)
+    video_id = "aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa"
+    segment = f"media/{video_id}/360p/seg_00000.ts"
+
+    async def engine(name):
+        if name == "master.m3u8":
+            return "#EXTM3U\n360p.m3u8\n"
+        assert name == "360p.m3u8"
+        return f"#EXTM3U\n#EXT-X-DISCONTINUITY\n/{segment}\n"
+
+    monkeypatch.setattr(television, "engine_playlist", engine)
+    file = tmp_path / video_id / "360p" / "seg_00000.ts"
+    file.parent.mkdir(parents=True)
+    file.write_bytes(b"sample")
     user = User(
         phone="+989123456789",
         role=UserRole.PROFESSOR.value,
@@ -29,12 +40,13 @@ async def test_playback_requires_active_account(client, db, monkeypatch, tmp_pat
     response = await client.post(endpoint, headers=headers)
     assert response.status_code == 200
     path = "/api/v1" + response.json()["path"]
-    playlist = await client.get(path)
+    master = await client.get(path)
+    assert master.status_code == 200
+    variant = urljoin(path, master.text.splitlines()[-1])
+    playlist = await client.get(variant)
     assert playlist.status_code == 200
     assert "#EXT-X-DISCONTINUITY\n" in playlist.text
-    segment = next(line for line in playlist.text.splitlines() if not line.startswith("#"))
-    (tmp_path / segment.split("?")[0]).write_bytes(b"sample")
-    url = urljoin(path, segment)
+    url = urljoin(variant, playlist.text.splitlines()[-1])
     assert (await client.get(url)).content == b"sample"
     assert (await client.get(url.split("?")[0] + "?ticket=" + token)).status_code == 401
     user.status = AccountStatus.SUSPENDED.value
