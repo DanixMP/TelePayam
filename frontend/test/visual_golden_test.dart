@@ -170,7 +170,10 @@ Future<({AppDatabase database, LocalFirstChatRepository chats})> _pumpActiveApp(
     );
   });
   final settings = SettingsController(
-    store: MemoryAppSettingsStore({SettingsController.localeKey: 'en'}),
+    store: MemoryAppSettingsStore({
+      SettingsController.localeKey: 'en',
+      SettingsController.fontKey: 'Vazirmatn',
+    }),
   );
   await tester.pumpWidget(
     ProviderScope(

@@ -22,6 +22,22 @@ import 'package:university_messenger/features/settings/appearance_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
 void main() {
+  testWidgets('Peyda is the default and saved fonts take precedence', (
+    tester,
+  ) async {
+    final store = MemoryAppSettingsStore();
+    await _openApp(tester, store);
+    final welcome = tester.element(find.text('ادامه'));
+    expect(Theme.of(welcome).textTheme.bodyMedium?.fontFamily, 'Peyda');
+    expect(shadcn.Theme.of(welcome).typography.sans.fontFamily, 'Peyda');
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    await store.write(SettingsController.fontKey, 'Vazirmatn');
+    await _openApp(tester, store);
+    final restored = tester.element(find.text('ادامه'));
+    expect(Theme.of(restored).textTheme.bodyMedium?.fontFamily, 'Vazirmatn');
+  });
+
   testWidgets('carousel browses without applying until a card is selected', (
     tester,
   ) async {
@@ -190,6 +206,8 @@ void main() {
         (widget) => widget is CustomPaint && widget.painter != null,
       ),
     );
+    expect(Theme.of(appearance).textTheme.bodyMedium?.fontFamily, 'Peyda');
+    await select(l10n.fontVazirmatn);
     expect(Theme.of(appearance).textTheme.bodyMedium?.fontFamily, 'Vazirmatn');
     await select(l10n.fontPeyda);
     expect(Theme.of(appearance).textTheme.bodyMedium?.fontFamily, 'Peyda');
