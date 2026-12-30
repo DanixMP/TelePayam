@@ -94,6 +94,8 @@ void main() {
     expect(find.textContaining('Master’s'), findsOneWidget);
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Language'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Persian'));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(AppBackButton));

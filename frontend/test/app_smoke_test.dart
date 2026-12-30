@@ -174,8 +174,8 @@ void main() {
     expect(find.text('Continue'), findsOneWidget);
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Persian'));
-    await tester.pumpAndSettle();
+    await _tapText(tester, 'Language');
+    await _tapText(tester, 'Persian');
     await tester.tap(find.text('ظاهر'));
     await tester.pumpAndSettle();
     final screen = find.byType(AppearanceScreen);
