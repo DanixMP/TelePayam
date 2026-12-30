@@ -32,6 +32,10 @@ void main() {
             ..addFont(rootBundle.load('assets/fonts/Vazirmatn-Regular.ttf'))
             ..addFont(rootBundle.load('assets/fonts/Vazirmatn-Bold.ttf')))
           .load(),
+      (FontLoader('Peyda')
+            ..addFont(rootBundle.load('assets/fonts/Peyda-Regular.ttf'))
+            ..addFont(rootBundle.load('assets/fonts/Peyda-Bold.ttf')))
+          .load(),
       (FontLoader(
         'MaterialIcons',
       )..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'))).load(),
@@ -79,18 +83,12 @@ void main() {
     );
     expect(tabs.index, ChatCategory.all.index);
     expect(tester.widget<AppActionRow>(group).selected, isTrue);
-    final toolbar = find.widgetWithText(
-      CenteredToolbar,
-      'Study Group · Algorithms',
-    );
-    final title = find.descendant(
-      of: toolbar,
-      matching: find.byType(ToolbarTitle),
-    );
-    expect(
-      tester.getCenter(title).dx,
-      closeTo(tester.getCenter(toolbar).dx, 0.1),
-    );
+    final title = find.widgetWithText(ToolbarTitle, 'Study Group · Algorithms');
+    expect(title, findsOneWidget);
+    final back = tester.getRect(find.byTooltip('Back'));
+    final heading = tester.getRect(title);
+    expect(heading.left, greaterThanOrEqualTo(back.right));
+    expect(heading.center.dy, closeTo(back.center.dy, 0.1));
     await expectLater(
       find.byType(UniversityMessengerApp),
       matchesGoldenFile('goldens/chat_desktop.png'),

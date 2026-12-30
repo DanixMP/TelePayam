@@ -16,6 +16,7 @@ import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/app_tabs.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
+import 'package:university_messenger/core/widgets/messenger_mark.dart';
 import 'package:university_messenger/features/auth/data/account_cache.dart';
 import 'package:university_messenger/features/auth/data/demo_auth_repository.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
@@ -90,20 +91,25 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
 
-    expect(find.text('Chats'), findsOneWidget);
+    final header = find.widgetWithText(ToolbarTitle, 'Chats');
+    expect(header, findsOneWidget);
     expect(find.text('Sara Ahmadi'), findsOneWidget);
 
     final chatsTab = find.byTooltip('Chats');
-    final profileTab = find.byTooltip('Profile');
+    final settingsTab = find.byTooltip('Settings');
     final contactsTab = find.byTooltip('Contacts');
-    expect(find.text('Profile'), findsNothing);
-    expect(find.bySemanticsLabel('Profile'), findsOneWidget);
+    expect(find.text('Settings'), findsOneWidget);
+    expect(find.bySemanticsLabel('Settings'), findsOneWidget);
     expect(find.byTooltip('University services'), findsNothing);
-    expect(tester.getSize(profileTab).height, greaterThanOrEqualTo(48));
-    expect(tester.getRect(profileTab).bottom, lessThan(screenHeight - 24));
-    await tester.tap(profileTab);
+    expect(tester.getSize(settingsTab).height, greaterThanOrEqualTo(48));
+    expect(tester.getRect(settingsTab).bottom, lessThan(screenHeight - 24));
+    await tester.tap(find.byTooltip('Open navigation'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byTooltip('My profile'));
     await tester.pumpAndSettle();
     expect(find.text('My profile'), findsOneWidget);
+    await tester.tap(find.byType(AppBackButton));
+    await tester.pumpAndSettle();
     await tester.tap(contactsTab);
     await tester.pumpAndSettle();
     expect(find.byType(DirectoryScreen), findsOneWidget);
@@ -125,7 +131,6 @@ void main() {
     await tester.tap(find.byType(AppBackButton));
     await tester.pumpAndSettle();
 
-    final header = find.text('Chats');
     final headerPosition = tester.getTopLeft(header);
     expect(tester.getCenter(header).dx, closeTo(screenWidth / 2, 0.1));
     final categoryBar = find.byType(AppSwipeTabs);
@@ -183,7 +188,7 @@ void main() {
     final menu = find.byTooltip('Open navigation');
     await tester.tap(menu);
     await tester.pumpAndSettle();
-    expect(find.text('Telepayam'), findsOneWidget);
+    expect(find.byType(MessengerMark), findsOneWidget);
     expect(find.byTooltip('More destinations'), findsOneWidget);
     expect(chatsTab.hitTestable(), findsNothing);
     expect(await tester.binding.handlePopRoute(), isTrue);
@@ -211,7 +216,7 @@ void main() {
     await tester.pumpAndSettle();
     await showPersianInbox;
     final persian = tester.element(categoryBar).l10n;
-    final rtlHeader = find.text(persian.chats);
+    final rtlHeader = find.widgetWithText(ToolbarTitle, persian.chats);
     final rtlHeaderPosition = tester.getCenter(rtlHeader);
     expect(rtlHeaderPosition.dx, closeTo(screenWidth / 2, 0.1));
     final rtlSwipe = await tester.startGesture(tester.getCenter(pageView));
@@ -503,7 +508,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.byType(PeerProfileScreen), findsOneWidget);
     expect(find.text('Sara Ahmadi'), findsOneWidget);
-    expect(find.text('Last seen unavailable'), findsOneWidget);
+    expect(find.text(english.lastSeenUnknown), findsOneWidget);
     expect(find.text('Change profile photo'), findsNothing);
     expect(chatsTab, findsNothing);
     await tester.tap(find.byType(AppBackButton));

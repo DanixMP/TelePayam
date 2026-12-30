@@ -292,10 +292,19 @@ void main() {
       final title = find.byType(ToolbarTitle);
       final l10n = tester.element(title).l10n;
       final back = find.byTooltip(l10n.back);
-      final call = find.byTooltip(l10n.callAudioCall);
-      expect(tester.getCenter(title).dx, closeTo(160, 0.1));
-      expect(tester.getRect(back).bottom, lessThan(tester.getRect(title).top));
-      expect(tester.getRect(call).bottom, lessThan(tester.getRect(title).top));
+      final more = find.byTooltip(l10n.chatMoreActions);
+      final avatar = find.byTooltip(l10n.profile);
+      final center = tester.getCenter(title);
+      final direction = language == 'fa' ? -1 : 1;
+      expect(center.dy, closeTo(tester.getCenter(back).dy, 0.1));
+      expect(center.dy, closeTo(tester.getCenter(more).dy, 0.1));
+      expect((center.dx - tester.getCenter(avatar).dx) * direction, isPositive);
+      expect((tester.getCenter(more).dx - center.dx) * direction, isPositive);
+      await tester.tap(more);
+      await tester.pumpAndSettle();
+      expect(find.text(l10n.callAudioCall), findsOneWidget);
+      await tester.binding.handlePopRoute();
+      await tester.pumpAndSettle();
     }
     await tester.tap(find.byTooltip('View profile'));
     await tester.pumpAndSettle();

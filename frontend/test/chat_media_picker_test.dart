@@ -2,9 +2,10 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:drift/native.dart';
-import 'package:file_selector/file_selector.dart';
+// Replace the file chooser with in-memory files so length() needs no disk I/O.
+// ignore: depend_on_referenced_packages
+import 'package:file_selector_platform_interface/file_selector_platform_interface.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
@@ -33,15 +34,9 @@ void main() {
         ..physicalSize = const Size(320, 720);
       addTearDown(tester.view.reset);
 
-      const chooser = MethodChannel('plugins.flutter.io/file_selector');
-      final messenger = tester.binding.defaultBinaryMessenger;
-      messenger.setMockMethodCallHandler(chooser, (call) async {
-        expect(call.method, 'openFile');
-        return call.arguments['multiple'] == true
-            ? ['notes.pdf', 'discard.pdf']
-            : ['sticker.png'];
-      });
-      addTearDown(() => messenger.setMockMethodCallHandler(chooser, null));
+      final original = FileSelectorPlatform.instance;
+      FileSelectorPlatform.instance = _FileSelector();
+      addTearDown(() => FileSelectorPlatform.instance = original);
 
       final tokenStore = MemoryTokenStore()
         ..value = const StoredTokens(
@@ -129,27 +124,46 @@ void main() {
       await openPanel();
       await tap(find.byTooltip(l10n.chatGifs));
       expect(find.text(l10n.chatSavedGifs), findsOneWidget);
-      await tap(find.byTooltip(l10n.chatSendGif));
+
+      // Image decoding can keep scheduling frames after the API has accepted
+      // a message. Wait for each observable result instead of global idleness.
+      Future<void> tapUntil(Finder target, bool Function() ready) async {
+        await tester.tap(target.hitTestable());
+        for (var frame = 0; frame < 30; frame++) {
+          await tester.pump(const Duration(milliseconds: 50));
+          if (ready()) return;
+        }
+        fail('Timed out waiting for $target');
+      }
+
+      await tapUntil(
+        find.byTooltip(l10n.chatSendGif),
+        () => server.sent.length == 2,
+      );
       expect(server.sent.last, containsPair('type', 'animation'));
       expect(
         server.sent.last,
         containsPair('attachment_ids', ['featured.gif']),
       );
 
-      await tap(find.byTooltip(l10n.chatStickers));
-      await tap(find.text(l10n.chatAddSticker));
-      // Run the provider refresh scheduled after the upload request resolves.
-      await tester.pumpAndSettle();
+      final stickers = find.byTooltip(l10n.chatStickers);
+      final addSticker = find.text(l10n.chatAddSticker);
+      final sendSticker = find.byTooltip(l10n.chatSendSticker);
+      bool visible(Finder finder) => finder.hitTestable().evaluate().isNotEmpty;
+      await tapUntil(stickers, () => visible(addSticker));
+      await tapUntil(addSticker, () => visible(sendSticker));
       expect(media.uploads, ['notes.pdf', 'sticker.png']);
       expect(server.sticker, containsPair('media_id', 'sticker.png'));
       expect(find.text(l10n.chatMyStickers), findsOneWidget);
-      expect(find.byTooltip(l10n.chatSendSticker), findsOneWidget);
       expect(server.sent, hasLength(2));
-      await dismissPanel();
-      await openPanel();
-      await tap(find.byTooltip(l10n.chatStickers));
+      expect(await tester.binding.handlePopRoute(), isTrue);
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 400));
+      expect(stickers, findsNothing);
+      await tapUntil(find.byTooltip(l10n.chatEmoji), () => visible(stickers));
+      await tapUntil(stickers, () => visible(sendSticker));
       expect(find.text(l10n.chatMyStickers), findsOneWidget);
-      await tap(find.byTooltip(l10n.chatSendSticker));
+      await tapUntil(sendSticker, () => server.recentSticker != null);
       expect(server.sent, hasLength(3));
       expect(server.sent.last, containsPair('type', 'sticker'));
       expect(server.sent.last, containsPair('attachment_ids', ['sticker.png']));
@@ -158,6 +172,29 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump(Duration.zero);
     },
+  );
+}
+
+class _FileSelector extends FileSelectorPlatform {
+  @override
+  Future<List<XFile>> openFiles({
+    List<XTypeGroup>? acceptedTypeGroups,
+    String? initialDirectory,
+    String? confirmButtonText,
+  }) async => [
+    for (final name in ['notes.pdf', 'discard.pdf'])
+      XFile.fromData(utf8.encode('PDF'), name: name, path: name),
+  ];
+
+  @override
+  Future<XFile> openFile({
+    List<XTypeGroup>? acceptedTypeGroups,
+    String? initialDirectory,
+    String? confirmButtonText,
+  }) async => XFile.fromData(
+    _PickerApi._image,
+    name: 'sticker.png',
+    path: 'sticker.png',
   );
 }
 
