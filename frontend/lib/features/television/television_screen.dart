@@ -4,13 +4,17 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/core/config/app_config.dart';
-import 'package:university_messenger/core/widgets/app_icon.dart';
+import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
+import 'package:university_messenger/core/widgets/swm_icon.dart';
 import 'package:university_messenger/features/calls/calls_feature.dart';
+import 'package:university_messenger/features/television/tv_player.dart';
+import 'package:university_messenger/features/television/tv_programming.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
 
-import 'tv_player.dart' if (dart.library.js_interop) 'tv_player_web.dart';
+final tvFullscreenProvider = StateProvider.autoDispose<bool>((_) => false);
 
 class TelevisionScreen extends ConsumerStatefulWidget {
   const TelevisionScreen({super.key});
@@ -21,15 +25,58 @@ class TelevisionScreen extends ConsumerStatefulWidget {
 }
 
 class _TelevisionScreenState extends ConsumerState<TelevisionScreen> {
+  final _playerKey = GlobalKey();
+  TvProgramming? _programming;
   Uri? _stream;
   bool _loading = false;
   bool _failed = false;
+  bool _guideFailed = false;
   int _request = 0;
-  Timer? _expiry;
+  int _guideRequest = 0;
+  Timer? _renewal;
+  Timer? _refresh;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadGuide();
+  }
+
+  Future<void> _loadGuide() async {
+    final request = ++_guideRequest;
+    _refresh?.cancel();
+    try {
+      final result = await ref.read(apiClientProvider).get('/tv/home');
+      if (!mounted || request != _guideRequest) return;
+      final guide = TvProgramming.fromJson(result.data!);
+      setState(() {
+        _guideFailed = false;
+        _programming = guide;
+      });
+      final current = guide.current;
+      final next =
+          current?.start.add(current.duration) ??
+          guide.upcoming.firstOrNull?.start;
+      final delay = next?.difference(guide.now) ?? const Duration(seconds: 30);
+      _refresh = Timer(
+        Duration(milliseconds: (delay.inMilliseconds + 300).clamp(1000, 30000)),
+        _loadGuide,
+      );
+    } catch (_) {
+      if (!mounted || request != _guideRequest) return;
+      setState(() => _guideFailed = true);
+      _refresh = Timer(const Duration(seconds: 15), _loadGuide);
+    }
+  }
+
+  void _fullscreen(bool value) {
+    ref.read(tvFullscreenProvider.notifier).state = value;
+  }
 
   void _stop({bool failed = false}) {
-    _expiry?.cancel();
+    _renewal?.cancel();
     _request++;
+    _fullscreen(false);
     setState(() {
       _loading = false;
       _stream = null;
@@ -40,7 +87,7 @@ class _TelevisionScreenState extends ConsumerState<TelevisionScreen> {
   Future<void> _play() async {
     final request = ++_request;
     setState(() {
-      _loading = true;
+      _loading = _stream == null;
       _failed = false;
     });
     try {
@@ -51,7 +98,7 @@ class _TelevisionScreenState extends ConsumerState<TelevisionScreen> {
         _stream = Uri.parse('${AppConfig.apiBaseUrl}$path');
         _loading = false;
       });
-      _expiry = Timer(const Duration(minutes: 14), _stop);
+      _renewal = Timer(const Duration(minutes: 14), _play);
     } catch (_) {
       if (mounted && request == _request) _stop(failed: true);
     }
@@ -59,14 +106,15 @@ class _TelevisionScreenState extends ConsumerState<TelevisionScreen> {
 
   @override
   void dispose() {
-    _expiry?.cancel();
+    _refresh?.cancel();
+    _renewal?.cancel();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
-    final theme = Theme.of(context);
+    final fullscreen = ref.watch(tvFullscreenProvider);
     final busy = ref.watch(
       callControllerProvider.select((controller) {
         final state = controller.state;
@@ -81,70 +129,122 @@ class _TelevisionScreenState extends ConsumerState<TelevisionScreen> {
         if (mounted) _stop();
       });
     }
-    return Scaffold(
-      appBar: IslandAppBar(
-        title: Text(l10n.television),
-        leading: IconButton(
-          icon: const AppIcon(Icons.arrow_back_rounded),
-          tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-          onPressed: () => context.go('/home'),
-        ),
-      ),
-      body: SafeArea(
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Center(
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 860),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(18),
-                    child: AspectRatio(
-                      aspectRatio: 16 / 9,
-                      child: ColoredBox(
-                        color: Colors.black,
-                        child: _stream != null
-                            ? TvPlayer(
-                                url: _stream!,
-                                onError: () => _stop(failed: true),
-                              )
-                            : Center(
-                                child: _loading
-                                    ? const CircularProgressIndicator()
-                                    : FilledButton.icon(
-                                        onPressed: busy || playingAudio
-                                            ? null
-                                            : _play,
-                                        icon: const AppIcon(
-                                          Icons.play_arrow_rounded,
-                                        ),
-                                        label: Text(l10n.tvPlay),
-                                      ),
-                              ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  Text(l10n.tvChannel, style: theme.textTheme.titleLarge),
-                  const SizedBox(height: 6),
-                  Text(
-                    _failed
-                        ? l10n.tvError
-                        : busy || playingAudio
-                        ? l10n.tvPaused
-                        : l10n.tvSample,
-                    style: theme.textTheme.bodyMedium?.copyWith(
-                      color: _failed
-                          ? theme.colorScheme.error
-                          : theme.colorScheme.onSurfaceVariant,
-                    ),
+    final guide = _programming;
+    final canPlay =
+        !busy && !playingAudio && (guide?.current != null || _guideFailed);
+    final player = TvPlayer(
+      key: _playerKey,
+      url: _stream,
+      loading: _loading || (guide == null && !_guideFailed),
+      canPlay: canPlay,
+      fullscreen: fullscreen,
+      onFullscreen: () => _fullscreen(!fullscreen),
+      onPlay: _play,
+      onError: () => _stop(failed: true),
+    );
+    return PopScope(
+      canPop: !fullscreen,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && fullscreen) _fullscreen(false);
+      },
+      child: Scaffold(
+        backgroundColor: fullscreen ? Colors.black : null,
+        appBar: fullscreen
+            ? null
+            : IslandAppBar(
+                title: Text(l10n.television),
+                leading: AppBackButton(onPressed: () => context.go('/home')),
+                actions: [
+                  AppIconButton(
+                    tooltip: l10n.refresh,
+                    icon: const SwmIcon('refresh'),
+                    onPressed: _loadGuide,
                   ),
                 ],
               ),
-            ),
-          ),
+        body: SafeArea(
+          child: fullscreen
+              ? player
+              : SingleChildScrollView(
+                  padding: const EdgeInsets.all(AppSpacing.page),
+                  child: Center(
+                    child: ConstrainedBox(
+                      constraints: const BoxConstraints(maxWidth: 1120),
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final wide = constraints.maxWidth >= 820;
+                          final content = Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              AspectRatio(aspectRatio: 16 / 9, child: player),
+                              const SizedBox(height: AppSpacing.lg),
+                              Text(
+                                l10n.tvChannel,
+                                style: Theme.of(context).textTheme.titleMedium,
+                              ),
+                              const SizedBox(height: AppSpacing.md),
+                              if (_failed ||
+                                  _guideFailed ||
+                                  busy ||
+                                  playingAudio ||
+                                  (guide != null && guide.current == null))
+                                Padding(
+                                  padding: const EdgeInsets.only(
+                                    bottom: AppSpacing.md,
+                                  ),
+                                  child: Text(
+                                    _failed
+                                        ? l10n.tvError
+                                        : busy || playingAudio
+                                        ? l10n.tvPaused
+                                        : _guideFailed
+                                        ? l10n.tvUnavailable
+                                        : l10n.tvOffAir,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodyMedium
+                                        ?.copyWith(
+                                          color: _failed || _guideFailed
+                                              ? Theme.of(context)
+                                                    .colorScheme
+                                                    .error
+                                              : Theme.of(context)
+                                                    .colorScheme
+                                                    .onSurfaceVariant,
+                                        ),
+                                  ),
+                                ),
+                              if (guide?.current != null)
+                                TvOnAir(programming: guide!),
+                            ],
+                          );
+                          if (guide == null || guide.upcoming.isEmpty) {
+                            return content;
+                          }
+                          final next = TvUpcoming(programmes: guide.upcoming);
+                          if (!wide) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                content,
+                                const SizedBox(height: AppSpacing.xl),
+                                next,
+                              ],
+                            );
+                          }
+                          return Row(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Expanded(child: content),
+                              const SizedBox(width: AppSpacing.xl),
+                              SizedBox(width: 320, child: next),
+                            ],
+                          );
+                        },
+                      ),
+                    ),
+                  ),
+                ),
         ),
       ),
     );

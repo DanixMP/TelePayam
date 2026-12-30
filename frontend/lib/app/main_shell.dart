@@ -6,18 +6,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
 import 'package:university_messenger/core/config/app_config.dart';
-import 'package:university_messenger/features/television/television_screen.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/swm_icon.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/calls/calls_feature.dart';
 import 'package:university_messenger/features/services/services_routes.dart';
 import 'package:university_messenger/features/settings/settings_screen.dart';
+import 'package:university_messenger/features/television/television_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
-import 'package:university_messenger/app/theme/app_metrics.dart';
-import 'package:university_messenger/core/widgets/app_icon.dart';
 
 /// Hosts the compact navigation island on the messenger's main destinations.
 class MainShell extends ConsumerWidget {
@@ -84,6 +84,8 @@ class MainShell extends ConsumerWidget {
     );
     final showNavigation =
         selectedIndex >= 0 &&
+        !(navigationPath == TelevisionScreen.path &&
+            ref.watch(tvFullscreenProvider)) &&
         active &&
         MediaQuery.sizeOf(context).width < 900 &&
         !keyboardVisible;

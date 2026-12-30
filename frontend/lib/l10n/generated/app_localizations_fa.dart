@@ -16,7 +16,49 @@ class AppLocalizationsFa extends AppLocalizations {
   String get tvChannel => 'شبکهٔ دانشگاه';
 
   @override
-  String get tvSample => 'پخش آزمایشی';
+  String get tvNow => 'در حال پخش';
+
+  @override
+  String get tvUpcoming => 'برنامه‌های بعدی';
+
+  @override
+  String get tvOffAir => 'فعلاً برنامه‌ای در حال پخش نیست.';
+
+  @override
+  String get tvUnavailable => 'اطلاعات شبکه در دسترس نیست.';
+
+  @override
+  String get tvPause => 'توقف موقت';
+
+  @override
+  String get tvResume => 'ادامهٔ پخش';
+
+  @override
+  String get tvMute => 'قطع صدا';
+
+  @override
+  String get tvUnmute => 'روشن کردن صدا';
+
+  @override
+  String get tvFullscreen => 'تمام‌صفحه';
+
+  @override
+  String get tvExitFullscreen => 'خروج از تمام‌صفحه';
+
+  @override
+  String get tvQuality => 'کیفیت پخش';
+
+  @override
+  String get tvAuto => 'خودکار';
+
+  @override
+  String get tvConnecting => 'در حال اتصال به شبکه';
+
+  @override
+  String get tvTestPattern => 'آزمایش تصویر';
+
+  @override
+  String get tvColourBars => 'آزمایش رنگ';
 
   @override
   String get tvPlay => 'تماشای شبکه';

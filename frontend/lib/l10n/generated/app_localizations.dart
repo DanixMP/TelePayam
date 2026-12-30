@@ -110,11 +110,95 @@ abstract class AppLocalizations {
   /// **'University channel'**
   String get tvChannel;
 
-  /// No description provided for @tvSample.
+  /// No description provided for @tvNow.
   ///
   /// In en, this message translates to:
-  /// **'Test broadcast'**
-  String get tvSample;
+  /// **'On air'**
+  String get tvNow;
+
+  /// No description provided for @tvUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next'**
+  String get tvUpcoming;
+
+  /// No description provided for @tvOffAir.
+  ///
+  /// In en, this message translates to:
+  /// **'No programme is on air right now.'**
+  String get tvOffAir;
+
+  /// No description provided for @tvUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel information is unavailable.'**
+  String get tvUnavailable;
+
+  /// No description provided for @tvPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get tvPause;
+
+  /// No description provided for @tvResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get tvResume;
+
+  /// No description provided for @tvMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get tvMute;
+
+  /// No description provided for @tvUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get tvUnmute;
+
+  /// No description provided for @tvFullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get tvFullscreen;
+
+  /// No description provided for @tvExitFullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit full screen'**
+  String get tvExitFullscreen;
+
+  /// No description provided for @tvQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback quality'**
+  String get tvQuality;
+
+  /// No description provided for @tvAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get tvAuto;
+
+  /// No description provided for @tvConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to the channel'**
+  String get tvConnecting;
+
+  /// No description provided for @tvTestPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Test pattern'**
+  String get tvTestPattern;
+
+  /// No description provided for @tvColourBars.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour bars'**
+  String get tvColourBars;
 
   /// No description provided for @tvPlay.
   ///
