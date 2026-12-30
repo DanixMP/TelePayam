@@ -1,41 +1,42 @@
 import http from 'node:http';
 import { config } from './config.js';
-import { Channels, db } from './db.js';
-import { invalidate, liveMaster, livePlaylist, nowPlaying, schedule } from './channel.js';
+import { liveMaster, livePlaylist, nowPlaying, schedule, nextTimelineAnchors } from './channel.js';
 
-const version = db.prepare('PRAGMA data_version');
-let lastVersion = version.get().data_version;
+function respond(res, status, body) {
+  res.writeHead(status, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
+  res.end(JSON.stringify(body));
+}
 
-function respond(res, status, body, type = 'application/json') {
-  res.writeHead(status, { 'Content-Type': type, 'Cache-Control': 'no-store' });
-  res.end(type === 'application/json' ? JSON.stringify(body) : body);
+export function render(channel, resource, now = Date.now()) {
+  if (resource === 'now') return nowPlaying(channel, now);
+  if (resource === 'schedule') return schedule(channel, now, now + 86400000);
+  if (resource === 'anchors') return nextTimelineAnchors(channel, now);
+  if (resource === 'master.m3u8') return liveMaster(channel);
+  const rendition = config.renditions.find(r => resource === r.name + '.m3u8');
+  if (!rendition) throw new Error('Unknown resource');
+  return livePlaylist(channel, rendition.name, now);
 }
 
 export function createServer() {
-  return http.createServer((req, res) => {
-    if (req.method !== 'GET') return respond(res, 405, {});
+  return http.createServer(async (req, res) => {
+    if (req.method !== 'POST' || req.url !== '/render' ||
+        req.headers['content-type'] !== 'application/json') return respond(res, 404, {});
     try {
-      const currentVersion = version.get().data_version;
-      if (currentVersion !== lastVersion) {
-        invalidate();
-        lastVersion = currentVersion;
+      let body = '';
+      req.setEncoding('utf8');
+      for await (const chunk of req) {
+        body += chunk;
+        if (body.length > 1024 * 1024) return respond(res, 413, {});
       }
-      const channel = Channels.bySlug('main');
-      const now = Date.now();
-      if (req.url === '/now') return respond(res, 200, nowPlaying(channel, now));
-      if (req.url === '/schedule') {
-        return respond(res, 200, schedule(channel, now, now + 24 * 3600 * 1000));
-      }
-      const rendition = config.renditions.find(r => req.url === '/' + r.name + '.m3u8');
-      const hls = 'application/vnd.apple.mpegurl';
-      if (req.url === '/master.m3u8') return respond(res, 200, liveMaster(channel), hls);
-      if (!rendition) return respond(res, 404, {});
-      const playlist = livePlaylist(channel, rendition.name, now);
-      if (!playlist) return respond(res, 503, { error: 'off air' });
-      return respond(res, 200, playlist, hls);
-    } catch (error) {
-      console.error(error);
-      respond(res, 500, {});
+      const { channel, resource } = JSON.parse(body);
+      if (channel.slug !== 'main' || !Object.keys(channel.videos).every(
+        id => /^[a-f0-9-]{36}$/.test(id),
+      )) return respond(res, 400, {});
+      const result = render(channel, resource);
+      if (result === null) return respond(res, 503, { error: 'off air' });
+      respond(res, 200, result);
+    } catch {
+      respond(res, 400, { error: 'invalid channel request' });
     }
   });
 }

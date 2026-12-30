@@ -1,30 +1,41 @@
 # TelePayam TV
 
-The local engine uses Node.js 24 and SQLite. It serves one prerecorded channel on
-`127.0.0.1:8090`. FastAPI checks the account and playback ticket for every playlist
-and segment. Keep the engine private. Its SQLite catalog and generated media live
-in `backend/var/tv-engine`. To override the directory, use the same absolute
-`TV_DATA_DIR` in both processes. Both also accept `TV_PORT`.
+Node.js 24 renders a single prerecorded channel on loopback port 8090. FastAPI
+owns the catalog in TelePayam's database, supplies the channel snapshot to
+`POST /render` and checks account eligibility on every playlist and segment.
+The engine only reads prepared HLS files. Keep it on loopback.
 
-From the repository root, with FFmpeg on PATH or `FFMPEG_PATH` set, run on an empty
-channel once:
+Use the same absolute `TV_DATA_DIR` and `TV_PORT` in both processes if overriding
+the defaults. The default media directory is `backend/var/tv-engine/media`.
+
+From the backend directory, apply migrations and choose one initialization
+command for an empty database. Use FFmpeg on PATH or set `FFMPEG_PATH`.
 
 ```powershell
-node tv-engine/src/prepare.js --sample
-node tv-engine/src/server.js
+python -m alembic upgrade head
+python -m tools.tv_catalog --legacy   # existing phase-one catalog
+python -m tools.tv_catalog --sample   # new installation with two test videos
 ```
 
-For local video files, install FFprobe or set `FFPROBE_PATH`. The import command
-appends converted files to the rotation. Run one import at a time. The engine
-reloads the lineup when the database changes.
+The legacy import reads `db/webtv.db` under the data directory, preserving the
+channel clock and segment offsets. Back up the database and media before import.
+To append videos use `python -m tools.tv_catalog --videos path/to/video.mp4`
+with FFprobe on PATH or `FFPROBE_PATH` set. Run one import at a time with
+the engine running when adding to an existing channel.
+
+From the repository root:
 
 ```powershell
-node tv-engine/src/prepare.js path/to/video.mp4
+node tv-engine/src/server.js
 node --test tv-engine/test/*.test.js
 ```
 
-Enable `TV_SAMPLE=1` in the FastAPI environment and build Flutter with
-`--dart-define=TV_SAMPLE=true` and the existing API base URL. For local testing,
-use Uvicorn with `--no-access-log` because HLS URLs contain short-lived tickets.
-The internal endpoints `/now`, `/schedule` and `/master.m3u8` expose the channel
-timeline and HLS metadata. The player obtains its URLs through `/api/v1/tv/playback`.
+Set `TV_SAMPLE=1` in FastAPI and build Flutter with `--dart-define=TV_SAMPLE=true`
+and the API base URL. Use Uvicorn with `--no-access-log` for local tests because
+HLS URLs contain short-lived tickets.
+
+The authenticated API under `/api/v1/tv` exposes `GET /home`, `GET /videos`,
+`GET /channels/main/schedule` and `POST /playback`. Admins can replace the
+lineup and scheduled programmes using `PUT /channels/main/programming` with
+`items` (ordered video UUIDs) and `programs` (objects with `video_id` and UTC
+`start_ms` in Unix milliseconds).

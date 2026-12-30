@@ -9,7 +9,7 @@ const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'webtv-test-'));
 process.env.TV_DATA_DIR = dataDir;
 
 const { config } = await import('../src/config.js');
-const { Videos, Channels } = await import('../src/db.js');
+const { Videos, Channels } = await import('./fixture.js');
 const ch = await import('../src/channel.js');
 
 function fakeVideo(id, segDurs) {

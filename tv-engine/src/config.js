@@ -12,7 +12,6 @@ export const config = {
   dataDir,
   uploadsDir: path.join(dataDir, 'uploads'),
   mediaDir: path.join(dataDir, 'media'),
-  dbFile: path.join(dataDir, 'db', 'webtv.db'),
   ffmpeg: env.FFMPEG_PATH || 'ffmpeg',
   ffprobe: env.FFPROBE_PATH || 'ffprobe',
   ffmpegThreads: Number(env.FFMPEG_THREADS || 0),

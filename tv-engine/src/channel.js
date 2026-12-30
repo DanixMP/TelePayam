@@ -14,7 +14,6 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from './config.js';
-import { Channels, Programs, Videos } from './db.js';
 
 const EPS = 1e-6;
 const REF = config.renditions[config.renditions.length - 1].name; // timing reference
@@ -49,14 +48,14 @@ function videoSegments(videoId) {
   } catch {
     result = null;
   }
-  segmentCache.set(videoId, result);
+  if (result) segmentCache.set(videoId, result);
   return result;
 }
 
 /** A playable video: its segments plus prefix start times (seconds) on the reference rendition. */
-function track(videoId) {
-  const v = Videos.get(videoId);
-  if (!v || v.status !== 'ready') return null;
+function track(channel, videoId) {
+  const v = channel.videos[videoId];
+  if (!v || v.id !== videoId) return null;
   const segs = videoSegments(videoId);
   if (!segs) return null;
   const count = Math.min(...config.renditions.map((r) => segs[r.name].length));
@@ -78,7 +77,7 @@ function filler(channel) {
   const cached = fillerCache.get(channel.slug);
   if (cached && cached.rev === rev) return cached;
 
-  const items = Channels.itemIds(channel.id).map(track).filter(Boolean);
+  const items = channel.items.map(id => track(channel, id)).filter(Boolean);
   const flat = []; // { itemIdx, seg, start, dur }
   const startsPrefix = [0]; // number of video starts in flat[0..i)
   let t = 0;
@@ -96,7 +95,7 @@ function filler(channel) {
 }
 
 function channelRev(c) {
-  return `${c.epoch_ms}:${c.seq_offset}:${c.disc_offset}`;
+  return JSON.stringify([c.epoch_ms, c.seq_offset, c.disc_offset, c.items]);
 }
 
 /** Last index i with arr[i] <= x (arr ascending). */
@@ -133,8 +132,8 @@ function cursorAt(F, target) {
 
 /** Programmes in start order. */
 function events(channel) {
-  const list = Programs.forChannel(channel.id)
-    .map((p) => ({ kind: 'program', start: p.start_ms, program: p, track: track(p.video_id) }));
+  const list = channel.programs
+    .map((p) => ({ kind: 'program', start: p.start_ms, program: p, track: track(channel, p.video_id) }));
   return list.filter((e) => e.track).sort((a, b) => a.start - b.start);
 }
 
@@ -379,8 +378,8 @@ export function nextTimelineAnchors(channel, now = Date.now()) {
 }
 
 /** Nominal length (seconds) of a ready video, for scheduling checks. */
-export function videoLength(videoId) {
-  return track(videoId)?.total ?? null;
+export function videoLength(channel, videoId) {
+  return track(channel, videoId)?.total ?? null;
 }
 
 export function publicVideo(v) {

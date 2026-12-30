@@ -7,6 +7,7 @@ from sqlalchemy import (
     Boolean,
     Date,
     DateTime,
+    Float,
     ForeignKey,
     Index,
     Integer,
@@ -28,6 +29,46 @@ from app.core.enums import (
     Visibility,
 )
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
+
+
+class TvChannel(Base):
+    __tablename__ = "tv_channels"
+
+    slug: Mapped[str] = mapped_column(String(32), primary_key=True)
+    title: Mapped[str] = mapped_column(String(160))
+    description: Mapped[str] = mapped_column(Text)
+    epoch_ms: Mapped[int] = mapped_column(BigInteger)
+    seq_offset: Mapped[int] = mapped_column(BigInteger, default=0)
+    disc_offset: Mapped[int] = mapped_column(BigInteger, default=0)
+
+
+class TvVideo(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "tv_videos"
+
+    title: Mapped[str] = mapped_column(String(255))
+    description: Mapped[str] = mapped_column(Text, default="")
+    category: Mapped[str] = mapped_column(String(120))
+    duration: Mapped[float] = mapped_column(Float)
+    created_at: Mapped[int] = mapped_column(BigInteger)
+
+
+class TvChannelItem(Base):
+    __tablename__ = "tv_channel_items"
+
+    channel_slug: Mapped[str] = mapped_column(
+        ForeignKey("tv_channels.slug", ondelete="CASCADE"), primary_key=True
+    )
+    position: Mapped[int] = mapped_column(Integer, primary_key=True)
+    video_id: Mapped[UUID] = mapped_column(ForeignKey("tv_videos.id"))
+
+
+class TvProgram(Base, UUIDPrimaryKeyMixin):
+    __tablename__ = "tv_programs"
+    __table_args__ = (UniqueConstraint("channel_slug", "start_ms"),)
+
+    channel_slug: Mapped[str] = mapped_column(ForeignKey("tv_channels.slug", ondelete="CASCADE"))
+    video_id: Mapped[UUID] = mapped_column(ForeignKey("tv_videos.id"))
+    start_ms: Mapped[int] = mapped_column(BigInteger)
 
 
 class User(Base, UUIDPrimaryKeyMixin, TimestampMixin):

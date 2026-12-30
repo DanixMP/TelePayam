@@ -2,7 +2,6 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { config } from './config.js';
-import { Videos } from './db.js';
 
 export function run(cmd, args, onStdout) {
   return new Promise((resolve, reject) => {
@@ -76,7 +75,7 @@ export function hlsArgs(inputArgs, outDir, hasAudio) {
     '-hls_segment_filename', path.join(outDir, '%v', 'seg_%05d.ts'),
     '-master_pl_name', 'master.m3u8',
     '-var_stream_map', renditions.map((r, i) => `v:${i},a:${i},name:${r.name}`).join(' '),
-    '-progress', 'pipe:1', '-nostats',
+    '-nostats',
     path.join(outDir, '%v', 'index.m3u8'),
   );
   return args;
@@ -86,9 +85,6 @@ export async function processVideo(video, knownInfo) {
   const input = path.join(config.uploadsDir, video.source_file);
   const outDir = path.join(config.mediaDir, video.id);
   const tmpDir = `${outDir}.tmp`;
-  Videos.update(video.id, { status: 'processing', progress: 0, error: null });
-  console.log(`[transcode] start ${video.id} "${video.title}"`);
-  const started = Date.now();
 
   try {
     const info = knownInfo ?? await probe(input);
@@ -98,17 +94,7 @@ export async function processVideo(video, knownInfo) {
     fs.rmSync(tmpDir, { recursive: true, force: true });
     for (const r of config.renditions) fs.mkdirSync(path.join(tmpDir, r.name), { recursive: true });
 
-    let lastWrite = 0;
-    await run(config.ffmpeg, hlsArgs(['-i', input], tmpDir, info.hasAudio), (chunk) => {
-      const m = chunk.match(/out_time_us=(\d+)/g);
-      if (!m) return;
-      const us = Number(m[m.length - 1].split('=')[1]);
-      const progress = Math.min(0.99, us / 1e6 / info.duration);
-      if (Date.now() - lastWrite > 1000) {
-        lastWrite = Date.now();
-        Videos.update(video.id, { progress });
-      }
-    });
+    await run(config.ffmpeg, hlsArgs(['-i', input], tmpDir, info.hasAudio));
 
     await run(config.ffmpeg, [
       '-hide_banner', '-y', '-nostdin', '-ss', String(Math.min(info.duration * 0.2, 30)), '-i', input,
@@ -118,12 +104,10 @@ export async function processVideo(video, knownInfo) {
 
     fs.rmSync(outDir, { recursive: true, force: true });
     fs.renameSync(tmpDir, outDir);
-    Videos.update(video.id, { status: 'ready', progress: 1, duration: info.duration });
-    console.log(`[transcode] done ${video.id} in ${((Date.now() - started) / 1000).toFixed(1)}s`);
+    return info.duration;
   } catch (err) {
     fs.rmSync(tmpDir, { recursive: true, force: true });
     console.error(`[transcode] failed ${video.id}:`, err.message);
-    Videos.update(video.id, { status: 'failed', error: String(err.message).slice(0, 500) });
     throw err;
   }
 }

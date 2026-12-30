@@ -2,16 +2,12 @@ import { randomUUID } from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import { config } from './config.js';
-import { Channels, Videos } from './db.js';
-import { nextTimelineAnchors } from './channel.js';
 import { processVideo, run } from './transcode.js';
 
 const inputs = process.argv.slice(2);
 const samples = inputs.length === 1 && inputs[0] === '--sample';
 if (!inputs.length) throw new Error('Usage: node src/prepare.js --sample | video.mp4 [...]');
-const channel = Channels.bySlug('main');
-const lineup = Channels.itemIds(channel.id);
-if (samples && lineup.length) throw new Error('The channel already has a lineup.');
+const videos = [];
 if (!samples) await run(config.ffprobe, ['-version']);
 fs.mkdirSync(config.uploadsDir, { recursive: true });
 
@@ -28,8 +24,7 @@ for (const source of samples ? ['testsrc2', 'smptebars'] : inputs) {
     fs.copyFileSync(source, target, fs.constants.COPYFILE_EXCL);
   }
   const video = { id, title: path.basename(source), description: '', category: 'عمومی', source_file };
-  Videos.insert(video);
-  await processVideo(video, samples ? { duration: 32, hasVideo: true, hasAudio: false } : undefined);
-  lineup.push(id);
+  const duration = await processVideo(video, samples ? { duration: 32, hasVideo: true, hasAudio: false } : undefined);
+  videos.push({ id, title: video.title, description: video.description, category: video.category, duration, created_at: Date.now() });
 }
-Channels.setItems(channel.id, lineup, nextTimelineAnchors(channel));
+console.log(JSON.stringify(videos));

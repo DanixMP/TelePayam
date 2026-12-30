@@ -5,7 +5,6 @@
   "engines": { "node": ">=24" },
   "scripts": {
     "start": "node src/server.js",
-    "test": "node --test test/*.test.js",
-    "prepare-sample": "node src/prepare.js --sample"
+    "test": "node --test test/*.test.js"
   }
 }
