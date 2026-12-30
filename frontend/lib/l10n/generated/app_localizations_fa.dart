@@ -10,6 +10,24 @@ class AppLocalizationsFa extends AppLocalizations {
   AppLocalizationsFa([String locale = 'fa']) : super(locale);
 
   @override
+  String get television => 'تلویزیون';
+
+  @override
+  String get tvChannel => 'شبکهٔ دانشگاه';
+
+  @override
+  String get tvSample => 'پخش آزمایشی';
+
+  @override
+  String get tvPlay => 'تماشای شبکه';
+
+  @override
+  String get tvError => 'پخش شبکه ممکن نشد. دوباره تلاش کنید.';
+
+  @override
+  String get tvPaused => 'پخش متوقف شد';
+
+  @override
   String get editPhone => 'ویرایش شماره تلفن';
 
   @override

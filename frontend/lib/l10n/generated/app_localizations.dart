@@ -78,7 +78,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,7 +87,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -94,6 +97,42 @@ abstract class AppLocalizations {
     Locale('en'),
     Locale('fa'),
   ];
+
+  /// No description provided for @television.
+  ///
+  /// In en, this message translates to:
+  /// **'TV'**
+  String get television;
+
+  /// No description provided for @tvChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'University channel'**
+  String get tvChannel;
+
+  /// No description provided for @tvSample.
+  ///
+  /// In en, this message translates to:
+  /// **'Test broadcast'**
+  String get tvSample;
+
+  /// No description provided for @tvPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch channel'**
+  String get tvPlay;
+
+  /// No description provided for @tvError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to play the channel. Please try again.'**
+  String get tvError;
+
+  /// No description provided for @tvPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback paused'**
+  String get tvPaused;
 
   /// No description provided for @editPhone.
   ///

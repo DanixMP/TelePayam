@@ -6,6 +6,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/config/app_config.dart';
+import 'package:university_messenger/features/television/television_screen.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/swm_icon.dart';
@@ -55,6 +57,13 @@ class MainShell extends ConsumerWidget {
           label: l10n.universityServices,
           icon: 'grid-4',
           selectedIcon: 'grid-4',
+        ),
+      if (AppConfig.tvSample && account?.status == AccountStatus.active)
+        (
+          path: TelevisionScreen.path,
+          label: l10n.television,
+          icon: 'screen',
+          selectedIcon: 'screen',
         ),
       (
         path: SettingsScreen.path,

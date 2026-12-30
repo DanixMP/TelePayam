@@ -1,5 +1,11 @@
 {
   "@@locale": "en",
+  "television": "TV",
+  "tvChannel": "University channel",
+  "tvSample": "Test broadcast",
+  "tvPlay": "Watch channel",
+  "tvError": "Unable to play the channel. Please try again.",
+  "tvPaused": "Playback paused",
   "editPhone": "Edit phone number",
   "appTitle": "University Messenger",
   "appDescription": "University-verified messaging, services, and academic channels.",

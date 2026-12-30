@@ -26,6 +26,7 @@ from app.modules.reports.router import router as reports_router
 from app.modules.search.router import router as search_router
 from app.modules.services.router import router as services_router
 from app.modules.stickers.router import router as stickers_router
+from app.modules.television import router as television_router
 from app.modules.users.router import router as users_router
 
 configure_logging()
@@ -74,6 +75,7 @@ for router in (
     services_router,
     media_router,
     stickers_router,
+    television_router,
     calls_router,
     realtime_router,
 ):

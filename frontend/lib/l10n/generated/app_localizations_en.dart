@@ -10,6 +10,24 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get television => 'TV';
+
+  @override
+  String get tvChannel => 'University channel';
+
+  @override
+  String get tvSample => 'Test broadcast';
+
+  @override
+  String get tvPlay => 'Watch channel';
+
+  @override
+  String get tvError => 'Unable to play the channel. Please try again.';
+
+  @override
+  String get tvPaused => 'Playback paused';
+
+  @override
   String get editPhone => 'Edit phone number';
 
   @override
