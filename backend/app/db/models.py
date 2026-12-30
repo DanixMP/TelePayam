@@ -31,6 +31,17 @@ from app.core.enums import (
 from app.db.base import Base, TimestampMixin, UUIDPrimaryKeyMixin
 
 
+class TvUpload(Base, UUIDPrimaryKeyMixin, TimestampMixin):
+    __tablename__ = "tv_uploads"
+
+    title: Mapped[str] = mapped_column(String(255))
+    description: Mapped[str] = mapped_column(Text)
+    category: Mapped[str] = mapped_column(String(120))
+    status: Mapped[str] = mapped_column(String(16), index=True)
+    progress: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    admin_id: Mapped[UUID] = mapped_column(ForeignKey("users.id"))
+
+
 class TvChannel(Base):
     __tablename__ = "tv_channels"
 

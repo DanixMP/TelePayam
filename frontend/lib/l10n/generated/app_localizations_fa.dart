@@ -64,6 +64,21 @@ class AppLocalizationsFa extends AppLocalizations {
   String get tvPlay => 'تماشای شبکه';
 
   @override
+  String get tvReturnLive => 'بازگشت به پخش زنده';
+
+  @override
+  String get tvSeek => 'زمان پخش';
+
+  @override
+  String get tvBackTen => '۱۰ ثانیه عقب';
+
+  @override
+  String get tvForwardTen => '۱۰ ثانیه جلو';
+
+  @override
+  String get tvReplay => 'پخش دوباره';
+
+  @override
   String get tvError => 'پخش شبکه ممکن نشد. دوباره تلاش کنید.';
 
   @override

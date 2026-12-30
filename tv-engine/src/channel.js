@@ -95,7 +95,8 @@ function filler(channel) {
 }
 
 function channelRev(c) {
-  return JSON.stringify([c.epoch_ms, c.seq_offset, c.disc_offset, c.items]);
+  // Cached tracks also hold the displayed title, description and category.
+  return JSON.stringify([c.epoch_ms, c.seq_offset, c.disc_offset, c.items, c.videos]);
 }
 
 /** Last index i with arr[i] <= x (arr ascending). */

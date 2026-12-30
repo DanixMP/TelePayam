@@ -64,6 +64,21 @@ class AppLocalizationsEn extends AppLocalizations {
   String get tvPlay => 'Watch channel';
 
   @override
+  String get tvReturnLive => 'Back to live';
+
+  @override
+  String get tvSeek => 'Playback position';
+
+  @override
+  String get tvBackTen => 'Back 10 seconds';
+
+  @override
+  String get tvForwardTen => 'Forward 10 seconds';
+
+  @override
+  String get tvReplay => 'Replay';
+
+  @override
   String get tvError => 'Unable to play the channel. Please try again.';
 
   @override

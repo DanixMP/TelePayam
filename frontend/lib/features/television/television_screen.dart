@@ -27,6 +27,7 @@ class TelevisionScreen extends ConsumerStatefulWidget {
 
 class _TelevisionScreenState extends ConsumerState<TelevisionScreen> {
   final _playerKey = GlobalKey();
+  final _scroll = ScrollController();
   TvProgramming? _programming;
   Uri? _stream;
   bool _loading = false;
@@ -88,6 +89,7 @@ class _TelevisionScreenState extends ConsumerState<TelevisionScreen> {
   }
 
   Future<void> _play() async {
+    _renewal?.cancel();
     final request = ++_request;
     setState(() {
       _loading = _stream == null;
@@ -97,11 +99,12 @@ class _TelevisionScreenState extends ConsumerState<TelevisionScreen> {
       final response = await ref.read(apiClientProvider).post('/tv/playback');
       if (!mounted || request != _request) return;
       var path = response.data!['path'] as String;
-      if (_videoId != null)
+      if (_videoId != null) {
         path = path.replaceFirst(
           '/tv/master.m3u8',
           '/tv/vod/$_videoId/master.m3u8',
         );
+      }
       setState(() {
         _stream = Uri.parse('${AppConfig.apiBaseUrl}$path');
         _loading = false;
@@ -112,8 +115,18 @@ class _TelevisionScreenState extends ConsumerState<TelevisionScreen> {
     }
   }
 
+  void _selectVideo(String? id, String? title) {
+    _videoId = id;
+    _videoTitle = title;
+    _stream = null;
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+    if (id == null) _loadGuide();
+    _play();
+  }
+
   @override
   void dispose() {
+    _scroll.dispose();
     _refresh?.cancel();
     _renewal?.cancel();
     super.dispose();
@@ -139,11 +152,15 @@ class _TelevisionScreenState extends ConsumerState<TelevisionScreen> {
     }
     final guide = _programming;
     final canPlay =
-        !busy && !playingAudio && (guide?.current != null || _guideFailed);
+        !busy &&
+        !playingAudio &&
+        (_videoId != null || guide?.current != null || _guideFailed);
+    final returnLive = _videoId == null ? null : () => _selectVideo(null, null);
     final player = TvPlayer(
       key: _playerKey,
       url: _stream,
-      loading: _loading || (guide == null && !_guideFailed),
+      loading: _loading || (_videoId == null && guide == null && !_guideFailed),
+      onReturnLive: returnLive,
       canPlay: canPlay,
       fullscreen: fullscreen,
       onFullscreen: () => _fullscreen(!fullscreen),
@@ -174,6 +191,7 @@ class _TelevisionScreenState extends ConsumerState<TelevisionScreen> {
           child: fullscreen
               ? player
               : SingleChildScrollView(
+                  controller: _scroll,
                   padding: const EdgeInsets.all(AppSpacing.page),
                   child: Center(
                     child: ConstrainedBox(
@@ -186,16 +204,39 @@ class _TelevisionScreenState extends ConsumerState<TelevisionScreen> {
                             children: [
                               AspectRatio(aspectRatio: 16 / 9, child: player),
                               const SizedBox(height: AppSpacing.lg),
-                              Text(
-                                _videoTitle ?? l10n.tvChannel,
-                                style: Theme.of(context).textTheme.titleMedium,
+                              Row(
+                                children: [
+                                  Expanded(
+                                    child: Text(
+                                      _videoTitle ?? l10n.tvChannel,
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleMedium,
+                                    ),
+                                  ),
+                                  if (returnLive != null)
+                                    TextButton.icon(
+                                      onPressed: busy || playingAudio
+                                          ? null
+                                          : returnLive,
+                                      icon: const SwmIcon(
+                                        'screen',
+                                        size: AppIconSize.md,
+                                      ),
+                                      label: Text(l10n.tvReturnLive),
+                                    ),
+                                ],
                               ),
                               const SizedBox(height: AppSpacing.md),
                               if (_failed ||
-                                  _guideFailed ||
+                                  (_videoId == null && _guideFailed) ||
                                   busy ||
                                   playingAudio ||
-                                  (guide != null && guide.current == null))
+                                  (_videoId == null &&
+                                      guide != null &&
+                                      guide.current == null))
                                 Padding(
                                   padding: const EdgeInsets.only(
                                     bottom: AppSpacing.md,
@@ -222,28 +263,15 @@ class _TelevisionScreenState extends ConsumerState<TelevisionScreen> {
                                         ),
                                   ),
                                 ),
-                              if (guide?.current != null)
+                              if (_videoId == null && guide?.current != null)
                                 TvOnAir(programming: guide!),
                               const SizedBox(height: AppSpacing.xl),
-                              TvLibrary(
-                                onVideo: (id, title) {
-                                  _videoId = id;
-                                  _videoTitle = title;
-                                  _play();
-                                },
-                              ),
-                              if (_videoId != null)
-                                TextButton(
-                                  onPressed: () {
-                                    _videoId = null;
-                                    _videoTitle = null;
-                                    _play();
-                                  },
-                                  child: Text(l10n.tvChannel),
-                                ),
+                              TvLibrary(onVideo: _selectVideo),
                             ],
                           );
-                          if (guide == null || guide.upcoming.isEmpty) {
+                          if (_videoId != null ||
+                              guide == null ||
+                              guide.upcoming.isEmpty) {
                             return content;
                           }
                           final next = TvUpcoming(programmes: guide.upcoming);

@@ -30,13 +30,15 @@ class _TvLibraryState extends ConsumerState<TvLibrary> {
   Widget _list(Future<List<dynamic>> future, bool schedule) => FutureBuilder(
     future: future,
     builder: (context, snapshot) {
-      if (snapshot.hasError)
+      if (snapshot.hasError) {
         return TextButton(
           onPressed: () => setState(_load),
           child: Text(context.l10n.retry),
         );
-      if (!snapshot.hasData)
+      }
+      if (!snapshot.hasData) {
         return const Center(child: CircularProgressIndicator());
+      }
       final rows = snapshot.data!;
       if (rows.isEmpty) return const Center(child: Text('—'));
       return Column(

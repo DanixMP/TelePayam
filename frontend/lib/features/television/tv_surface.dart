@@ -15,6 +15,9 @@ class TvSurface extends StatefulWidget {
     required this.muted,
     required this.onState,
     required this.onError,
+    required this.onPosition,
+    required this.initialPosition,
+    required this.autoplay,
     super.key,
   });
 
@@ -22,6 +25,9 @@ class TvSurface extends StatefulWidget {
   final bool muted;
   final void Function(bool playing, bool buffering) onState;
   final VoidCallback onError;
+  final ValueChanged<({Duration position, Duration duration})>? onPosition;
+  final Duration initialPosition;
+  final bool autoplay;
 
   @override
   State<TvSurface> createState() => TvSurfaceState();
@@ -45,7 +51,10 @@ class TvSurfaceState extends State<TvSurface> {
       await player.initialize();
       if (!mounted) return;
       await player.setVolume(widget.muted ? 0 : 1);
-      if (mounted) await player.play();
+      if (mounted && widget.initialPosition > Duration.zero) {
+        await player.seekTo(widget.initialPosition);
+      }
+      if (mounted && widget.autoplay) await player.play();
     } catch (_) {
       if (mounted) widget.onError();
     }
@@ -57,12 +66,21 @@ class TvSurfaceState extends State<TvSurface> {
     if (value.hasError) {
       widget.onError();
     } else if (value.isInitialized) {
+      widget.onPosition?.call((
+        position: value.position,
+        duration: value.duration,
+      ));
       widget.onState(value.isPlaying, value.isBuffering);
     }
   }
 
-  Future<void> toggle() =>
-      player.value.isPlaying ? player.pause() : player.play();
+  Future<void> seek(Duration position) => player.seekTo(position);
+
+  Future<void> toggle() async {
+    if (player.value.isPlaying) return player.pause();
+    if (player.value.isCompleted) await player.seekTo(Duration.zero);
+    if (mounted) await player.play();
+  }
 
   @override
   void didUpdateWidget(TvSurface oldWidget) {

@@ -1,4 +1,5 @@
 import asyncio
+import os
 from contextlib import asynccontextmanager, suppress
 from pathlib import Path
 
@@ -27,6 +28,8 @@ from app.modules.search.router import router as search_router
 from app.modules.services.router import router as services_router
 from app.modules.stickers.router import router as stickers_router
 from app.modules.television import router as television_router
+from app.modules.tv_admin import router as tv_admin_router
+from app.modules.tv_admin import upload_worker
 from app.modules.users.router import router as users_router
 
 configure_logging()
@@ -41,7 +44,11 @@ async def lifespan(_: FastAPI):
         async with engine.begin() as connection:
             await connection.run_sync(Base.metadata.create_all)
     listener = asyncio.create_task(manager.listen(get_store()))
+    worker = asyncio.create_task(upload_worker())
     yield
+    worker.cancel()
+    with suppress(asyncio.CancelledError):
+        await worker
     listener.cancel()
     with suppress(asyncio.CancelledError):
         await listener
@@ -76,6 +83,7 @@ for router in (
     media_router,
     stickers_router,
     television_router,
+    tv_admin_router,
     calls_router,
     realtime_router,
 ):
@@ -98,3 +106,9 @@ async def ready():
     async with SessionLocal() as db:
         await db.execute(text("SELECT 1"))
     return {"status": "ready"}
+
+
+# Serve the locally built Flutter app after the API and admin routes.
+if settings.environment == "development" and os.getenv("TV_STUDENT_WEB") == "1":
+    web = Path(__file__).resolve().parents[2] / "frontend" / "build" / "web"
+    app.mount("/", StaticFiles(directory=web, html=True), name="student-web")

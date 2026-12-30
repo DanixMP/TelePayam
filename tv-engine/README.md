@@ -39,3 +39,16 @@ The authenticated API under `/api/v1/tv` exposes `GET /home`, `GET /videos`,
 lineup and scheduled programmes using `PUT /channels/main/programming` with
 `items` (ordered video UUIDs) and `programs` (objects with `video_id` and UTC
 `start_ms` in Unix milliseconds).
+
+## Admin panel
+
+Apply migration `0014` and set `TV_SAMPLE=1` on FastAPI. The API process needs
+Node.js, FFmpeg and FFprobe on PATH or the corresponding `FFMPEG_PATH` and
+`FFPROBE_PATH` variables. Run the engine as described above, then open
+`/admin/#tv` and sign in with an active admin or super admin account.
+
+MP4, MOV, WebM and MKV uploads are limited by `TV_MAX_UPLOAD_BYTES` (512 MiB by default). The
+background worker converts queued uploads and publishes successful videos
+to the archive. Add them to the rotation or schedule and save the programming
+separately. The schedule uses the browser's local time. To delete a video,
+remove it from the rotation and all scheduled entries and save first.

@@ -206,6 +206,36 @@ abstract class AppLocalizations {
   /// **'Watch channel'**
   String get tvPlay;
 
+  /// No description provided for @tvReturnLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to live'**
+  String get tvReturnLive;
+
+  /// No description provided for @tvSeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback position'**
+  String get tvSeek;
+
+  /// No description provided for @tvBackTen.
+  ///
+  /// In en, this message translates to:
+  /// **'Back 10 seconds'**
+  String get tvBackTen;
+
+  /// No description provided for @tvForwardTen.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward 10 seconds'**
+  String get tvForwardTen;
+
+  /// No description provided for @tvReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay'**
+  String get tvReplay;
+
   /// No description provided for @tvError.
   ///
   /// In en, this message translates to:

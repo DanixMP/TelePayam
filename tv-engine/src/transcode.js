@@ -81,7 +81,7 @@ export function hlsArgs(inputArgs, outDir, hasAudio) {
   return args;
 }
 
-export async function processVideo(video, knownInfo) {
+export async function processVideo(video, knownInfo, onProgress) {
   const input = path.join(config.uploadsDir, video.source_file);
   const outDir = path.join(config.mediaDir, video.id);
   const tmpDir = `${outDir}.tmp`;
@@ -94,7 +94,28 @@ export async function processVideo(video, knownInfo) {
     fs.rmSync(tmpDir, { recursive: true, force: true });
     for (const r of config.renditions) fs.mkdirSync(path.join(tmpDir, r.name), { recursive: true });
 
-    await run(config.ffmpeg, hlsArgs(['-i', input], tmpDir, info.hasAudio));
+    const args = hlsArgs(['-i', input], tmpDir, info.hasAudio);
+    if (onProgress) {
+      args.unshift('-progress', 'pipe:1', '-stats_period', '0.5');
+      let pending = '';
+      let last = 0;
+      await run(config.ffmpeg, args, chunk => {
+        const lines = (pending + chunk).split('\n');
+        pending = lines.pop();
+        for (const line of lines) {
+          const match = /^out_time_us=(\d+)$/.exec(line.trim());
+          if (!match) continue;
+          const percent = Math.min(98, Math.floor(Number(match[1]) / (info.duration * 10000)));
+          if (percent > last) {
+            onProgress(percent);
+            last = percent;
+          }
+        }
+      });
+      onProgress(99);
+    } else {
+      await run(config.ffmpeg, args);
+    }
 
     await run(config.ffmpeg, [
       '-hide_banner', '-y', '-nostdin', '-ss', String(Math.min(info.duration * 0.2, 30)), '-i', input,

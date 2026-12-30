@@ -43,6 +43,9 @@ class TvSurface extends StatefulWidget {
     required this.muted,
     required this.onState,
     required this.onError,
+    required this.onPosition,
+    required this.initialPosition,
+    required this.autoplay,
     super.key,
   });
 
@@ -50,6 +53,9 @@ class TvSurface extends StatefulWidget {
   final bool muted;
   final void Function(bool playing, bool buffering) onState;
   final VoidCallback onError;
+  final ValueChanged<({Duration position, Duration duration})>? onPosition;
+  final Duration initialPosition;
+  final bool autoplay;
 
   @override
   State<TvSurface> createState() => TvSurfaceState();
@@ -65,7 +71,7 @@ class TvSurfaceState extends State<TvSurface> {
     final video = element as web.HTMLVideoElement;
     _video = video;
     video
-      ..autoplay = true
+      ..autoplay = widget.autoplay
       ..muted = widget.muted
       ..playsInline = true
       ..style.width = '100%'
@@ -74,11 +80,33 @@ class TvSurfaceState extends State<TvSurface> {
       ..style.pointerEvents = 'none';
     _subscriptions.addAll([
       video.onCanPlay.listen((_) => widget.onState(!video.paused, false)),
+      video.onEnded.listen((_) => widget.onState(false, false)),
       video.onPlaying.listen((_) => widget.onState(true, false)),
       video.onPause.listen((_) => widget.onState(false, false)),
       video.onWaiting.listen((_) => widget.onState(!video.paused, true)),
       video.onError.listen((_) => widget.onError()),
     ]);
+    if (widget.onPosition != null) {
+      void report() {
+        if (!video.duration.isFinite || !video.currentTime.isFinite) return;
+        widget.onPosition?.call((
+          position: Duration(milliseconds: (video.currentTime * 1000).round()),
+          duration: Duration(milliseconds: (video.duration * 1000).round()),
+        ));
+      }
+
+      _subscriptions.addAll([
+        video.onLoadedMetadata.listen((_) {
+          if (widget.initialPosition > Duration.zero) {
+            video.currentTime = widget.initialPosition.inMilliseconds / 1000;
+          }
+          report();
+        }),
+        video.onDurationChange.listen((_) => report()),
+        video.onTimeUpdate.listen((_) => report()),
+        video.onSeeked.listen((_) => report()),
+      ]);
+    }
     if (video.canPlayType('application/vnd.apple.mpegurl').isNotEmpty) {
       video.src = widget.url.toString();
     } else if (_Hls.isSupported()) {
@@ -96,10 +124,15 @@ class TvSurfaceState extends State<TvSurface> {
     }
   }
 
+  Future<void> seek(Duration position) async {
+    _video?.currentTime = position.inMilliseconds / 1000;
+  }
+
   Future<void> toggle() async {
     final video = _video;
     if (video == null) return;
     if (video.paused) {
+      if (video.ended) video.currentTime = 0;
       await video.play().toDart;
     } else {
       video.pause();
