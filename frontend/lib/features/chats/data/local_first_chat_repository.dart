@@ -1210,6 +1210,8 @@ class LocalFirstChatRepository implements ChatRepository {
         lastMessageSequence: Value(sequence),
         lastMessageBody: Value(deleted ? null : message.body),
         lastMessageType: Value(message.generatedPreviewType),
+        lastMessageSenderId: Value(message.senderId),
+        lastMessageSenderName: const Value(null),
         lastMessageAt: Value(timestamp),
         lastMessageEditedAt: Value(editedAt),
       ),
@@ -1248,6 +1250,8 @@ class LocalFirstChatRepository implements ChatRepository {
   static const _deletedPreview = ConversationsCompanion(
     lastMessageBody: Value(null),
     lastMessageType: Value('deleted'),
+    lastMessageSenderId: Value(null),
+    lastMessageSenderName: Value(null),
   );
 
   Expression<bool> _canUpdateMessage(
@@ -1371,6 +1375,8 @@ class LocalFirstChatRepository implements ChatRepository {
           item.lastMessageType == 'deleted' ? null : item.lastMessageBody,
         ),
         lastMessageType: Value(item.lastMessageType),
+        lastMessageSenderId: Value(item.lastMessageSenderId),
+        lastMessageSenderName: Value(item.lastMessageSenderName),
         lastMessageAt: Value(item.lastMessageAt?.millisecondsSinceEpoch),
         lastMessageEditedAt: Value(
           item.lastMessageEditedAt?.millisecondsSinceEpoch,
@@ -1434,6 +1440,13 @@ class LocalFirstChatRepository implements ChatRepository {
       lastMessageType: useServerPreview
           ? row.lastMessageType
           : preview?.generatedPreviewType,
+      lastMessageSenderId: useServerPreview
+          ? row.lastMessageSenderId
+          : preview?.senderId,
+      lastMessageSenderName:
+          useServerPreview || row.lastMessageSenderId == preview?.senderId
+          ? row.lastMessageSenderName
+          : null,
       lastMessageAt: useServerPreview && row.lastMessageAt != null
           ? DateTime.fromMillisecondsSinceEpoch(row.lastMessageAt!)
           : preview?.createdAt,

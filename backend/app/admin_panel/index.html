@@ -33,6 +33,7 @@
       <nav id="panel-nav" class="tabs" aria-label="Admin sections" data-i18n-label="adminSections" hidden>
         <button type="button" data-view="approvals" aria-current="page" data-i18n="tabApprovals">Pending approvals</button>
         <button type="button" data-view="users" data-i18n="tabUsers">Users</button>
+        <button type="button" data-view="tv" data-i18n="tabTv">Television</button>
         <button type="button" data-view="reports" data-i18n="tabReports">Reports</button>
       </nav>
     </div>
@@ -242,6 +243,56 @@
             <p id="reports-range" class="page-info" aria-live="polite"></p>
             <button type="button" id="reports-next" class="secondary" data-i18n="next">Next</button>
           </div>
+        </div>
+      </section>
+      <section id="view-tv" class="view" data-view="tv" aria-labelledby="tv-title" hidden>
+        <div class="page-heading">
+          <h1 id="tv-title" tabindex="-1" data-i18n="tabTv">Television</h1>
+          <button id="tv-refresh" type="button" class="secondary" data-i18n="refresh">Refresh</button>
+        </div>
+        <div class="tv-grid">
+          <div class="surface">
+            <h2 id="tv-form-title" data-i18n="tvUpload">Upload video</h2>
+            <form id="tv-form" method="post">
+              <label id="tv-file-label"><span data-i18n="tvFile">MP4</span>
+                <input type="file" name="file" accept=".mp4,.mov,.webm,.mkv" required>
+                <span id="tv-limit" class="hint"></span>
+              </label>
+              <label><span data-i18n="tvName">Title</span><input name="title" maxlength="255" required></label>
+              <label><span data-i18n="tvCategory">Category</span><input name="category" maxlength="120" required></label>
+              <label><span data-i18n="tvDescription">Description</span><textarea name="description" rows="3" maxlength="2000"></textarea></label>
+              <button id="tv-submit" class="primary" data-i18n="tvUpload">Upload video</button>
+              <div id="tv-transfer" hidden>
+                <label for="tv-transfer-bar" id="tv-transfer-text"></label>
+                <progress id="tv-transfer-bar" max="100" value="0"></progress>
+              </div>
+              <button id="tv-cancel" type="button" class="secondary" data-i18n="tvCancel" hidden>Cancel</button>
+            </form>
+          </div>
+          <div class="surface">
+            <h2 data-i18n="tvArchive">Archive</h2>
+            <div id="tv-jobs" aria-live="polite"></div>
+            <div id="tv-videos"></div>
+          </div>
+        </div>
+        <div class="surface tv-programming">
+          <h2 data-i18n="tvProgramming">Channel programming</h2>
+          <div class="tv-grid">
+            <div>
+              <h3 data-i18n="tvRotation">Rotation</h3>
+              <div id="tv-items"></div>
+            </div>
+            <div>
+              <h3 data-i18n="tvSchedule">Schedule</h3>
+              <form id="tv-schedule" method="post">
+                <select id="tv-choice" required data-i18n-label="tvName"></select>
+                <label><span data-i18n="tvTime">Local time</span><input type="datetime-local" id="tv-time" required></label>
+                <button class="secondary" data-i18n="tvAdd">Add</button>
+              </form>
+              <div id="tv-events"></div>
+            </div>
+          </div>
+          <button id="tv-save" type="button" class="primary" data-i18n="tvSave">Save</button>
         </div>
       </section>
     </div>

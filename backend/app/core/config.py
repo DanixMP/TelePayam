@@ -22,6 +22,7 @@ class Settings(BaseSettings):
     sms_provider: str = "console"
     media_root: Path = Path("var/media")
     max_upload_bytes: int = 25 * 1024 * 1024
+    tv_max_upload_bytes: int = Field(default=512 * 1024 * 1024, gt=0)
     public_base_url: str = "http://localhost:8000"
     livekit_url: str = "ws://localhost:7880"
     livekit_api_key: str = "devkey"

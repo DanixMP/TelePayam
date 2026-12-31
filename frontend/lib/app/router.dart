@@ -4,6 +4,8 @@ import 'package:go_router/go_router.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/main_shell.dart';
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/config/app_config.dart';
+import 'package:university_messenger/features/television/television_screen.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/admin/admin_screen.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
@@ -140,6 +142,11 @@ final routerProvider = Provider<GoRouter>((ref) {
               ),
             ],
           ),
+          if (AppConfig.tvSample)
+            GoRoute(
+              path: TelevisionScreen.path,
+              builder: (_, _) => const TelevisionScreen(),
+            ),
           GoRoute(
             path: SettingsScreen.path,
             builder: (_, _) => const SettingsScreen(),

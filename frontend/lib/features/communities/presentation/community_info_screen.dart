@@ -1,3 +1,4 @@
+import 'package:university_messenger/core/widgets/list_skeleton.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -325,7 +326,7 @@ class _CommunityInfoScreenState extends ConsumerState<CommunityInfoScreen> {
 
   Widget _buildMissingContent() {
     if (_loading) {
-      return const Center(child: shadcn.CircularProgressIndicator());
+      return const ListSkeleton();
     }
     return CommunityStateMessage(
       icon: Icons.cloud_off_rounded,

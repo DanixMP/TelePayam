@@ -128,12 +128,9 @@ class HomeScreen extends ConsumerWidget {
       // inset as scroll padding so the final row can clear it.
       bottom: isWide,
       child: isWide
-          ? Row(
-              children: [
-                SizedBox(width: 390, child: inbox),
-                const shadcn.VerticalDivider(),
-                Expanded(
-                  child: selectedId == null
+          ? _ResizableSplit(
+              list: inbox,
+              detail: selectedId == null
                       ? _EmptySelection(
                           hasSyncError: initialization.hasError,
                           onRetry: () =>
@@ -144,8 +141,6 @@ class HomeScreen extends ConsumerWidget {
                           embedded: true,
                           initialMessageId: initialMessageId,
                         ),
-                ),
-              ],
             )
           : inbox,
     );
@@ -174,6 +169,47 @@ class HomeScreen extends ConsumerWidget {
           );
         },
       ),
+    );
+  }
+}
+
+/// Wide layout whose chat list can be resized by dragging the divider.
+class _ResizableSplit extends StatefulWidget {
+  const _ResizableSplit({required this.list, required this.detail});
+
+  final Widget list;
+  final Widget detail;
+
+  @override
+  State<_ResizableSplit> createState() => _ResizableSplitState();
+}
+
+class _ResizableSplitState extends State<_ResizableSplit> {
+  double _width = 390;
+
+  @override
+  Widget build(BuildContext context) {
+    final rtl = Directionality.of(context) == TextDirection.rtl;
+    return Row(
+      children: [
+        SizedBox(width: _width, child: widget.list),
+        MouseRegion(
+          cursor: SystemMouseCursors.resizeColumn,
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onHorizontalDragUpdate: (details) => setState(() {
+              final delta = rtl ? -details.delta.dx : details.delta.dx;
+              _width = (_width + delta).clamp(300.0, 480.0);
+            }),
+            child: const SizedBox(
+              width: 8,
+              height: double.infinity,
+              child: Center(child: VerticalDivider(width: 1, thickness: 1)),
+            ),
+          ),
+        ),
+        Expanded(child: widget.detail),
+      ],
     );
   }
 }

@@ -6,17 +6,18 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/app/theme/app_metrics.dart';
+import 'package:university_messenger/core/config/app_config.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
+import 'package:university_messenger/core/widgets/app_icon.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/swm_icon.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/calls/calls_feature.dart';
-import 'package:university_messenger/features/people/profile_screen.dart';
 import 'package:university_messenger/features/services/services_routes.dart';
 import 'package:university_messenger/features/settings/settings_screen.dart';
+import 'package:university_messenger/features/television/television_screen.dart';
 import 'package:university_messenger/l10n/localization_extensions.dart';
-import 'package:university_messenger/app/theme/app_metrics.dart';
-import 'package:university_messenger/core/widgets/app_icon.dart';
 
 /// Hosts the compact navigation island on the messenger's main destinations.
 class MainShell extends ConsumerWidget {
@@ -57,17 +58,18 @@ class MainShell extends ConsumerWidget {
           icon: 'grid-4',
           selectedIcon: 'grid-4',
         ),
+      if (AppConfig.tvSample && account?.status == AccountStatus.active)
+        (
+          path: TelevisionScreen.path,
+          label: l10n.television,
+          icon: 'screen',
+          selectedIcon: 'screen',
+        ),
       (
         path: SettingsScreen.path,
         label: l10n.settings,
         icon: 'settings',
         selectedIcon: 'settings',
-      ),
-      (
-        path: ProfileScreen.path,
-        label: l10n.profile,
-        icon: 'user-1',
-        selectedIcon: 'user-2',
       ),
     ];
     final selectedIndex = destinations.indexWhere(
@@ -82,6 +84,8 @@ class MainShell extends ConsumerWidget {
     );
     final showNavigation =
         selectedIndex >= 0 &&
+        !(navigationPath == TelevisionScreen.path &&
+            ref.watch(tvFullscreenProvider)) &&
         active &&
         MediaQuery.sizeOf(context).width < 900 &&
         !keyboardVisible;
@@ -255,9 +259,34 @@ class _NavigationIsland extends StatelessWidget {
       children: [
         for (var index = 0; index < destinations.length; index++)
           Expanded(
-            child: _NavigationItem(
-              destination: destinations[index],
-              selected: selectedIndex == index,
+            child: Column(
+              children: [
+                _NavigationItem(
+                  destination: destinations[index],
+                  selected: selectedIndex == index,
+                ),
+                // The icon button above already carries the semantics.
+                GestureDetector(
+                  excludeFromSemantics: true,
+                  behavior: HitTestBehavior.opaque,
+                  onTap: () => context.go(destinations[index].path),
+                  child: ExcludeSemantics(
+                    child: Text(
+                      destinations[index].label,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      textScaler: TextScaler.noScaling,
+                      style: TextStyle(
+                        fontSize: AppTextSize.caption,
+                        height: 1.3,
+                        color: selectedIndex == index
+                            ? colors.primary
+                            : colors.onSurfaceVariant,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
       ],
@@ -284,7 +313,9 @@ class _NavigationIsland extends StatelessWidget {
               enabled: !highContrast,
               filter: ImageFilter.blur(sigmaX: 16, sigmaY: 16),
               child: ColoredBox(
-                color: colors.surfaceContainerLow,
+                color: colors.surfaceContainerLow.withValues(
+                  alpha: highContrast ? 1 : 0.78,
+                ),
                 child: Padding(
                   padding: const EdgeInsets.symmetric(
                     horizontal: AppSpacing.sm,
@@ -295,7 +326,7 @@ class _NavigationIsland extends StatelessWidget {
                     container: true,
                     explicitChildNodes: true,
                     child: SizedBox(
-                      height: 48,
+                      height: 64,
                       child: LayoutBuilder(
                         builder: (context, constraints) {
                           final cellWidth =
@@ -315,7 +346,7 @@ class _NavigationIsland extends StatelessWidget {
                                   start: (position + 0.5) * cellWidth - 24,
                                   width: 48,
                                   top: 0,
-                                  bottom: 0,
+                                  height: 48,
                                   child: DecoratedBox(
                                     key: const ValueKey('navigation-indicator'),
                                     decoration: BoxDecoration(

@@ -890,6 +890,28 @@ class $ConversationsTable extends Conversations
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _lastMessageSenderIdMeta =
+      const VerificationMeta('lastMessageSenderId');
+  @override
+  late final GeneratedColumn<String> lastMessageSenderId =
+      GeneratedColumn<String>(
+        'last_message_sender_id',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
+  static const VerificationMeta _lastMessageSenderNameMeta =
+      const VerificationMeta('lastMessageSenderName');
+  @override
+  late final GeneratedColumn<String> lastMessageSenderName =
+      GeneratedColumn<String>(
+        'last_message_sender_name',
+        aliasedName,
+        true,
+        type: DriftSqlType.string,
+        requiredDuringInsert: false,
+      );
   static const VerificationMeta _lastMessageAtMeta = const VerificationMeta(
     'lastMessageAt',
   );
@@ -991,6 +1013,8 @@ class $ConversationsTable extends Conversations
     lastMessageSequence,
     lastMessageBody,
     lastMessageType,
+    lastMessageSenderId,
+    lastMessageSenderName,
     lastMessageAt,
     lastMessageEditedAt,
     isProfessorChannel,
@@ -1134,6 +1158,24 @@ class $ConversationsTable extends Conversations
         ),
       );
     }
+    if (data.containsKey('last_message_sender_id')) {
+      context.handle(
+        _lastMessageSenderIdMeta,
+        lastMessageSenderId.isAcceptableOrUnknown(
+          data['last_message_sender_id']!,
+          _lastMessageSenderIdMeta,
+        ),
+      );
+    }
+    if (data.containsKey('last_message_sender_name')) {
+      context.handle(
+        _lastMessageSenderNameMeta,
+        lastMessageSenderName.isAcceptableOrUnknown(
+          data['last_message_sender_name']!,
+          _lastMessageSenderNameMeta,
+        ),
+      );
+    }
     if (data.containsKey('last_message_at')) {
       context.handle(
         _lastMessageAtMeta,
@@ -1263,6 +1305,14 @@ class $ConversationsTable extends Conversations
         DriftSqlType.string,
         data['${effectivePrefix}last_message_type'],
       ),
+      lastMessageSenderId: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_message_sender_id'],
+      ),
+      lastMessageSenderName: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}last_message_sender_name'],
+      ),
       lastMessageAt: attachedDatabase.typeMapping.read(
         DriftSqlType.int,
         data['${effectivePrefix}last_message_at'],
@@ -1317,6 +1367,8 @@ class Conversation extends DataClass implements Insertable<Conversation> {
   final int? lastMessageSequence;
   final String? lastMessageBody;
   final String? lastMessageType;
+  final String? lastMessageSenderId;
+  final String? lastMessageSenderName;
   final int? lastMessageAt;
   final int? lastMessageEditedAt;
   final bool isProfessorChannel;
@@ -1341,6 +1393,8 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     this.lastMessageSequence,
     this.lastMessageBody,
     this.lastMessageType,
+    this.lastMessageSenderId,
+    this.lastMessageSenderName,
     this.lastMessageAt,
     this.lastMessageEditedAt,
     required this.isProfessorChannel,
@@ -1383,6 +1437,12 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     }
     if (!nullToAbsent || lastMessageType != null) {
       map['last_message_type'] = Variable<String>(lastMessageType);
+    }
+    if (!nullToAbsent || lastMessageSenderId != null) {
+      map['last_message_sender_id'] = Variable<String>(lastMessageSenderId);
+    }
+    if (!nullToAbsent || lastMessageSenderName != null) {
+      map['last_message_sender_name'] = Variable<String>(lastMessageSenderName);
     }
     if (!nullToAbsent || lastMessageAt != null) {
       map['last_message_at'] = Variable<int>(lastMessageAt);
@@ -1436,6 +1496,12 @@ class Conversation extends DataClass implements Insertable<Conversation> {
       lastMessageType: lastMessageType == null && nullToAbsent
           ? const Value.absent()
           : Value(lastMessageType),
+      lastMessageSenderId: lastMessageSenderId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastMessageSenderId),
+      lastMessageSenderName: lastMessageSenderName == null && nullToAbsent
+          ? const Value.absent()
+          : Value(lastMessageSenderName),
       lastMessageAt: lastMessageAt == null && nullToAbsent
           ? const Value.absent()
           : Value(lastMessageAt),
@@ -1478,6 +1544,12 @@ class Conversation extends DataClass implements Insertable<Conversation> {
       ),
       lastMessageBody: serializer.fromJson<String?>(json['lastMessageBody']),
       lastMessageType: serializer.fromJson<String?>(json['lastMessageType']),
+      lastMessageSenderId: serializer.fromJson<String?>(
+        json['lastMessageSenderId'],
+      ),
+      lastMessageSenderName: serializer.fromJson<String?>(
+        json['lastMessageSenderName'],
+      ),
       lastMessageAt: serializer.fromJson<int?>(json['lastMessageAt']),
       lastMessageEditedAt: serializer.fromJson<int?>(
         json['lastMessageEditedAt'],
@@ -1509,6 +1581,10 @@ class Conversation extends DataClass implements Insertable<Conversation> {
       'lastMessageSequence': serializer.toJson<int?>(lastMessageSequence),
       'lastMessageBody': serializer.toJson<String?>(lastMessageBody),
       'lastMessageType': serializer.toJson<String?>(lastMessageType),
+      'lastMessageSenderId': serializer.toJson<String?>(lastMessageSenderId),
+      'lastMessageSenderName': serializer.toJson<String?>(
+        lastMessageSenderName,
+      ),
       'lastMessageAt': serializer.toJson<int?>(lastMessageAt),
       'lastMessageEditedAt': serializer.toJson<int?>(lastMessageEditedAt),
       'isProfessorChannel': serializer.toJson<bool>(isProfessorChannel),
@@ -1536,6 +1612,8 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     Value<int?> lastMessageSequence = const Value.absent(),
     Value<String?> lastMessageBody = const Value.absent(),
     Value<String?> lastMessageType = const Value.absent(),
+    Value<String?> lastMessageSenderId = const Value.absent(),
+    Value<String?> lastMessageSenderName = const Value.absent(),
     Value<int?> lastMessageAt = const Value.absent(),
     Value<int?> lastMessageEditedAt = const Value.absent(),
     bool? isProfessorChannel,
@@ -1566,6 +1644,12 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     lastMessageType: lastMessageType.present
         ? lastMessageType.value
         : this.lastMessageType,
+    lastMessageSenderId: lastMessageSenderId.present
+        ? lastMessageSenderId.value
+        : this.lastMessageSenderId,
+    lastMessageSenderName: lastMessageSenderName.present
+        ? lastMessageSenderName.value
+        : this.lastMessageSenderName,
     lastMessageAt: lastMessageAt.present
         ? lastMessageAt.value
         : this.lastMessageAt,
@@ -1614,6 +1698,12 @@ class Conversation extends DataClass implements Insertable<Conversation> {
       lastMessageType: data.lastMessageType.present
           ? data.lastMessageType.value
           : this.lastMessageType,
+      lastMessageSenderId: data.lastMessageSenderId.present
+          ? data.lastMessageSenderId.value
+          : this.lastMessageSenderId,
+      lastMessageSenderName: data.lastMessageSenderName.present
+          ? data.lastMessageSenderName.value
+          : this.lastMessageSenderName,
       lastMessageAt: data.lastMessageAt.present
           ? data.lastMessageAt.value
           : this.lastMessageAt,
@@ -1653,6 +1743,8 @@ class Conversation extends DataClass implements Insertable<Conversation> {
           ..write('lastMessageSequence: $lastMessageSequence, ')
           ..write('lastMessageBody: $lastMessageBody, ')
           ..write('lastMessageType: $lastMessageType, ')
+          ..write('lastMessageSenderId: $lastMessageSenderId, ')
+          ..write('lastMessageSenderName: $lastMessageSenderName, ')
           ..write('lastMessageAt: $lastMessageAt, ')
           ..write('lastMessageEditedAt: $lastMessageEditedAt, ')
           ..write('isProfessorChannel: $isProfessorChannel, ')
@@ -1682,6 +1774,8 @@ class Conversation extends DataClass implements Insertable<Conversation> {
     lastMessageSequence,
     lastMessageBody,
     lastMessageType,
+    lastMessageSenderId,
+    lastMessageSenderName,
     lastMessageAt,
     lastMessageEditedAt,
     isProfessorChannel,
@@ -1710,6 +1804,8 @@ class Conversation extends DataClass implements Insertable<Conversation> {
           other.lastMessageSequence == this.lastMessageSequence &&
           other.lastMessageBody == this.lastMessageBody &&
           other.lastMessageType == this.lastMessageType &&
+          other.lastMessageSenderId == this.lastMessageSenderId &&
+          other.lastMessageSenderName == this.lastMessageSenderName &&
           other.lastMessageAt == this.lastMessageAt &&
           other.lastMessageEditedAt == this.lastMessageEditedAt &&
           other.isProfessorChannel == this.isProfessorChannel &&
@@ -1736,6 +1832,8 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
   final Value<int?> lastMessageSequence;
   final Value<String?> lastMessageBody;
   final Value<String?> lastMessageType;
+  final Value<String?> lastMessageSenderId;
+  final Value<String?> lastMessageSenderName;
   final Value<int?> lastMessageAt;
   final Value<int?> lastMessageEditedAt;
   final Value<bool> isProfessorChannel;
@@ -1761,6 +1859,8 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     this.lastMessageSequence = const Value.absent(),
     this.lastMessageBody = const Value.absent(),
     this.lastMessageType = const Value.absent(),
+    this.lastMessageSenderId = const Value.absent(),
+    this.lastMessageSenderName = const Value.absent(),
     this.lastMessageAt = const Value.absent(),
     this.lastMessageEditedAt = const Value.absent(),
     this.isProfessorChannel = const Value.absent(),
@@ -1787,6 +1887,8 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     this.lastMessageSequence = const Value.absent(),
     this.lastMessageBody = const Value.absent(),
     this.lastMessageType = const Value.absent(),
+    this.lastMessageSenderId = const Value.absent(),
+    this.lastMessageSenderName = const Value.absent(),
     this.lastMessageAt = const Value.absent(),
     this.lastMessageEditedAt = const Value.absent(),
     this.isProfessorChannel = const Value.absent(),
@@ -1816,6 +1918,8 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     Expression<int>? lastMessageSequence,
     Expression<String>? lastMessageBody,
     Expression<String>? lastMessageType,
+    Expression<String>? lastMessageSenderId,
+    Expression<String>? lastMessageSenderName,
     Expression<int>? lastMessageAt,
     Expression<int>? lastMessageEditedAt,
     Expression<bool>? isProfessorChannel,
@@ -1843,6 +1947,10 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
         'last_message_sequence': lastMessageSequence,
       if (lastMessageBody != null) 'last_message_body': lastMessageBody,
       if (lastMessageType != null) 'last_message_type': lastMessageType,
+      if (lastMessageSenderId != null)
+        'last_message_sender_id': lastMessageSenderId,
+      if (lastMessageSenderName != null)
+        'last_message_sender_name': lastMessageSenderName,
       if (lastMessageAt != null) 'last_message_at': lastMessageAt,
       if (lastMessageEditedAt != null)
         'last_message_edited_at': lastMessageEditedAt,
@@ -1873,6 +1981,8 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     Value<int?>? lastMessageSequence,
     Value<String?>? lastMessageBody,
     Value<String?>? lastMessageType,
+    Value<String?>? lastMessageSenderId,
+    Value<String?>? lastMessageSenderName,
     Value<int?>? lastMessageAt,
     Value<int?>? lastMessageEditedAt,
     Value<bool>? isProfessorChannel,
@@ -1899,6 +2009,9 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
       lastMessageSequence: lastMessageSequence ?? this.lastMessageSequence,
       lastMessageBody: lastMessageBody ?? this.lastMessageBody,
       lastMessageType: lastMessageType ?? this.lastMessageType,
+      lastMessageSenderId: lastMessageSenderId ?? this.lastMessageSenderId,
+      lastMessageSenderName:
+          lastMessageSenderName ?? this.lastMessageSenderName,
       lastMessageAt: lastMessageAt ?? this.lastMessageAt,
       lastMessageEditedAt: lastMessageEditedAt ?? this.lastMessageEditedAt,
       isProfessorChannel: isProfessorChannel ?? this.isProfessorChannel,
@@ -1961,6 +2074,16 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
     if (lastMessageType.present) {
       map['last_message_type'] = Variable<String>(lastMessageType.value);
     }
+    if (lastMessageSenderId.present) {
+      map['last_message_sender_id'] = Variable<String>(
+        lastMessageSenderId.value,
+      );
+    }
+    if (lastMessageSenderName.present) {
+      map['last_message_sender_name'] = Variable<String>(
+        lastMessageSenderName.value,
+      );
+    }
     if (lastMessageAt.present) {
       map['last_message_at'] = Variable<int>(lastMessageAt.value);
     }
@@ -2007,6 +2130,8 @@ class ConversationsCompanion extends UpdateCompanion<Conversation> {
           ..write('lastMessageSequence: $lastMessageSequence, ')
           ..write('lastMessageBody: $lastMessageBody, ')
           ..write('lastMessageType: $lastMessageType, ')
+          ..write('lastMessageSenderId: $lastMessageSenderId, ')
+          ..write('lastMessageSenderName: $lastMessageSenderName, ')
           ..write('lastMessageAt: $lastMessageAt, ')
           ..write('lastMessageEditedAt: $lastMessageEditedAt, ')
           ..write('isProfessorChannel: $isProfessorChannel, ')
@@ -7387,6 +7512,8 @@ typedef $$ConversationsTableCreateCompanionBuilder =
       Value<int?> lastMessageSequence,
       Value<String?> lastMessageBody,
       Value<String?> lastMessageType,
+      Value<String?> lastMessageSenderId,
+      Value<String?> lastMessageSenderName,
       Value<int?> lastMessageAt,
       Value<int?> lastMessageEditedAt,
       Value<bool> isProfessorChannel,
@@ -7414,6 +7541,8 @@ typedef $$ConversationsTableUpdateCompanionBuilder =
       Value<int?> lastMessageSequence,
       Value<String?> lastMessageBody,
       Value<String?> lastMessageType,
+      Value<String?> lastMessageSenderId,
+      Value<String?> lastMessageSenderName,
       Value<int?> lastMessageAt,
       Value<int?> lastMessageEditedAt,
       Value<bool> isProfessorChannel,
@@ -7510,6 +7639,16 @@ class $$ConversationsTableFilterComposer
 
   ColumnFilters<String> get lastMessageType => $composableBuilder(
     column: $table.lastMessageType,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastMessageSenderId => $composableBuilder(
+    column: $table.lastMessageSenderId,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get lastMessageSenderName => $composableBuilder(
+    column: $table.lastMessageSenderName,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7638,6 +7777,16 @@ class $$ConversationsTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<String> get lastMessageSenderId => $composableBuilder(
+    column: $table.lastMessageSenderId,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get lastMessageSenderName => $composableBuilder(
+    column: $table.lastMessageSenderName,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<int> get lastMessageAt => $composableBuilder(
     column: $table.lastMessageAt,
     builder: (column) => ColumnOrderings(column),
@@ -7749,6 +7898,16 @@ class $$ConversationsTableAnnotationComposer
     builder: (column) => column,
   );
 
+  GeneratedColumn<String> get lastMessageSenderId => $composableBuilder(
+    column: $table.lastMessageSenderId,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<String> get lastMessageSenderName => $composableBuilder(
+    column: $table.lastMessageSenderName,
+    builder: (column) => column,
+  );
+
   GeneratedColumn<int> get lastMessageAt => $composableBuilder(
     column: $table.lastMessageAt,
     builder: (column) => column,
@@ -7828,6 +7987,8 @@ class $$ConversationsTableTableManager
                 Value<int?> lastMessageSequence = const Value.absent(),
                 Value<String?> lastMessageBody = const Value.absent(),
                 Value<String?> lastMessageType = const Value.absent(),
+                Value<String?> lastMessageSenderId = const Value.absent(),
+                Value<String?> lastMessageSenderName = const Value.absent(),
                 Value<int?> lastMessageAt = const Value.absent(),
                 Value<int?> lastMessageEditedAt = const Value.absent(),
                 Value<bool> isProfessorChannel = const Value.absent(),
@@ -7853,6 +8014,8 @@ class $$ConversationsTableTableManager
                 lastMessageSequence: lastMessageSequence,
                 lastMessageBody: lastMessageBody,
                 lastMessageType: lastMessageType,
+                lastMessageSenderId: lastMessageSenderId,
+                lastMessageSenderName: lastMessageSenderName,
                 lastMessageAt: lastMessageAt,
                 lastMessageEditedAt: lastMessageEditedAt,
                 isProfessorChannel: isProfessorChannel,
@@ -7880,6 +8043,8 @@ class $$ConversationsTableTableManager
                 Value<int?> lastMessageSequence = const Value.absent(),
                 Value<String?> lastMessageBody = const Value.absent(),
                 Value<String?> lastMessageType = const Value.absent(),
+                Value<String?> lastMessageSenderId = const Value.absent(),
+                Value<String?> lastMessageSenderName = const Value.absent(),
                 Value<int?> lastMessageAt = const Value.absent(),
                 Value<int?> lastMessageEditedAt = const Value.absent(),
                 Value<bool> isProfessorChannel = const Value.absent(),
@@ -7905,6 +8070,8 @@ class $$ConversationsTableTableManager
                 lastMessageSequence: lastMessageSequence,
                 lastMessageBody: lastMessageBody,
                 lastMessageType: lastMessageType,
+                lastMessageSenderId: lastMessageSenderId,
+                lastMessageSenderName: lastMessageSenderName,
                 lastMessageAt: lastMessageAt,
                 lastMessageEditedAt: lastMessageEditedAt,
                 isProfessorChannel: isProfessorChannel,

@@ -1,3 +1,4 @@
+import 'package:university_messenger/core/widgets/list_skeleton.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -111,7 +112,7 @@ class ServiceCatalogScreen extends ConsumerWidget {
     final l10n = context.l10n;
     final catalog = ref.watch(serviceCatalogProvider);
     return catalog.when(
-      loading: () => const Center(child: shadcn.CircularProgressIndicator()),
+      loading: () => const ListSkeleton(),
       error: (error, _) => ServiceErrorState(
         title: l10n.serviceLoadServicesError,
         error: error,
@@ -237,7 +238,7 @@ class StudentRequestListScreen extends ConsumerWidget {
     final requests = ref.watch(serviceRequestsProvider);
     final catalog = ref.watch(serviceCatalogProvider).valueOrNull ?? const [];
     return requests.when(
-      loading: () => const Center(child: shadcn.CircularProgressIndicator()),
+      loading: () => const ListSkeleton(),
       error: (error, _) => ServiceErrorState(
         title: l10n.serviceLoadRequestsError,
         error: error,
@@ -328,7 +329,7 @@ class _StaffQueueScreenState extends ConsumerState<StaffQueueScreen> {
             Expanded(
               child: requests.when(
                 loading: () =>
-                    const Center(child: shadcn.CircularProgressIndicator()),
+                    const ListSkeleton(),
                 error: (error, _) => ServiceErrorState(
                   title: l10n.serviceLoadRequestsError,
                   error: error,

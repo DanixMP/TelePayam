@@ -10,6 +10,81 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
+  String get television => 'TV';
+
+  @override
+  String get tvChannel => 'University channel';
+
+  @override
+  String get tvNow => 'On air';
+
+  @override
+  String get tvUpcoming => 'Up next';
+
+  @override
+  String get tvOffAir => 'No programme is on air right now.';
+
+  @override
+  String get tvUnavailable => 'Channel information is unavailable.';
+
+  @override
+  String get tvPause => 'Pause';
+
+  @override
+  String get tvResume => 'Resume';
+
+  @override
+  String get tvMute => 'Mute';
+
+  @override
+  String get tvUnmute => 'Unmute';
+
+  @override
+  String get tvFullscreen => 'Full screen';
+
+  @override
+  String get tvExitFullscreen => 'Exit full screen';
+
+  @override
+  String get tvQuality => 'Playback quality';
+
+  @override
+  String get tvAuto => 'Auto';
+
+  @override
+  String get tvConnecting => 'Connecting to the channel';
+
+  @override
+  String get tvTestPattern => 'Test pattern';
+
+  @override
+  String get tvColourBars => 'Colour bars';
+
+  @override
+  String get tvPlay => 'Watch channel';
+
+  @override
+  String get tvReturnLive => 'Back to live';
+
+  @override
+  String get tvSeek => 'Playback position';
+
+  @override
+  String get tvBackTen => 'Back 10 seconds';
+
+  @override
+  String get tvForwardTen => 'Forward 10 seconds';
+
+  @override
+  String get tvReplay => 'Replay';
+
+  @override
+  String get tvError => 'Unable to play the channel. Please try again.';
+
+  @override
+  String get tvPaused => 'Playback paused';
+
+  @override
   String get editPhone => 'Edit phone number';
 
   @override

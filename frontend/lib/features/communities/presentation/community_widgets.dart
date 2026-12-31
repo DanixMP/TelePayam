@@ -49,10 +49,16 @@ class CommunityStateMessage extends StatelessWidget {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            AppIcon(
-              icon,
-              size: AppIconSize.display,
-              color: Theme.of(context).colorScheme.primary,
+            CircleAvatar(
+              radius: 48,
+              backgroundColor: Theme.of(
+                context,
+              ).colorScheme.primary.withValues(alpha: 0.12),
+              child: AppIcon(
+                icon,
+                size: AppIconSize.display,
+                color: Theme.of(context).colorScheme.primary,
+              ),
             ),
             const SizedBox(height: 16),
             Text(

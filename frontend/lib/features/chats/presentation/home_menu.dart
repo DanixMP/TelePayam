@@ -7,6 +7,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:shadcn_flutter/shadcn_flutter.dart' as shadcn;
 import 'package:university_messenger/app/providers.dart';
+import 'package:university_messenger/core/config/app_config.dart';
+import 'package:university_messenger/features/television/television_screen.dart';
 import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/app_switch_row.dart';
@@ -111,6 +113,12 @@ class HomeMenu extends ConsumerWidget {
           run: () => router.push<void>('/home/communities/create'),
         ),
       ?services,
+      if (AppConfig.tvSample && isWide && account?.status == AccountStatus.active)
+        (
+          icon: Icons.monitor,
+          label: l10n.television,
+          run: () => router.go(TelevisionScreen.path),
+        ),
       if (role?.isAdmin == true)
         (
           icon: Icons.admin_panel_settings_outlined,

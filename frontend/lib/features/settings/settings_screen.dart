@@ -8,6 +8,8 @@ import 'package:university_messenger/core/widgets/app_action_row.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/inline_error.dart';
 import 'package:university_messenger/core/widgets/island_app_bar.dart';
+import 'package:university_messenger/core/media/media_thumbnail.dart';
+import 'package:university_messenger/features/people/profile_screen.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
 import 'package:university_messenger/features/reports/reports.dart';
 import 'package:university_messenger/features/settings/appearance_screen.dart';
@@ -18,6 +20,26 @@ import 'package:university_messenger/l10n/localization_extensions.dart';
 import 'package:university_messenger/core/widgets/app_icon.dart';
 
 import 'package:university_messenger/app/theme/app_metrics.dart';
+
+/// Telegram-style coloured square behind a settings icon.
+class _IconTile extends StatelessWidget {
+  const _IconTile(this.icon, this.color);
+
+  final IconData icon;
+  final Color color;
+
+  @override
+  Widget build(BuildContext context) => Container(
+    width: 32,
+    height: 32,
+    alignment: Alignment.center,
+    decoration: BoxDecoration(
+      color: color,
+      borderRadius: BorderRadius.circular(8),
+    ),
+    child: AppIcon(icon, size: AppIconSize.md, color: Colors.white),
+  );
+}
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -77,74 +99,115 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   InlineError(message: l10n.settingsSaveError),
                   const SizedBox(height: 16),
                 ],
-                Semantics(
-                  header: true,
-                  child: Text(l10n.language, style: textTheme.titleMedium),
-                ),
-                const SizedBox(height: 8),
+                if (isActive && account != null) ...[
+                  shadcn.Card(
+                    theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
+                    child: AppActionRow(
+                      leading: ContactAvatar(
+                        id: account.avatarId,
+                        radius: 32,
+                        fallback: const CircleAvatar(
+                          radius: 32,
+                          child: AppIcon(Icons.person_outline),
+                        ),
+                      ),
+                      title: Text(
+                        account.displayName.isEmpty
+                            ? account.phone
+                            : account.displayName,
+                        style: textTheme.titleLarge,
+                      ),
+                      subtitle: Text(
+                        account.handle == null
+                            ? account.phone
+                            : '@${account.handle}',
+                        textDirection: TextDirection.ltr,
+                      ),
+                      trailing: const _SettingsArrow(),
+                      onPressed: () => context.push(ProfileScreen.path),
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                ],
+                const SizedBox(height: 20),
                 shadcn.Card(
                   theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      for (final (locale, label) in [
-                        (const Locale('fa'), l10n.persian),
-                        (const Locale('en'), l10n.english),
-                      ])
-                        AppActionRow(
-                          title: Text(label),
-                          selected: locale == settings.locale,
-                          onPressed: _saving
-                              ? null
-                              : () => _save(() => settings.setLocale(locale)),
+                      AppActionRow(
+                        leading: const _IconTile(
+                          shadcn.LucideIcons.palette,
+                          Color(0xFF7E57C2),
                         ),
+                        title: Text(l10n.appearance),
+                        subtitle: Text(
+                          themePresetLabel(l10n, settings.themePreset),
+                        ),
+                        trailing: const _SettingsArrow(),
+                        onPressed: () => context.push(AppearanceScreen.path),
+                      ),
+                      AppActionRow(
+                        leading: const _IconTile(
+                          shadcn.LucideIcons.globe,
+                          Color(0xFF1E88E5),
+                        ),
+                        title: Text(l10n.language),
+                        subtitle: Text(
+                          settings.locale.languageCode == 'fa'
+                              ? l10n.persian
+                              : l10n.english,
+                        ),
+                        trailing: const _SettingsArrow(),
+                        onPressed: _saving
+                            ? null
+                            : () async {
+                                final locale = await showDialog<Locale>(
+                                  context: context,
+                                  builder: (context) => SimpleDialog(
+                                    title: Text(l10n.language),
+                                    children: [
+                                      for (final (value, label) in [
+                                        (const Locale('fa'), l10n.persian),
+                                        (const Locale('en'), l10n.english),
+                                      ])
+                                        SimpleDialogOption(
+                                          onPressed: () =>
+                                              Navigator.pop(context, value),
+                                          child: Text(label),
+                                        ),
+                                    ],
+                                  ),
+                                );
+                                if (locale == null || !mounted) return;
+                                await _save(() => settings.setLocale(locale));
+                              },
+                      ),
+                      if (isActive) ...[
+                        AppActionRow(
+                          leading: const _IconTile(
+                            shadcn.LucideIcons.hardDrive,
+                            Color(0xFF2E8B57),
+                          ),
+                          title: Text(l10n.mediaAndData),
+                          subtitle: Text(l10n.mediaAndDataDescription),
+                          trailing: const _SettingsArrow(),
+                          onPressed: () => context.push(MediaDataScreen.path),
+                        ),
+                        AppActionRow(
+                          leading: const _IconTile(
+                            shadcn.LucideIcons.lock,
+                            Color(0xFF607D8B),
+                          ),
+                          title: Text(l10n.privacy),
+                          trailing: const _SettingsArrow(),
+                          onPressed: () => context.push(PrivacyScreen.path),
+                        ),
+                      ],
                     ],
                   ),
                 ),
-                const SizedBox(height: 20),
-                shadcn.Card(
-                  theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
-                  child: AppActionRow(
-                    leading: const AppIcon(
-                      shadcn.LucideIcons.palette,
-                      size: AppIconSize.md,
-                    ),
-                    title: Text(l10n.appearance),
-                    subtitle: Text(
-                      themePresetLabel(l10n, settings.themePreset),
-                    ),
-                    trailing: const _SettingsArrow(),
-                    onPressed: () => context.push(AppearanceScreen.path),
-                  ),
-                ),
                 if (isActive) ...[
-                  const SizedBox(height: 12),
-                  shadcn.Card(
-                    theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
-                    child: AppActionRow(
-                      leading: const AppIcon(
-                        shadcn.LucideIcons.hardDrive,
-                        size: AppIconSize.md,
-                      ),
-                      title: Text(l10n.mediaAndData),
-                      subtitle: Text(l10n.mediaAndDataDescription),
-                      trailing: const _SettingsArrow(),
-                      onPressed: () => context.push(MediaDataScreen.path),
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  shadcn.Card(
-                    theme: const shadcn.CardTheme(padding: EdgeInsets.all(4)),
-                    child: AppActionRow(
-                      leading: const AppIcon(
-                        shadcn.LucideIcons.lock,
-                        size: AppIconSize.md,
-                      ),
-                      title: Text(l10n.privacy),
-                      trailing: const _SettingsArrow(),
-                      onPressed: () => context.push(PrivacyScreen.path),
-                    ),
-                  ),
                   const SizedBox(height: 20),
                   Semantics(
                     header: true,

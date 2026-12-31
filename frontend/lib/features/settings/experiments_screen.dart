@@ -90,7 +90,7 @@ class _ExperimentsScreenState extends ConsumerState<ExperimentsScreen>
               report,
               style: const TextStyle(
                 fontFamily: 'monospace',
-                fontSize: 12,
+                fontSize: AppTextSize.caption,
                 height: 1.5,
               ),
             ),

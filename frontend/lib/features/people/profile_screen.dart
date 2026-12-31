@@ -1,3 +1,4 @@
+import 'package:university_messenger/core/widgets/list_skeleton.dart';
 import 'package:file_selector/file_selector.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -365,7 +366,7 @@ class PeerProfileScreen extends ConsumerWidget {
         top: false,
         child: conversations.when(
           loading: () =>
-              const Center(child: shadcn.CircularProgressIndicator()),
+              const ListSkeleton(),
           error: (_, _) => unavailable,
           data: (items) {
             final chat = items
@@ -428,10 +429,20 @@ class PeerProfileScreen extends ConsumerWidget {
                 ),
                 if (shared != null) ...[
                   const SizedBox(height: 24),
-                  _SharedMediaSection(
-                    conversationId: conversationId,
-                    summary: shared,
-                  ),
+                  if (shared.asData?.value.available
+                      case final kinds? when kinds.isNotEmpty)
+                    SizedBox(
+                      height: MediaQuery.sizeOf(context).height * 0.7,
+                      child: SharedMediaTabs(
+                        conversationId: conversationId,
+                        kinds: kinds,
+                      ),
+                    )
+                  else
+                    _SharedMediaSection(
+                      conversationId: conversationId,
+                      summary: shared,
+                    ),
                 ],
               ],
             );
@@ -646,10 +657,99 @@ class _ProfileList extends StatelessWidget {
     child: Center(
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: 560),
-        child: ListView(padding: const EdgeInsets.all(20), children: children),
+        child: switch (children) {
+          [final _ProfileIdentity identity, ...final rest] => CustomScrollView(
+            slivers: [
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _CollapsingIdentity(
+                  identity,
+                  MediaQuery.textScalerOf(context).scale(1),
+                ),
+              ),
+              SliverPadding(
+                padding: const EdgeInsets.all(20),
+                sliver: SliverList.list(children: rest),
+              ),
+            ],
+          ),
+          _ => ListView(padding: const EdgeInsets.all(20), children: children),
+        },
       ),
     ),
   );
+}
+
+/// Telegram-like header: the large identity shrinks into a compact pinned row.
+class _CollapsingIdentity extends SliverPersistentHeaderDelegate {
+  const _CollapsingIdentity(this.identity, this.textScale);
+
+  final _ProfileIdentity identity;
+  final double textScale;
+
+  @override
+  double get minExtent => 72;
+
+  @override
+  double get maxExtent => 230 + 60 * textScale;
+
+  @override
+  Widget build(BuildContext context, double shrinkOffset, bool overlaps) {
+    final t = (shrinkOffset / (maxExtent - minExtent)).clamp(0.0, 1.0);
+    final collapsed = t > 0.7;
+    return ColoredBox(
+      color: Theme.of(context).scaffoldBackgroundColor,
+      child: ClipRect(
+        child: Stack(
+          fit: StackFit.expand,
+          children: [
+            if (!collapsed)
+              Opacity(
+                opacity: 1 - t,
+                child: OverflowBox(
+                  alignment: Alignment.topCenter,
+                  minHeight: 0,
+                  maxHeight: double.infinity,
+                  child: Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 0),
+                    child: identity,
+                  ),
+                ),
+              )
+            else
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 20),
+                child: Row(
+                  spacing: 12,
+                  children: [
+                    ContactAvatar(
+                      id: identity.avatarId,
+                      radius: 22,
+                      fallback: const CircleAvatar(
+                        radius: 22,
+                        child: AppIcon(Icons.person_outline),
+                      ),
+                    ),
+                    Expanded(
+                      child: Text(
+                        identity.name,
+                        textDirection: identity.textDirection,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.titleMedium,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  @override
+  bool shouldRebuild(_CollapsingIdentity oldDelegate) => true;
 }
 
 class _PhotoGallery extends StatelessWidget {
