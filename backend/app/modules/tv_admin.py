@@ -12,7 +12,7 @@ from uuid import UUID, uuid4
 import aiofiles
 from fastapi import APIRouter, File, Form, HTTPException, UploadFile
 from pydantic import BaseModel, Field, StringConstraints
-from sqlalchemy import select, update
+from sqlalchemy import select, update, func
 
 from app.core.config import get_settings
 from app.core.deps import AdminUser, Db
@@ -26,6 +26,10 @@ router = APIRouter(prefix="/admin/tv", tags=["television"])
 logger = logging.getLogger(__name__)
 script = Path(__file__).resolve().parents[3] / "tv-engine" / "src" / "prepare.js"
 uploads = data_dir / "uploads"
+
+# MVP: Allow disabling the background transcoding worker for constrained VPS
+# Default: enabled (1). Set TV_WORKER_ENABLED=0 to disable on 1-core/1GB VPS.
+TV_WORKER_ENABLED = os.getenv("TV_WORKER_ENABLED", "1") == "1"
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=255)]
 Category = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 
@@ -98,6 +102,143 @@ async def upload(
         path.unlink(missing_ok=True)
         raise
     return {"id": job_id, "status": "queued"}
+
+
+@router.post("/import-hls", status_code=201)
+async def import_hls(
+    user: AdminUser,
+    db: Db,
+    bundle: Annotated[UploadFile, File(description="tar.gz of pre-built HLS output + meta.json")],
+):
+    """
+    Import a pre-transcoded HLS bundle (for MVP on constrained VPS).
+    
+    Expected .tar.gz structure:
+      {video_id}/
+        360p/index.m3u8, seg_*.ts
+        480p/index.m3u8, seg_*.ts
+        720p/index.m3u8, seg_*.ts
+        master.m3u8
+        meta.json   # {id, title, description, category, duration_ms, created_at}
+        thumb.jpg   # optional
+    """
+    require_tv()
+    import tarfile
+    import tempfile
+    from pathlib import Path
+    
+    if not bundle.filename or not bundle.filename.endswith(".tar.gz"):
+        raise HTTPException(400, "File must be a .tar.gz archive")
+    
+    limit = get_settings().tv_max_upload_bytes
+    
+    with tempfile.TemporaryDirectory() as tmpdir:
+        tmpdir = Path(tmpdir)
+        archive_path = tmpdir / "bundle.tar.gz"
+        
+        # Save uploaded archive
+        size = 0
+        async with aiofiles.open(archive_path, "wb") as f:
+            while chunk := await bundle.read(1024 * 1024):
+                size += len(chunk)
+                if size > limit:
+                    raise HTTPException(413, "Archive too large")
+                await f.write(chunk)
+        
+        # Extract and validate
+        try:
+            with tarfile.open(archive_path, "r:gz") as tar:
+                tar.extractall(tmpdir)
+        except tarfile.TarError as e:
+            raise HTTPException(400, f"Invalid tar.gz: {e}")
+        
+        # Find video directory (should be exactly one UUID-named dir)
+        video_dirs = [d for d in tmpdir.iterdir() if d.is_dir() and len(d.name) == 36]
+        if len(video_dirs) != 1:
+            raise HTTPException(400, "Archive must contain exactly one video directory (UUID)")
+        
+        video_dir = video_dirs[0]
+        video_id_str = video_dir.name
+        
+        # Validate UUID format
+        try:
+            video_id = UUID(video_id_str)
+        except ValueError:
+            raise HTTPException(400, "Directory name must be a valid UUID")
+        
+        # Check if video already exists
+        if await db.get(TvVideo, video_id):
+            raise HTTPException(409, f"Video {video_id} already exists")
+        
+        # Read and validate meta.json
+        meta_path = video_dir / "meta.json"
+        if not meta_path.is_file():
+            raise HTTPException(400, "meta.json not found in bundle")
+        
+        try:
+            meta = json.loads(meta_path.read_text())
+        except json.JSONDecodeError:
+            raise HTTPException(400, "Invalid meta.json")
+        
+        required_fields = {"id", "title", "description", "category", "duration", "created_at"}
+        if not all(f in meta for f in required_fields):
+            raise HTTPException(400, f"meta.json missing required fields: {required_fields}")
+        
+        if meta["id"] != video_id_str:
+            raise HTTPException(400, "meta.json id does not match directory name")
+        
+        # Validate HLS structure exists
+        for rendition in ("360p", "480p", "720p"):
+            pl = video_dir / rendition / "index.m3u8"
+            if not pl.is_file():
+                raise HTTPException(400, f"Missing {rendition}/index.m3u8")
+        
+        if not (video_dir / "master.m3u8").is_file():
+            raise HTTPException(400, "Missing master.m3u8")
+        
+        # Move media to permanent location
+        target_dir = media / video_id_str
+        if target_dir.exists():
+            raise HTTPException(409, "Target media directory already exists")
+        
+        target_dir.parent.mkdir(parents=True, exist_ok=True)
+        video_dir.rename(target_dir)
+        
+        # Create DB records
+        if await db.get(TvChannel, "main") is None:
+            db.add(
+                TvChannel(
+                    slug="main",
+                    title="TelePayam TV",
+                    description="شبکهٔ دانشگاه",
+                    epoch_ms=int(time.time() * 1000),
+                )
+            )
+        
+        db.add(
+            TvVideo(
+                id=video_id,
+                title=meta["title"],
+                description=meta["description"],
+                category=meta["category"],
+                duration=meta["duration"],
+                created_at=meta["created_at"],
+            )
+        )
+        
+        # Append to filler lineup
+        pos = await db.scalar(
+            select(func.count(TvChannelItem.id)).where(TvChannelItem.channel_slug == "main")
+        )
+        db.add(TvChannelItem(channel_slug="main", position=pos or 0, video_id=video_id))
+        
+        await db.commit()
+        
+        # Invalidate tv-engine cache
+        from app.modules.tv_catalog import invalidate
+        invalidate(video_id)
+        
+        return {"id": str(video_id), "status": "imported", "title": meta["title"]}
 
 
 async def convert(job_id: UUID) -> float:
@@ -190,6 +331,9 @@ async def process_next() -> bool:
 
 async def upload_worker():
     if os.getenv("TV_SAMPLE") != "1":
+        return
+    if not TV_WORKER_ENABLED:
+        logger.info("TV worker disabled via TV_WORKER_ENABLED=0")
         return
     while True:
         try:
