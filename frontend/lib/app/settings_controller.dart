@@ -88,7 +88,7 @@ class SettingsController extends ChangeNotifier {
   Future<void> _pendingWrite = Future.value();
   Locale _locale = const Locale('fa');
   int _textSize = defaultTextSize;
-  AppFont _font = AppFont.vazirmatn;
+  AppFont _font = AppFont.peyda;
   ThemeMode _themeMode = ThemeMode.system;
   ThemePreset _themePreset = ThemePreset.basicBlue;
   ChatBackground _chatBackground = ChatBackground.plain;

@@ -1,3 +1,4 @@
+import { createTelevision } from "./tv.js";
 import { translations } from "./translations.js";
 
 const $ = (selector) => document.querySelector(selector);
@@ -49,7 +50,7 @@ const outcomeKeys = {
   ban: "outcomeBan",
   escalate: "outcomeEscalate",
 };
-const views = ["approvals", "users", "reports"];
+const views = ["approvals", "users", "reports", "tv"];
 
 let locale = "en";
 let queueState = "loading";
@@ -274,6 +275,7 @@ function applyLocale(value) {
   document.title = text("pageTitle");
   $("#language").value = locale;
   translate(document);
+  tv.render();
   renderDevelopmentCode();
   renderQueue(registrations);
   renderOverviewStats();
@@ -314,6 +316,11 @@ function errorKey(error) {
     case "evidence_unavailable": return "evidenceUnavailable";
     case "message_required": return "messageRequired";
     case "unsafe_ban_target": return "unsafeBanTarget";
+    case "tv_conflict": return "tvConflict";
+    case "tv_invalid": return "tvInvalid";
+    case "tv_size": return "tvSize";
+    case "tv_format": return "tvFormat";
+    case "tv_details": return "tvDetails";
     default: return error.status === 429 ? "rateLimited" : "requestFailed";
   }
 }
@@ -327,14 +334,30 @@ function queryString(params) {
   return result ? `?${result}` : "";
 }
 
-async function api(path, { body, token, keepalive = false } = {}) {
+function uploadRequest(url, headers, body, onProgress) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open("POST", url);
+    for (const [key, value] of Object.entries(headers)) xhr.setRequestHeader(key, value);
+    xhr.upload.onprogress = event => {
+      if (event.lengthComputable) onProgress(Math.floor(100 * event.loaded / event.total));
+    };
+    xhr.upload.onload = () => onProgress(100);
+    xhr.onload = () => resolve(new Response(xhr.responseText, { status: xhr.status }));
+    xhr.onerror = xhr.onabort = () => reject(new Error("network_error"));
+    xhr.send(body);
+  });
+}
+
+async function api(path, { body, token, method = body ? "POST" : "GET", keepalive = false, onProgress } = {}) {
   const headers = { Accept: "application/json" };
-  if (body) headers["Content-Type"] = "application/json";
+  if (body && !(body instanceof FormData)) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
   let response;
   try {
-    response = await fetch(new URL(path, apiRoot), {
-      method: body ? "POST" : "GET", headers, body: JSON.stringify(body),
+    response = onProgress ? await uploadRequest(new URL(path, apiRoot), headers, body, onProgress)
+      : await fetch(new URL(path, apiRoot), {
+      method, headers, body: body instanceof FormData ? body : JSON.stringify(body),
       credentials: "omit", cache: "no-store", keepalive,
     });
   } catch {
@@ -343,7 +366,9 @@ async function api(path, { body, token, keepalive = false } = {}) {
   if (response.status === 204) return;
   if (!response.ok) {
     const result = await response.json().catch(() => null);
-    const code = result?.error?.code;
+    const code = result?.error?.code ?? (path.startsWith("admin/tv") || path.startsWith("tv/")
+      ? ({409: "tv_conflict", 413: "tv_size", 415: "tv_format",
+          422: path.startsWith("admin/tv") ? "tv_details" : "tv_invalid"})[response.status] : undefined);
     throw Object.assign(new Error(code), {
       status: response.status, code,
     });
@@ -366,8 +391,9 @@ async function acceptSession(pair) {
   $("#manage-admins").hidden = pair.user.role !== "super_admin";
 }
 
-async function adminApi(path, body) {
-  const send = () => api(`admin/${path}`, { body, token: session.access_token });
+async function adminApi(path, body, method, onProgress) {
+  const target = path === "tv/channels/main/programming" ? path : `admin/${path}`;
+  const send = () => api(target, { body, method, token: session.access_token, onProgress });
   try {
     return await send();
   } catch (error) {
@@ -407,6 +433,7 @@ function switchViewUI(view) {
 }
 
 function resetLists() {
+  tv.reset();
   registrations = null;
   queueState = "loading";
   overview = null;
@@ -494,6 +521,7 @@ async function run(action) {
   } finally {
     busy = false;
     disabled.forEach((button) => { button.disabled = false; });
+    if (activeView === "tv") tv.render();
     readonly.forEach((input) => { input.readOnly = false; });
     focusAfter?.focus();
   }
@@ -1002,7 +1030,8 @@ async function resolveReport() {
 }
 
 async function loadView(view) {
-  if (view === "approvals") await loadQueue();
+  if (view === "tv") await tv.load();
+  else if (view === "approvals") await loadQueue();
   else if (view === "users" && !userList.loaded) await loadUsers();
   else if (view === "reports" && !reportList.loaded) await loadReports();
 }
@@ -1176,6 +1205,12 @@ document.querySelectorAll("input").forEach((input) => input.addEventListener("in
   const ascii = input.value.replace(/[۰-۹٠-٩]/g, (digit) => String(digit.charCodeAt(0) & 15));
   if (ascii !== input.value) input.value = ascii;
 }));
+
+const tv = createTelevision({
+  request: adminApi,
+  text, formatDateTime, run, setFeedback,
+  visible: () => !!session && activeView === "tv",
+});
 
 let savedLocale;
 try { savedLocale = localStorage.getItem(languageKey); } catch { /* Storage may be disabled. */ }

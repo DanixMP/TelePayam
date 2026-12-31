@@ -7,6 +7,7 @@ import 'package:university_messenger/app/router.dart';
 import 'package:university_messenger/app/settings_controller.dart';
 import 'package:university_messenger/core/storage/token_store.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
+import 'package:university_messenger/core/widgets/island_app_bar.dart';
 import 'package:university_messenger/features/admin/admin_api.dart';
 import 'package:university_messenger/features/admin/admin_screen.dart';
 import 'package:university_messenger/features/auth/data/account_cache.dart';
@@ -94,6 +95,8 @@ void main() {
     expect(find.textContaining('Master’s'), findsOneWidget);
     await tester.tap(find.byTooltip('Settings'));
     await tester.pumpAndSettle();
+    await tester.tap(find.text('Language'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Persian'));
     await tester.pumpAndSettle();
     await tester.tap(find.byType(AppBackButton));
@@ -149,7 +152,7 @@ void main() {
     );
     container.read(routerProvider).go(AdminScreen.path);
     await tester.pumpAndSettle();
-    expect(find.text('Chats'), findsOneWidget);
+    expect(find.widgetWithText(ToolbarTitle, 'Chats'), findsOneWidget);
     expect(find.byType(AdminScreen), findsNothing);
     expect(api.loads, 0);
   });

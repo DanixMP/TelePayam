@@ -78,7 +78,8 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegates.
+  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
+  /// and GlobalWidgetsLocalizations.delegate.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -86,7 +87,9 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
         delegate,
-        ...GlobalMaterialLocalizations.delegates,
+        GlobalMaterialLocalizations.delegate,
+        GlobalCupertinoLocalizations.delegate,
+        GlobalWidgetsLocalizations.delegate,
       ];
 
   /// A list of this localizations delegate's supported locales.
@@ -94,6 +97,156 @@ abstract class AppLocalizations {
     Locale('en'),
     Locale('fa'),
   ];
+
+  /// No description provided for @television.
+  ///
+  /// In en, this message translates to:
+  /// **'TV'**
+  String get television;
+
+  /// No description provided for @tvChannel.
+  ///
+  /// In en, this message translates to:
+  /// **'University channel'**
+  String get tvChannel;
+
+  /// No description provided for @tvNow.
+  ///
+  /// In en, this message translates to:
+  /// **'On air'**
+  String get tvNow;
+
+  /// No description provided for @tvUpcoming.
+  ///
+  /// In en, this message translates to:
+  /// **'Up next'**
+  String get tvUpcoming;
+
+  /// No description provided for @tvOffAir.
+  ///
+  /// In en, this message translates to:
+  /// **'No programme is on air right now.'**
+  String get tvOffAir;
+
+  /// No description provided for @tvUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Channel information is unavailable.'**
+  String get tvUnavailable;
+
+  /// No description provided for @tvPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause'**
+  String get tvPause;
+
+  /// No description provided for @tvResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume'**
+  String get tvResume;
+
+  /// No description provided for @tvMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute'**
+  String get tvMute;
+
+  /// No description provided for @tvUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Unmute'**
+  String get tvUnmute;
+
+  /// No description provided for @tvFullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Full screen'**
+  String get tvFullscreen;
+
+  /// No description provided for @tvExitFullscreen.
+  ///
+  /// In en, this message translates to:
+  /// **'Exit full screen'**
+  String get tvExitFullscreen;
+
+  /// No description provided for @tvQuality.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback quality'**
+  String get tvQuality;
+
+  /// No description provided for @tvAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get tvAuto;
+
+  /// No description provided for @tvConnecting.
+  ///
+  /// In en, this message translates to:
+  /// **'Connecting to the channel'**
+  String get tvConnecting;
+
+  /// No description provided for @tvTestPattern.
+  ///
+  /// In en, this message translates to:
+  /// **'Test pattern'**
+  String get tvTestPattern;
+
+  /// No description provided for @tvColourBars.
+  ///
+  /// In en, this message translates to:
+  /// **'Colour bars'**
+  String get tvColourBars;
+
+  /// No description provided for @tvPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Watch channel'**
+  String get tvPlay;
+
+  /// No description provided for @tvReturnLive.
+  ///
+  /// In en, this message translates to:
+  /// **'Back to live'**
+  String get tvReturnLive;
+
+  /// No description provided for @tvSeek.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback position'**
+  String get tvSeek;
+
+  /// No description provided for @tvBackTen.
+  ///
+  /// In en, this message translates to:
+  /// **'Back 10 seconds'**
+  String get tvBackTen;
+
+  /// No description provided for @tvForwardTen.
+  ///
+  /// In en, this message translates to:
+  /// **'Forward 10 seconds'**
+  String get tvForwardTen;
+
+  /// No description provided for @tvReplay.
+  ///
+  /// In en, this message translates to:
+  /// **'Replay'**
+  String get tvReplay;
+
+  /// No description provided for @tvError.
+  ///
+  /// In en, this message translates to:
+  /// **'Unable to play the channel. Please try again.'**
+  String get tvError;
+
+  /// No description provided for @tvPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Playback paused'**
+  String get tvPaused;
 
   /// No description provided for @editPhone.
   ///

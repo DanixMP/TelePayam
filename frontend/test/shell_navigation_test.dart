@@ -21,6 +21,7 @@ import 'package:university_messenger/core/widgets/app_icon.dart';
 import 'package:university_messenger/core/widgets/app_icon_button.dart';
 import 'package:university_messenger/core/widgets/app_switch_row.dart';
 import 'package:university_messenger/core/widgets/app_tabs.dart';
+import 'package:university_messenger/core/widgets/messenger_mark.dart';
 import 'package:university_messenger/core/widgets/radial_action_button.dart';
 import 'package:university_messenger/features/auth/data/account_cache.dart';
 import 'package:university_messenger/features/auth/domain/account.dart';
@@ -284,7 +285,10 @@ void main() {
 
       await _openNavigationPanel(tester);
       expect(services.hitTestable(), findsNothing);
-      expect(find.text('University services'), findsOneWidget);
+      expect(
+        find.widgetWithText(AppActionRow, 'University services').hitTestable(),
+        findsOneWidget,
+      );
       expect(find.text('My reports'), findsNothing);
       await tester.binding.handlePopRoute();
       await tester.pumpAndSettle();
@@ -597,7 +601,7 @@ void main() {
           tester.getSize(more),
           const Size.square(RadialActionButton.diameter),
         );
-        expect(find.text('Telepayam'), findsOneWidget);
+        expect(find.byType(MessengerMark), findsOneWidget);
 
         final close = find.byTooltip(l10n.close);
         String? focusedAction() => FocusManager.instance.primaryFocus?.context

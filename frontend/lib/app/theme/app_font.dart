@@ -7,6 +7,6 @@ enum AppFont {
 
   static AppFont fromFamily(String? family) => values.firstWhere(
     (font) => font.family == family,
-    orElse: () => vazirmatn,
+    orElse: () => peyda,
   );
 }

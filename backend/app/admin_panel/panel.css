@@ -183,3 +183,19 @@ tbody th:focus-visible { outline-offset: -3px; }
   .filters { grid-template-columns: 1fr; }
   .filters .field:first-child { grid-column: auto; }
 }
+
+.tv-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 26rem), 1fr)); gap: 1rem; align-items: start; }
+#view-tv .surface { padding: 1.2rem; }
+#view-tv h2 { padding: 0 0 1rem; }
+#view-tv h3 { margin-bottom: .8rem; }
+#view-tv form { display: grid; gap: .85rem; }
+#view-tv form > button { margin-top: 0; }
+#view-tv label { display: grid; gap: .3rem; min-width: 0; }
+.tv-programming { margin-top: 1rem; }
+.tv-row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; padding-block: .8rem; border-bottom: 1px solid var(--line); }
+.tv-row > div { flex: 1 1 12rem; overflow-wrap: anywhere; }
+.tv-row button { font-size: .875rem; padding-inline: .65rem; }
+#tv-save { margin-top: 1rem; }
+#tv-choice { width: 100%; }
+#view-tv progress { display: block; width: 100%; height: .8rem; margin-top: .45rem; accent-color: var(--primary); }
+#tv-transfer-text { color: var(--primary); font-weight: 650; }

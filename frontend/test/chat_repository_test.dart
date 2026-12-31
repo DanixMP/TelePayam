@@ -16,6 +16,14 @@ import 'package:university_messenger/features/chats/domain/chat_models.dart';
 import 'package:university_messenger/l10n/generated/app_localizations_en.dart';
 import 'package:university_messenger/l10n/generated/app_localizations_fa.dart';
 
+// Both legacy schemas predate the archive, pin and sender columns.
+const _columnsAddedAfterV6 = [
+  'archived_at',
+  'pinned_at',
+  'last_message_sender_id',
+  'last_message_sender_name',
+];
+
 void main() {
   late AppDatabase database;
   late LocalFirstChatRepository repository;
@@ -139,7 +147,7 @@ void main() {
             'ALTER TABLE messages DROP COLUMN $column',
           );
         }
-        for (final column in ['pinned_at', 'archived_at']) {
+        for (final column in _columnsAddedAfterV6) {
           await legacy.customStatement(
             'ALTER TABLE conversations DROP COLUMN $column',
           );
@@ -214,7 +222,7 @@ void main() {
             'ALTER TABLE messages DROP COLUMN $column',
           );
         }
-        for (final column in ['pinned_at', 'archived_at']) {
+        for (final column in _columnsAddedAfterV6) {
           await legacy.customStatement(
             'ALTER TABLE conversations DROP COLUMN $column',
           );

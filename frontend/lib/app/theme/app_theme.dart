@@ -37,7 +37,7 @@ class AppTheme {
     ThemePreset preset,
     Brightness brightness, {
     CustomThemePalette? custom,
-    AppFont font = AppFont.vazirmatn,
+    AppFont font = AppFont.peyda,
   }) {
     if (preset == ThemePreset.custom) {
       final palette =
@@ -64,7 +64,7 @@ class AppTheme {
     ThemePreset preset,
     Brightness brightness, {
     CustomThemePalette? custom,
-    AppFont font = AppFont.vazirmatn,
+    AppFont font = AppFont.peyda,
   }) {
     if (preset == ThemePreset.custom) {
       final palette =
@@ -88,7 +88,7 @@ class AppTheme {
 
   static shadcn.ThemeData designCustom(
     CustomThemePalette palette, {
-    AppFont font = AppFont.vazirmatn,
+    AppFont font = AppFont.peyda,
   }) {
     final brightness = palette.brightness;
     final base = brightness == Brightness.dark
@@ -124,7 +124,7 @@ class AppTheme {
 
   static ThemeData materialCustom(
     CustomThemePalette palette, {
-    AppFont font = AppFont.vazirmatn,
+    AppFont font = AppFont.peyda,
   }) => _material(designCustom(palette, font: font), ThemePreset.custom);
 
   // Native navigation, pickers and scrolling chrome share the shadcn palette.
